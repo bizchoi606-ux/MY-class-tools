@@ -1,7 +1,7 @@
 /* ============ 저장 ============ */
 let save = { cleared: [] };
 try { const s = JSON.parse(localStorage.getItem("starbot-save") || "null"); if (s && Array.isArray(s.cleared)) save = s; } catch (e) {}
-function fixSave() { if (save.look !== 2) { save.look = 2; save.dot = true; } save.up = save.up || {}; save.seeds = Array.isArray(save.seeds) ? save.seeds : []; save.bits = +save.bits || 0; if (!(save.diff >= 0 && save.diff <= 2)) save.diff = 1; for (const k of ["zone", "rank", "ach", "stat"]) if (!save[k] || typeof save[k] !== "object") save[k] = {}; if (save.vm >= 0 && save.vm <= 5) vol.m = save.vm; if (save.vs >= 0 && save.vs <= 5) vol.s = save.vs; }
+function fixSave() { if (save.look !== 2) { save.look = 2; save.dot = true; } save.up = save.up || {}; save.seeds = Array.isArray(save.seeds) ? save.seeds : []; save.bits = +save.bits || 0; if (!(save.diff >= 0 && save.diff <= 2)) save.diff = 1; save.parts = Array.isArray(save.parts) ? save.parts.filter(id => PART_AT[id]) : []; if (!["meteor", "aurora", "nova"].includes(save.wear)) save.wear = "base"; calcAR(); for (const k of ["zone", "rank", "ach", "stat"]) if (!save[k] || typeof save[k] !== "object") save[k] = {}; if (save.vm >= 0 && save.vm <= 5) vol.m = save.vm; if (save.vs >= 0 && save.vs <= 5) vol.s = save.vs; }
 fixSave(); muted = !!save.mute;
 function writeSave() { try { localStorage.setItem("starbot-save", JSON.stringify(save)); } catch (e) {} }
 const unlocked = () => WORDER.filter(w => w === "buster" || save.cleared.includes(w));
@@ -60,6 +60,7 @@ function loadStage(def, fromCP) {
       case "g": pickups.push({ x: x + 3, y: y + 4, w: 10, h: 10, vx: 0, vy: 0, kind: "en", amt: 12, life: -1 }); break;
       case "*": if (!taken.has(s.tx + "," + s.ty)) pickups.push({ x: x + 4, y: y + 5, w: 8, h: 8, vx: 0, vy: 0, kind: "bit", amt: 1, life: -1, fix: true, id: s.tx + "," + s.ty }); break;
       case "S": if (!seedDone && !save.seeds.includes(def.id)) { seedDone = true; pickups.push({ x: x + 2, y: y - 4, w: 12, h: 14, vx: 0, vy: 0, kind: "seed", life: -1, fix: true }); } break;
+      case "A": if (rush < 0 && !save.parts.includes(def.id)) pickups.push({ x: x - 2, y: y - 14, w: 20, h: 30, vx: 0, vy: 0, kind: "part", id: def.id, life: -1, fix: true }); else pickups.push({ x: x + 3, y: y + 4, w: 10, h: 10, vx: 0, vy: 0, kind: "hp", amt: 12, life: -1 }); break;
       case "c": flags.push({ x: x + 6, y: y - 16, on: false }); break;
       case "z": beams.push({ x: x + 4, w: 8, phase: (s.tx * 37) % 160 }); break;
       case "j": springs.push({ x, y: y + 6, w: 16, h: 10, t: 0 }); break;
@@ -89,7 +90,7 @@ function startStage(def) {
 function newPlayer(x, y) {
   return { x, y, w: 12, h: 21, vx: 0, vy: 0, face: 1, onGround: false, hp: maxHp(), inv: 0, stun: 0, charge: 0,
     shootAnim: 0, weapon: "buster", carry: 0, mover: null, lock: 0, runT: 0, landT: 0, muzzle: 0, win: false,
-    coyote: 0, buf: 0, dash: 0, dashCd: 0, dashJump: false, airDash: 1, airJump: 1, wall: 0, wallLock: 0, squash: 0, phase: 0, awake: 0, star: 0, idleT: 0, skid: 0, safe: { x, y } };
+    coyote: 0, buf: 0, dash: 0, dashCd: 0, dashJump: false, airDash: airDashes(), duck: false, met: 0, skCd: 0, shCd: 0, glide: 0, airJump: 1, wall: 0, wallLock: 0, squash: 0, phase: 0, awake: 0, star: 0, idleT: 0, skid: 0, safe: { x, y } };
 }
 
 /* ============ 충돌 ============ */
@@ -151,7 +152,8 @@ const hitStop = n => { if (!REDUCED) stop = Math.max(stop, n); };
 function hurtPlayer(dmg, fromX, force) {
   const p = player;
   if ((p.inv > 0 && !force) || state !== "play" || god) return false;
-  dmg = Math.max(1, Math.round(dmg * diff().dmg * (has("armor") ? 0.7 : 1) * (p.awake > 0 ? 0.5 : 1)));
+  if (pw("aurora", "body") && p.shCd <= 0) { p.shCd = 480; p.inv = 60; sfx.ding(); sfx.bubble(); shockRing(p.x + 6, p.y + 10, "#ff9af0", 34); burst(p.x + 6, p.y + 10, "#ffd0f8", 14, 2.4); say("보호막!", "#ffb0f4"); return false; }
+  dmg = Math.max(1, Math.round(dmg * (pw("meteor", "body") ? 0.5 : 1) * diff().dmg * (has("armor") ? 0.7 : 1) * (p.awake > 0 ? 0.5 : 1)));
   p.hp -= dmg; p.inv = 90; p.stun = 18; p.charge = 0; p.dash = 0; setH(p, 21);
   p.vx = (p.x + p.w / 2 < fromX ? -1 : 1) * 1.1; p.vy = Math.min(p.vy, -1.8);
   run.hits++; if (boss) run.bossHits++;
@@ -168,11 +170,11 @@ function killPlayer() {
 }
 /* 별빛 각성: 별빛을 가득 모은 뒤 최대로 모아 쏘면 잠깐 황금빛으로 변해요 */
 const AWAKE_T = 540;
-function addStar(n) { const p = player; if (p.awake > 0 || p.star >= 100 || state !== "play") return; p.star = Math.min(100, p.star + n); if (p.star >= 100) { sfx.full(); say(p.weapon === "buster" ? "각성 준비! 끝까지 모아 쏴요" : "각성 준비! 버스터로 모아 쏴요", "#ffd34d"); shockRing(p.x + 6, p.y + 10, "#ffd34d", 40); } }
+function addStar(n) { const p = player; if (p.awake > 0 || p.star >= 100 || state !== "play") return; p.star = Math.min(100, p.star + n * (pw("meteor", "head") ? 2 : 1)); if (p.star >= 100) { sfx.full(); say(p.weapon === "buster" ? "각성 준비! 끝까지 모아 쏴요" : "각성 준비! 버스터로 모아 쏴요", "#ffd34d"); shockRing(p.x + 6, p.y + 10, "#ffd34d", 40); } }
 function awaken() { const p = player; p.star = 0; p.awake = AWAKE_T; p.inv = Math.max(p.inv, 50); cut = { t: 52, max: 52, kind: "awake" }; flash = 0.8; shake = 10; sfx.win(); rings(p.x + 6, p.y + 10, "#ffd34d"); shockRing(p.x + 6, p.y + 10, "#ffffff", 60); }
 /* 구덩이: 어려움이 아니면 마지막 안전한 땅으로 돌아가요 */
 function fallPit() {
-  const p = player, d = diff(); run.falls++; p.fx = p.x;
+  const p = player, d = diff(); run.falls++; p.met = 0; p.fx = p.x;
   if (god || d.pit < 99) {
     if (!god) { p.hp -= d.pit; sfx.hurt(); if (p.hp <= 0) { killPlayer(); return; } }
     p.x = p.safe.x; p.y = p.safe.y - 6; p.vx = p.vy = 0; p.inv = 110; p.stun = 0; p.dash = 0; p.charge = 0; p.carry = 0; setH(p, 21); p.scarf = null;
@@ -183,7 +185,7 @@ const setH = (p, h) => { if (p.h !== h) { p.y += p.h - h; p.h = h; } };
 const canStand = p => !colHit(Math.floor(p.x / TILE), p.y + p.h - 21, 20.9) && !colHit(Math.floor((p.x + p.w - 0.01) / TILE), p.y + p.h - 21, 20.9);
 
 function pb(o) { pBullets.push(Object.assign({ w: 8, h: 8, vx: 0, vy: 0, dmg: 2, hits: new Set(), t: 0 }, o)); }
-const gunPos = () => { const p = player, f = p.wall && !p.onGround ? -p.face : p.face; return { f, x: p.x + p.w / 2 + f * 11, y: p.dash > 0 ? p.y + p.h - 9 : p.y + p.h - 16.5 }; };
+const gunPos = () => { const p = player, f = p.wall && !p.onGround ? -p.face : p.face; return { f, x: p.x + p.w / 2 + f * 11, y: p.dash > 0 || p.duck ? p.y + p.h - 9.5 : p.y + p.h - 16.5 }; };
 
 function fireWeapon() {
   const p = player, w = p.weapon, g = gunPos(), f = g.f, mx = g.x, gy = g.y, cx = p.x + p.w / 2;
@@ -219,7 +221,7 @@ const RUN = 1.55, DASHV = 3.3, DASHT = 17;
 function updatePlayer() {
   const p = player, th = stage.th, g = p.float ? 0.09 : grav(), wet = th.water;
   const JV = wet ? -4.5 : -5.55, MF = p.float ? 1.7 : wet ? 3 : 6.4, CUT = wet ? -1.2 : -1.7;
-  const ctrl = p.lock <= 0 && p.stun <= 0;
+  tickArmor(p); const ctrl = p.lock <= 0 && p.stun <= 0 && !p.met; if (p.lock > 0 || p.stun > 0) p.met = 0;
   if (p.lock > 0) p.lock--;
   if (p.stun > 0) p.stun--;
   if (p.dashCd > 0) p.dashCd--;
@@ -227,7 +229,7 @@ function updatePlayer() {
   if (p.wallLock > 0) p.wallLock--;
   p.buf = edge("jump") && ctrl ? 8 : p.buf > 0 ? p.buf - 1 : 0; // 점프를 조금 일찍 눌러도 기억해 줘요
   let dir = ctrl ? (keys.right ? 1 : 0) - (keys.left ? 1 : 0) : 0; if (p.cart) { dir = 1; p.stun = 0; } if (p.float && ctrl && keys.jump) p.vy = Math.max(p.vy - 0.3, -2.5);
-  if (p.onGround) { p.coyote = 7; p.airDash = 1; p.airJump = 1; p.dashJump = false; p.wall = 0; }
+  if (p.onGround) { p.coyote = 7; p.airDash = airDashes(); p.glide = 0; p.airJump = 1; p.dashJump = false; p.wall = 0; }
 
   if (ctrl) {
     // 대시
@@ -251,10 +253,13 @@ function updatePlayer() {
       }
     }
   }
+  // 수그리기: 아래를 누르고 있으면 몸을 낮춰서 높은 공격을 피해요
+  p.duck = ctrl && p.onGround && p.dash <= 0 && !p.cart && !p.float && (keys.down || (p.duck && !canStand(p)));
+  if (p.duck) { dir = 0; setH(p, 13); } else if (p.h === 13 && p.dash <= 0 && canStand(p)) setH(p, 21);
   // 가로 움직임
   if (p.cart) p.vx = lerp(p.vx, 2.7, 0.08);
   else if (p.dash > 0) {
-    p.dash--; p.vx = p.face * DASHV; if (!p.onGround && p.coyote <= 0) p.vy = 0;
+    p.dash--; p.vx = p.face * DASHV * (pw("meteor", "leg") ? 1.12 : 1); if (!p.onGround && p.coyote <= 0) p.vy = 0;
     setH(p, p.onGround || p.h === 13 ? 13 : 21);
     if (frame % 3 === 0) ghosts.push(ghostOf(p));
     if (dir && dir !== p.face && p.dash < DASHT - 5 && canStand(p)) p.dash = 0;
@@ -272,6 +277,7 @@ function updatePlayer() {
   if (ctrl) {
     if (edge("next")) cycleWeapon(1);
     if (edge("prev")) cycleWeapon(-1);
+    if (AR.full && keys.up && edge("shoot") && p.skCd <= 0) { armorSkill(); prevKeys.shoot = true; delete tapped.shoot; }
     if (p.weapon === "buster") {
       if (edge("shoot") && pBullets.filter(b => b.kind === "pellet").length < 4) {
         const q = gunPos(); pb({ kind: "pellet", wk: "buster", x: q.x - 4, y: q.y - 3, w: 8, h: 6, vx: q.f * 5.6, dmg: 1, life: 70 });
@@ -284,7 +290,7 @@ function updatePlayer() {
       } else {
         const q = gunPos();
         if (p.charge >= CH_BIG && p.star >= 100) awaken();
-        if (p.charge >= CH_BIG) { pb({ kind: "charged", wk: "buster", x: q.x - 10, y: q.y - 10, w: 24, h: 20, vx: q.f * 5.4, dmg: 4, pierce: true, charged: true, life: 80 }); p.shootAnim = 18; p.muzzle = 8; sfx.big(); shake = 3; p.vx -= q.f * 1.2; shockRing(q.x, q.y, "#ffffff", 20); }
+        if (p.charge >= CH_BIG) { if (!armorCharged(q)) pb({ kind: "charged", wk: "buster", x: q.x - 10, y: q.y - 10, w: 24, h: 20, vx: q.f * 5.4, dmg: 4, pierce: true, charged: true, life: 80 }); p.shootAnim = 18; p.muzzle = 8; sfx.big(); shake = 3; p.vx -= q.f * 1.2; shockRing(q.x, q.y, "#ffffff", 20); }
         else if (p.charge >= CH_MID) { pb({ kind: "mid", wk: "buster", x: q.x - 6, y: q.y - 5, w: 12, h: 10, vx: q.f * 5.2, dmg: 2, mid: true, life: 80 }); p.shootAnim = 16; p.muzzle = 6; sfx.mid(); }
         p.charge = 0;
       }
@@ -301,6 +307,8 @@ function updatePlayer() {
 
   if (!(p.dash > 0 && !p.onGround && p.coyote <= 0)) p.vy = Math.min(p.vy + (Math.abs(p.vy) < 0.8 && keys.jump ? g * 0.6 : g), MF);
   if (p.wall && p.vy > 0.9) p.vy = 0.9;
+  if (pw("aurora", "leg") && ctrl && keys.jump && !p.onGround && !p.wall && p.vy > 0.9 && p.glide < 100) { p.vy = 0.9; if (p.glide++ % 5 === 0) parts.push({ x: p.x + rnd(-6, 18), y: p.y + 14, vx: 0, vy: 0.5, life: 22, max: 22, color: "#ffb0f4", size: 1.4, keep: true }); }
+  if (p.met) meteorMove(p);
   let push = 0;
   if (windOn()) push -= 0.42;
   if (gust > 0) push += gustDir * 0.8;
@@ -309,10 +317,10 @@ function updatePlayer() {
   p.vx = savedVx + push + p.carry;
   if (p.drop > 0) p.drop--;
   moveBody(p);
-  p.vx = p.hitWall && p.wallLock <= 0 ? 0 : savedVx;
+  p.vx = p.hitWall && p.wallLock <= 0 ? 0 : savedVx; if (p.met >= 15 && p.onGround) meteorLand(p);
   p.carry = 0; p.mover = null;
   for (const m of movers) if (p.vy >= 0 && p.x + p.w > m.x + 1 && p.x < m.x + m.w - 1 && p.y + p.h >= m.y && prevBottom <= m.y + 3) { p.y = m.y - p.h; p.vy = 0; p.onGround = true; p.mover = m; p.carry = m.dx; }
-  for (const s of springs) { if (s.t > 0) s.t--; if (p.vy > 0.5 && p.x + p.w > s.x + 1 && p.x < s.x + 15 && p.y + p.h >= s.y && prevBottom <= s.y + 6) { p.y = s.y - p.h; p.vy = -8.2; p.springT = 26; p.onGround = false; s.t = 14; sfx.spring(); p.airDash = 1; p.airJump = 1; p.squash = -0.22; } }
+  for (const s of springs) { if (s.t > 0) s.t--; if (p.vy > 0.5 && p.x + p.w > s.x + 1 && p.x < s.x + 15 && p.y + p.h >= s.y && prevBottom <= s.y + 6) { p.y = s.y - p.h; p.vy = -8.2; p.springT = 26; p.onGround = false; s.t = 14; sfx.spring(); p.airDash = airDashes(); p.glide = 0; p.airJump = 1; p.squash = -0.22; } }
   // 벽 타기
   p.wall = 0;
   if (!p.onGround && ctrl && dir && !p.cart && !p.float && p.dash <= 0 && p.vy > -1.5 && p.wallLock <= 0) {
@@ -372,9 +380,9 @@ function updateEnemies() {
         else { e.dir = dx > 0 ? 1 : -1; if (e.t % 150 < 100) e.x += clamp(dx, -1, 1) * 0.7; e.baseY = lerp(e.baseY, clamp(pcy - 34, 24, 150), 0.012); }
         e.y = e.baseY + Math.sin(e.t * 0.07) * 9;
         if (e.awake && --e.cd <= 0) { e.cd = 130; const a = Math.atan2(pcy - e.y, dx); eb({ x: cx, y: e.y + 9, vx: Math.cos(a) * 1.7, vy: Math.sin(a) * 1.7, r: 3.4 }); sfx.pew(); } break;
-      case "turret": e.vy = Math.min(e.vy + g, 5); moveBody(e); e.dir = -1; e.aim = Math.atan2(pcy - (e.y + 6), dx); if (near && --e.cd <= 0) { e.cd = 105; const a = e.aim; eb({ x: cx + Math.cos(a) * 9, y: e.y + 6 + Math.sin(a) * 9, vx: Math.cos(a) * 2.1, vy: Math.sin(a) * 2.1 }); sfx.pew(); } break;
+      case "turret": e.vy = Math.min(e.vy + g, 5); moveBody(e); e.dir = dx > 0 ? 1 : -1; e.aim = Math.atan2(pcy - (e.y + 6), dx); if (near && --e.cd <= 0) { e.cd = 105; const a = e.aim; eb({ x: cx + Math.cos(a) * 9, y: e.y + 6 + Math.sin(a) * 9, vx: Math.cos(a) * 2.1, vy: Math.sin(a) * 2.1 }); sfx.pew(); } break;
       case "hopper": e.vy = Math.min(e.vy + g, 5); if (e.onGround) { e.vx = 0; if (near && --e.cd <= 0) { e.dir = dx > 0 ? 1 : -1; e.vx = e.dir * 1.3; e.vy = -4.4; e.cd = 48; sfx.boing(); } } { const v = e.vx; moveBody(e); e.vx = e.hitWall ? -v : v; } break;
-      case "guard": e.vy = Math.min(e.vy + g, 5); e.dir = dx > 0 ? 1 : -1; e.cd--; if (e.cd <= 0) { e.open = !e.open; e.cd = e.open ? 60 : 95; } e.vx = e.open || !near ? 0 : e.dir * 0.4; if (e.vx && edgeAhead(e)) e.vx = 0; if (e.open && e.cd === 28 && near) { eb({ x: cx + e.dir * 10, y: e.y + 11, vx: e.dir * 2.6 }); sfx.pew(); } { const v = e.vx; moveBody(e); e.vx = v; } break;
+      case "guard": e.vy = Math.min(e.vy + g, 5); e.dir = dx > 0 ? 1 : -1; e.cd--; if (e.cd <= 0) { e.open = !e.open; e.cd = e.open ? 60 : 95; } e.vx = e.open || !near ? 0 : e.dir * 0.4; if (e.vx && edgeAhead(e)) e.vx = 0; if (e.open && e.cd === 28 && near) { eb({ x: cx + e.dir * 10, y: e.y + 5, vx: e.dir * 2.6 }); sfx.pew(); } { const v = e.vx; moveBody(e); e.vx = v; } break;
       case "bomber": e.y = e.baseY + Math.sin(e.t * 0.04) * 5; if (near) { e.x += e.dir * 0.8; if (Math.abs(dx) > 80) e.dir = dx > 0 ? 1 : -1; } if (--e.cd <= 0 && Math.abs(dx) < 70) { e.cd = 85; eb({ x: cx, y: e.y + 16, grav: 0.12, r: 4.5, kind: "bomb", dmg: 3 }); sfx.boing(); } break;
       case "diver": if (!e.mode) { if (Math.abs(dx) < 46 && pcy > e.y) { e.mode = 1; e.vy = 1.2; e.tyy = pcy - 6; sfx.wind(); } } else { e.dir = dx > 0 ? 1 : -1; if (e.y < e.tyy) { e.y += e.vy; e.vy = Math.min(e.vy + 0.14, 3.4); } e.x += e.dir * 1.15; e.y += Math.sin(e.t * 0.1) * 0.5; } break;
       case "mine": e.y = e.baseY + Math.sin(e.t * 0.03 + e.seed) * 14; break;
@@ -435,16 +443,16 @@ function bossShot(b, a) {
     case "feathers": fan([-2, -1, 0, 1, 2], 0.2, 2.7, { r: 4, kind: "feather" }); sfx.wind(); break;
     case "bubbles": for (let i = 0; i < 4; i++) eb({ x: ox, y: oy, r: 6, vx: b.face * (0.6 + i * 0.5), vy: -2.4 - i * 0.3, grav: 0.07, bounce: true, life: 260, kind: "bubble" }); sfx.bubble(); break;
     case "homing": for (const k of [-1, 1]) eb({ x: ox, y: oy - 8, r: 6, vx: k * 1.6, vy: -1.6, home: 0.045, life: 210, ghost: true, kind: b.def.final ? "dark" : "bubble", dmg: 3, hp: 1 }); sfx.bubble(); break;
-    case "leafBoom": eb({ x: ox, y: oy + 4, r: 7, vx: b.face * 4, ret: -b.face * 0.075, kind: "leaf", dmg: 3, ghost: true, life: 110 }); sfx.leaf(); break;
+    case "leafBoom": eb({ x: ox, y: floorY - 21, r: 7, vx: b.face * 4, ret: -b.face * 0.075, kind: "leaf", dmg: 3, ghost: true, life: 110 }); sfx.leaf(); break;
     case "leafRain": for (let i = 0; i < 6; i++) eb({ x: roomL() + 20 + i * 40 + rnd(-8, 8), y: -10 - i * 18, r: 5, vy: 1.1, sway: true, kind: "leaf", ghost: true, life: 400 }); sfx.leaf(); break;
-    case "scythes": for (const v of [0, 0.42]) eb({ x: ox, y: oy + 2, r: 8, vx: b.face * 3.2 * Math.cos(v), vy: -3.2 * Math.sin(v), kind: "slash", dmg: 3, ghost: true, life: 90 }); eb({ x: ox, y: floorY - 8, r: 7, vx: b.face * 2.4, kind: "slash", dmg: 3, ghost: true, life: 110 }); sfx.wind(); break;
+    case "scythes": for (const v of [0, 0.42]) eb({ x: ox, y: floorY - 22, r: 8, vx: b.face * 3.2 * Math.cos(v), vy: -3.2 * Math.sin(v), kind: "slash", dmg: 3, ghost: true, life: 90 }); eb({ x: ox, y: floorY - 8, r: 7, vx: b.face * 2.4, kind: "slash", dmg: 3, ghost: true, life: 110 }); sfx.wind(); break;
     case "rockThrow": eb({ x: ox, y: oy - 12, r: 9, vx: (pcx - ox) / 60, vy: -4, grav: 0.13, kind: "rock", split: true, dmg: 4 }); sfx.big(); break;
     case "shock": shake = 12; sfx.stomp(); for (const d of [-1, 1]) for (const s of [2, 3.1]) eb({ x: ox + d * 8, y: floorY - 7, r: 7, vx: d * s, dmg: 3, kind: "wave", wall: true, life: 140 }); break;
     case "sonic": fan([-1, 0, 1], 0.35, 2.4, { r: 6, kind: "ring", ghost: true }); sfx.sonic(); break;
     case "darkRing": for (let i = 0; i < 9; i++) { const q = i / 9 * TAU; eb({ x: ox, y: oy, r: 5, vx: Math.cos(q) * 1.7, vy: Math.sin(q) * 1.7, kind: "ring", ghost: true }); } sfx.sonic(); break;
     case "spread5": fan([-2, -1, 0, 1, 2], 0.22, 2.7, { r: 5, dmg: 3, kind: "dark" }); sfx.pew(); break;
     case "starRain": for (let i = 0; i < 7; i++) hazards.push({ type: "rockwarn", x: roomL() + 16 + i * 34 + rnd(-6, 6), t: -i * 7, k: "star" }); break;
-    case "laser": hazards.push({ type: "laser", y: b.lz = b.lz === floorY - 12 ? floorY - 46 : floorY - 12, t: 0 }); break;
+    case "laser": hazards.push({ type: "laser", y: b.lz = b.lz === floorY - 18 ? floorY - 48 : floorY - 18, t: 0 }); break;
     case "orbRing": for (let i = 0; i < 10; i++) { const q = i / 10 * TAU + b.t * 0.01; eb({ x: ox, y: oy, r: 5, vx: Math.cos(q) * 1.7, vy: Math.sin(q) * 1.7, dmg: 3, kind: "dark", ghost: true }); } sfx.zap(); break;
     case "spiral": b.spiral = 70; b.spA = aim; break;
   }
@@ -521,12 +529,12 @@ function damageBoss(b, u) {
   if (!b || b.dead || b.intro || !b.vis || b.tele > 0) return "pass";
   if (b.inv > 0) return "block";
   let d;
-  if (u.wk === "buster") d = u.charged ? 3 : u.mid ? 2 : 1;
+  if (u.bd) d = u.bd; else if (u.wk === "buster") d = u.heavy ? 4 : u.charged ? 3 : u.mid ? 2 : 1;
   else d = b.def.final ? 2 : u.wk === b.def.weak ? 4 : 1;
   if (player.awake > 0) d += 1; addStar(3);
   run.wk[u.wk] = 1; b.hp -= d; b.inv = d >= 4 ? 28 : u.wk === "buster" && !u.charged ? 6 : 12; sfx.hit(); hitStop(d >= 4 ? 7 : d >= 3 ? 4 : 1);
   if (d >= 3) { shake = 6; shockRing(u.x + u.w / 2, u.y + u.h / 2, "#ffffff", 26); }
-  if (d >= 4) { sfx.weak(); burst(b.x + b.w / 2, b.y + b.h / 2, "#ffd34d", 16, 3); if (!b.said) { b.said = true; say("약점이다!", "#ffd34d"); } }
+  if (d >= 4 && u.wk === b.def.weak) { sfx.weak(); burst(b.x + b.w / 2, b.y + b.h / 2, "#ffd34d", 16, 3); if (!b.said) { b.said = true; say("약점이다!", "#ffd34d"); } }
   if (b.hp <= 0) {
     b.hp = 0; eBullets = []; hazards = []; player.charge = 0; player.lock = 9999; b.wind = 0; b.act = null; b.spiral = 0;
     if (b.def.final && b.phase === 1) {
@@ -552,7 +560,8 @@ function updateBullets() {
       case "leafOrbit": b.a += 0.13; b.x = p.x + p.w / 2 + Math.cos(b.a) * 22 - 5; b.y = p.y + p.h - 12 + Math.sin(b.a) * 22 - 5; if (b.life % 30 === 0) b.hits = new Set(); break;
       case "tornado": b.vy -= 0.03; b.x += b.vx; b.y += b.vy; if (b.t % 20 === 0) b.hits = new Set(); break;
       case "ring": b.x += b.vx; if (b.h < 32) { b.h += 0.7; b.y -= 0.35; } break;
-      default: if (b.grav) b.vy += b.grav; b.x += b.vx; b.y += b.vy;
+      case "aurora": case "quake": b.x += b.vx; break; case "nova": break; case "comet": b.x = p.x - 9; b.y = p.y; if (!p.met) b.dead = true; break;
+      default: if (b.kind === "wisp" && b.t > 8) steerWisp(b); if (b.grav) b.vy += b.grav; b.x += b.vx; b.y += b.vy;
     }
     const cx = b.x + b.w / 2, cy = b.y + b.h / 2, tx = Math.floor(cx / TILE), ty = Math.floor(cy / TILE);
     const front = Math.floor((b.vx > 0 ? b.x + b.w : b.x) / TILE);
@@ -640,6 +649,7 @@ function updatePickups() {
     if (!(k.delay > 0) && overlap(k, p)) {
       k.dead = true; puff(k.x + 4, k.y + 4, "#ffe9a8");
       if (k.kind === "bit") { save.bits++; runBits++; addStar(1.5); stat("bit"); sfx.bit(); if (k.id) taken.add(k.id); }
+      else if (k.kind === "part") { boom(k.x + 10, k.y + 14, 1); getPart(k.id); pickups = pickups.filter(q => !q.dead); return; }
       else if (k.kind === "goal") { sfx.win(); save.practice = 1; writeSave(); ach("practice"); state = "practiced"; st = 0; Music.stop(); return; }
       else if (k.kind === "seed") { save.seeds.push(curDef.id); if (save.seeds.length >= 3) ach("seed3"); if (save.seeds.length >= 9) ach("seed9"); p.hp = maxHp(); writeSave(); sfx.win(); say(`별씨앗 발견! 최대 체력 +1 (${save.seeds.length}개)`, "#8ff0ff"); burst(k.x + 6, k.y + 6, "#8ff0ff", 26, 3); shockRing(k.x + 6, k.y + 6, "#8ff0ff", 50); }
       else if (k.kind === "hp") { p.hp = Math.min(maxHp(), p.hp + k.amt); sfx.pick(); burst(c.x, c.y, "#8aff9a", 8, 1.4); }

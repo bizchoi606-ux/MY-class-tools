@@ -4,6 +4,6 @@ import base64, json, pathlib
 d = pathlib.Path(__file__).parent; s = d / "src"
 js = "\n".join(p.read_text("utf-8").rstrip() for p in sorted(s.glob("*.js")))
 art = {p.stem: "data:image/webp;base64," + base64.b64encode(p.read_bytes()).decode() for p in sorted((d / "art").glob("*.webp"))}
-js = js.replace("/*ART*/{}/*ART*/", json.dumps(art))
+js = js.replace("/*ART*/{}/*ART*/", json.dumps(art)).replace("/*SPR*/{}/*SPR*/", (d / "art" / "sprites.json").read_text())
 html = s.joinpath("shell.html").read_text("utf-8").replace("/*CSS*/", s.joinpath("style.css").read_text("utf-8").rstrip()).replace("/*JS*/", js)
 d.joinpath("index.html").write_text(html, "utf-8"); print("index.html", len(html.encode()), "bytes")

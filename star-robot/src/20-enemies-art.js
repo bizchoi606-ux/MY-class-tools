@@ -81,5 +81,5 @@ const ENEMY_ART = {
 const enCol = th => th.EC || (th.EC = { A: tri(th.en.a), D: tri(th.en.b), C: th.en.c });
 function drawEnemyArt(e, x, y, scale) {
   ctx.save(); ctx.translate(x, y); ctx.scale(e.dir > 0 ? -scale : scale, scale); const old = OV; if (e.flash > 0 && (frame >> 1) % 2) OV = "#ffffff";
-  ENEMY_ART[e.type](e, enCol(e.th || stage.th), frame + (e.seed || 0)); OV = old; ctx.restore();
+  if (!drawEnemySpr(e, enCol(e.th || stage.th).A)) ENEMY_ART[e.type](e, enCol(e.th || stage.th), frame + (e.seed || 0)); OV = old; ctx.restore();
 }

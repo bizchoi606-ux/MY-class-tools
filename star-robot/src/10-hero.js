@@ -18,6 +18,7 @@ const POSES = {
   land: () => ({ hip: -11.6, lean: 0.42, near: [-6, 0, 0], far: [5.8, 0, 0], armN: [-0.95, -0.4], armF: [0.5, -0.6], head: -0.1 }),
   dash: () => ({ hip: -5.2, lean: 1.28, near: [-10.6, -0.6, 0.8], far: [10.2, 0, -0.1], armN: [-1.35, -0.15], armF: [-1.7, -0.15], head: -1.02 }),
   wall: () => ({ hip: -16.6, lean: -0.14, near: [5, -6, -0.6], far: [4.6, 0.4, -0.5], armN: [-0.45, -0.9], armF: [2.4, -0.2], head: -0.35 }),
+  duck: (p, t) => ({ hip: -7.4 + Math.sin(t * 0.06) * 0.15, lean: 0.62, near: [-7, 0, 0.12], far: [6.4, 0, 0], armN: [-0.5, -1], armF: [0.9, -1.1], head: -0.52, k: 0.55 }),
   hurt: (p, t) => ({ hip: -15.2, lean: -0.5, near: [-2.6, 0, 0.1], far: [6.6, -2.2, -0.35], armN: [-1.6 + Math.sin(t) * 0.1, 0.3], armF: [2.3, -0.4], head: 0.4, face: "hurt" }),
   win: (p, t) => { const b = Math.sin(t * 0.05); return { hip: -17.6 + b * 0.2, lean: -0.08, near: [-4.8, 0, 0], far: [4.6, 0, 0], armN: [-0.75, -1.35], armF: [2.75 + b * 0.05, 0.3], head: -0.12 + b * 0.03, face: "happy" }; },
   meditate: () => ({ hip: -17.4, lean: 0, near: [-2.6, 0.6, 0.9], far: [2.6, 0.2, 1], armN: [0.35, -0.3], armF: [-0.35, 0.3], head: 0.12, face: "blink" }),
@@ -27,6 +28,8 @@ function heroPoseName(p) {
   if (p.win) return "win";
   if (p.stun > 0) return "hurt";
   if (p.dash > 0) return "dash";
+  if (p.met > 0) return p.met < 15 ? "rise" : "fall";
+  if (p.duck) return "duck";
   if (p.wall && !p.onGround) return "wall";
   if (!p.onGround) return p.vy < 0 ? "rise" : "fall";
   if (p.landT > 0) return "land";
@@ -76,7 +79,7 @@ function drawScarf(p, C, off, w0, fire) {
   if (fire && !OV) { for (let i = n - 3; i < n; i++) glow(s[i].x, s[i].y + off * 0.5, 3.4 + i * 0.3, C[1], 0.28); seam(s.slice(1, n - 1).map(q => [q.x, q.y + 0.4]), C[0], 0.5); }
 }
 /* 머리 (초상화에도 써요): 불꽃 볏, 뒤로 솟은 헬멧 날, V자 이마판, 까만 얼굴 속 날카로운 눈빛 */
-function heroHead(C, face, t, p) {
+function heroHead0(C, face, t, p) {
   const blink = face === "blink" || (!face && t % 230 < 6), hot = p.charge > 24 || p.awake > 0, f = Math.sin(t * 0.22), W = () => cel(CREAM, 2, -7, -3.4, 5);
   // 불꽃 볏
   if (!OV) glow(-8, -6, 9, C[1], 0.45);
@@ -105,7 +108,7 @@ function heroHead(C, face, t, p) {
   // 귀 장치
   blob([[-3.2, -2.4], [-1.2, -1.7], [-0.7, 0.7], [-1.8, 2.8], [-3.8, 2.7], [-4.9, 0.4], [-7, -1.5, 1]]); paint(W(), 1.15); disc(-2.7, 0.5, 1.75, 1.95); paint(GOLD[1], 0.8); disc(-2.7, 0.5, 1.05, 1.2); paint(NAVY[1], 0.5); if (!OV) { ctx.fillStyle = C[0]; disc(-2.8, 0.3, 0.5, 0.6); ctx.fill(); }
 }
-function heroArm(sx, sy, up, el, C, near, gun, p, t) {
+const heroArm = (sx, sy, up, el, C, near, gun, p, t) => inGear("arm", p, (gs, gP) => {
   const a1 = Math.PI / 2 - up, ex = sx + Math.cos(a1) * UA, ey = sy + Math.sin(a1) * UA, a2 = a1 + el, sh = c => near ? c : [c[1], c[2], dark(c[2], 0.25)];
   limb(sx, sy, ex, ey, 1.6, 1.35, near ? NAVY[1] : NAVY[2], 1.25); disc(ex, ey, 1.35); paint(near ? "#8a86b4" : "#5a5688", 0.9);
   at(ex, ey, a2, () => {
@@ -117,6 +120,7 @@ function heroArm(sx, sy, up, el, C, near, gun, p, t) {
     if (!OV) { ctx.fillStyle = near ? GOLD[1] : GOLD[2]; poly([[5, -2.8], [6.2, -2.1], [6.2, 2.1], [5, 2.6]]); ctx.fill(); seam([[4.8, -2.8], [4.8, 2.7]], INK, 0.5); }
     if (near) lineLight([[-0.4, -1], [1.8, -1], [2.6, 0.2], [3.8, 0.2]], 0.65);
     if (gun) { const q = 1.4 + Math.min(1, (p.charge || 0) / 60) * 1.9 + (p.muzzle > 0 ? 1.2 : 0) + Math.sin(t * 0.6) * 0.15; glow(9.4, 0, q * 4.4, C[1], 0.95); star(9.4, 0, q * 1.5, q * 0.6, 4, t * 0.1); paint("#ffffff", 0); }
+    gearArm(gs, gP, near, gun, p);
   }, 1, 0.86);
   // 어깨 갑옷: 각진 두 겹
   at(sx - 0.3, sy + 0.7, clamp(-up * 0.22, -0.4, 0.4), () => {
@@ -124,8 +128,9 @@ function heroArm(sx, sy, up, el, C, near, gun, p, t) {
     blob([[-6, -3.4, 1], [-2.6, -4.6], [1, -4.9], [4.4, -3.2], [4.6, 0.2], [3.6, 1.7, 1], [0.2, 0.7], [-3.6, 1.9, 1], [-4.2, -0.6]]); paint(cel(sh(CREAM), 1, -4.9, -1, 2), 1.35);
     if (!OV) { ctx.fillStyle = near ? C[1] : C[2]; poly([[-3.9, 0.2], [0.2, -0.7], [4.3, 0.2], [3.7, 1.4], [0.2, 0.4], [-3.6, 1.6]]); ctx.fill(); seam([[-3.9, 0.2], [0.2, -0.7], [4.3, 0.2]], INK, 0.45); }
     if (near) { seam([[-3.2, -1.2], [-1.6, -2.7], [1.4, -3.2], [3, -2.4]]);  if (!OV) { ctx.strokeStyle = RIM; ctx.lineWidth = 0.55; ctx.beginPath(); ctx.moveTo(-3.8, -1.7); ctx.quadraticCurveTo(-2.4, -3.6, 0.6, -4.2); ctx.stroke(); } at(-2.2, 0.4, -0.5, () => heroGear(p.weapon, C, t), 1.05); }
+    inGear("body", p, (s, P) => gearShoulder(s, P, near));
   }, 0.76);
-}
+});
 /* 무기마다 어깨에 솟는 장식 */
 function heroGear(w, C, t) {
   if (!w || w === "buster") return; const s = Math.sin(t * 0.3), pt = (P, f, lw) => { blob(P, 0.17); paint(f, lw === undefined ? 1 : lw); };
@@ -140,7 +145,8 @@ function heroGear(w, C, t) {
     case "shadow": pt([[-2.6, -3, 1], [-9.4, -10 + s, 1], [-10.4, -3.6, 1], [-7.4, -4.6], [-6.8, -0.4, 1], [-4.2, -2]], cel(["#a47cff", "#5a2ed0", "#2a1468"], -4, -9, -7, 0), 1.1); break;
   }
 }
-function heroLeg(hx, hy, f, C, near) {
+function heroLeg(hx, hy, f, C, near, p) { let r; inGear("leg", p, (s, P) => { r = heroLeg0(hx, hy, f, C, near, p, s, P); }); return r; }
+function heroLeg0(hx, hy, f, C, near, p, gs, gP) {
   const k = ik(hx, hy, f[0], f[1] - 2.4, TH, SHN, -1), sh = c => near ? c : [c[1], c[2], dark(c[2], 0.25)], a = Math.atan2(k.y - k.ky, k.x - k.kx);
   const ta = Math.atan2(k.ky - hy, k.kx - hx) - Math.PI / 2;
   limb(hx, hy, k.kx, k.ky, 2.3, 1.6, near ? NAVY[1] : NAVY[2], 1.3);
@@ -155,7 +161,7 @@ function heroLeg(hx, hy, f, C, near) {
     if (near) lineLight([[1.3, 1.9], [1.3, 3.6], [0, 4.8], [0.1, 6.2]], 0.7);
     blob([[-3.4, 6.7, 1], [-0.4, 7.7], [3.1, 6.5, 1], [3.5, 9.2, 1], [-0.2, 9.9], [-4, 9.4, 1]]); paint(cel(sh(C), 1, 6.4, -1, 10), 1.15);
     disc(-0.7, 8.4, 1.45); paint(near ? CREAM[0] : CREAM[2], 0.9); if (!OV) { ctx.fillStyle = near ? "#ffb020" : GOLD[2]; disc(-0.7, 8.4, 0.75); ctx.fill(); }
-    disc(-0.7, -0.2, 1.3); paint(NAVY[0], 0.9);
+    gearLeg(gs, gP, near, C, p); disc(-0.7, -0.2, 1.3); paint(NAVY[0], 0.9);
     blob([[-0.8, -0.8, 1], [1.2, -3.6, 1], [3.6, -1.2, 1], [2.9, 1.5], [0.9, 2.6, 1]]); paint(cel(near ? GOLD : [GOLD[1], GOLD[2], "#8a5208"], 1.6, -3.4, 0.4, 2.2), 1.05);
   });
   return k;
@@ -171,6 +177,7 @@ function heroBody(p, C, t) {
   p.neck = [neck[0] - 1.4, neck[1] + 0.8];
   if (p.awake > 0 && !OV) { glow(0, -16, 30 + Math.sin(t * 0.3) * 3, "#ffb020", 0.55); for (let i = 0; i < 5; i++) { const y = -((t * 0.9 + i * 8) % 40); glow(Math.sin(i * 2.3 + t * 0.05) * 9, y, 3, "#fff0a8", 0.9 + y / 44); } }
   drawScarf(p, [C[1], C[2], dark(C[2], 0.4)], 5.4, 1.5);
+  { const b = loc(-3.6, -8.6); at(b[0], b[1], L * 0.6, () => inGear("body", p, (s, P) => gearWings(s, P, t, p.dash > 0 || st === "rise" || st === "fall" ? 1 : 0))); }
   { const jet = p.dash > 0 || p.pose === "dash" || st === "rise" || p.awake > 0, op = jet ? 0.22 : Math.sin(t * 0.045) * 0.03; for (const [o, l] of [[-0.42, 0.82], [0, 1]]) { const b = loc(-4.6, -9.6); at(b[0], b[1], L * 0.6 + 0.5 + o - op, () => {
     if (jet && !OV) { const f = 5 + Math.random() * 3.4; blob([[-4, 1], [-5 - f, 3.4, 1], [-3, 2.6]]); ctx.fillStyle = "#ffb52e"; ctx.fill(); glow(-6, 2.4, 8, "#ff7a1f", 0.8); }
     blob([[-1, -1.5], [-8 * l, -2.7], [-16.4 * l, -2.3, 1], [-9 * l, 1.6, 1], [-1, 1.7]]); paint(cel(o ? [C[1], C[2], dark(C[2], 0.3)] : C, -6, -2.8, -5, 1.6), 1.2);
@@ -178,18 +185,18 @@ function heroBody(p, C, t) {
     blob([[1.4, -1.9], [-4.6 * l, -2.8], [-6.4 * l, -0.6, 1], [-3.6 * l, 2, 1], [1.4, 1.9]]); paint(cel(o ? [CREAM[1], CREAM[2], dark(CREAM[2], 0.3)] : CREAM, 0, -2.8, 0, 2), 1.15); disc(-2.2 * l, -0.4, 1.2); paint("#ffb020", 0.8); if (!OV) glow(-2.2 * l, -0.4, 3, "#ff8a1f", 0.7); }); } }
   const gA = st === "dash" ? [Math.PI / 2 - 0.1, 0.1] : st === "wall" ? [-Math.PI / 2 + 0.5, 0.5] : [0.32, -1.25];
   heroArm(sF[0], sF[1], q.armF[0], q.armF[1], C, false, false, p, t);
-  const kF = heroLeg(hx + 1.4 * cs, hy, q.far, C, false);
+  const kF = heroLeg(hx + 1.4 * cs, hy, q.far, C, false, p);
   at(hx, hy, L, () => { // 잘록한 허리
     blob([[-2.7, -5.8], [3.1, -5.8], [2.2, -2.6], [2.5, 0.4], [-2.5, 0.4], [-2, -2.6]]); paint(cel(NAVY, 2.4, 0, -2.2, 0.6), 1.3); seam([[-1.6, -4], [0.6, -3.3], [2.3, -4]], INK, 0.45); seam([[-1.6, -2.3], [0.6, -1.7], [2, -2.3]], INK, 0.45); lineLight([[2.1, -4.4], [1.4, -3], [1.6, -1.6]], 0.55);
   });
-  const kN = heroLeg(hx - 1.2 * cs, hy + 0.2, q.near, C, true);
-  at(hx, hy, L, () => {
+  const kN = heroLeg(hx - 1.2 * cs, hy + 0.2, q.near, C, true, p);
+  at(hx, hy, L, () => inGear("body", p, () => {
     blob([[-3.4, -1.4, 1], [0.6, -0.8], [3.4, -1.6, 1], [3.4, 0.8], [1.1, 3.6, 1], [-0.8, 1.6], [-3.4, 1.2]]); paint(cel(CREAM, 1.4, -1.6, -1.4, 3), 1.2); seam([[-3.2, -0.5], [0.6, 0.1], [3.2, -0.7]], GOLD[2], 0.6); seam([[1, 0.6], [1.1, 2.4]]);
     // 넓은 가슴 갑옷
     blob([[-4.8, -10, 1], [-1, -11.2], [3.8, -10.8, 1], [6.4, -8.4], [5.6, -5.8, 1], [3.4, -4.7], [1.8, -3.2, 1], [-1.4, -4.8], [-4.9, -6.2, 1]]); paint(cel(CREAM, 3.4, -11, -3, -3.6), 1.45);
     if (!OV) { ctx.fillStyle = NAVY[1]; poly([[-4.7, -8.6], [-2.6, -7.4], [-1.6, -5.2], [-4.6, -6.5]]); ctx.fill(); seam([[6, -7.2], [4.2, -6.4], [2.2, -3.9]]); lineLight([[-2, -9.6], [-0.4, -7.4], [0.6, -5.6]], 0.6); }
     glow(3, -7.9, 6.4 + Math.sin(t * 0.08) * 1.4 + (p.charge > 24 ? 4 : 0), "#ffc93c", 0.75); star(3, -7.9, 2.5, 1.15); paint(cel(GOLD, 3, -10.4, 3, -5.6), 0.95); star(3, -7.9, 1.1, 0.5); paint("#ffffff", 0);
-  });
+  }));
   drawScarf(p, C, 0, 1.75, true);
   at(neck[0], neck[1], L * 0.6, () => { blob([[-5, 0.4], [-3, -2.4], [1.6, -2.8], [4.8, -1.2], [5, 1.2], [2.4, 3.4], [-1.4, 3.8], [-4.4, 2.6]]); paint(cel(C, 1.4, -2.8, -1, 3.4), 1.35); seam([[-4, 1.4], [-0.6, 2], [4, -0.4]], dark(C[2], 0.2), 0.6); seam([[-3.6, -0.4], [-0.4, 0.3], [3.4, -1.5]], C[2], 0.5); });
   const hd = q.head + L * 0.25; at(neck[0] + 0.5 + sn * 2.6, neck[1] - 5.1 + (1 - cs) * 1.6, hd, () => heroHead(C, q.face, t, p), 0.73);

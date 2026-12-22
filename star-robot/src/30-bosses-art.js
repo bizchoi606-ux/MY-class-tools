@@ -349,5 +349,5 @@ const BOSS_ART = {
 function drawBossArt(kind, x, y, face, scale, A, ov) {
   A = Object.assign({ t: frame, wind: 0, atk: 0, air: false, vy: 0, dash: false, rage: false }, A);
   ctx.save(); ctx.translate(x, y); ctx.scale(scale * face, scale); const old = OV; if (ov) OV = ov;
-  BOSS_ART[kind](A); OV = old; ctx.restore();
+  if (!drawBossSpr(kind, A)) BOSS_ART[kind](A); OV = old; ctx.restore();
 }

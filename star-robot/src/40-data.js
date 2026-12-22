@@ -17,35 +17,35 @@ const BOSSES = [
   { id: "fire", name: "파이로온", kind: "불꽃 사자", art: "lion", weak: "water", theme: "fire", w: 22, h: 33,
     tip: "용암 위에서는 침착하게!", col: "#ff7a1f",
     pattern: ["wait", "jump", "fireWave", "wait", "fireball", "fireball", "dash"], rage: ["pillars", "jump", "fireWave", "fireball", "dash", "wait"],
-    segs: ["start", "flat", "lavapit", "stars1", "wave", "lavapit2", "tunnel", "check", "tower", "lavapit", "golem", "check", "plats", "breakwall", "lavapit2", "corridor", "flat2", "room"] },
+    segs: ["start", "flat", "lavapit", "stars1", "wave", "lavapit2", "tunnel", "check", "vaultA", "tower", "lavapit", "golem", "check", "plats", "breakwall", "lavapit2", "corridor", "flat2", "room"] },
   { id: "ice", name: "프로스티", kind: "얼음 펭귄", art: "penguin", weak: "fire", theme: "ice", w: 22, h: 30,
     tip: "얼음 바닥은 미끄러워요. 고드름도 조심!", col: "#3f9fe8",
     pattern: ["wait", "ice3", "slide", "wait", "jump", "ice3", "slide"], rage: ["icicles", "slide", "slide", "ice3", "jump", "ice3"],
-    segs: ["start", "flat", "icicle", "pit", "steps", "tunnel", "wave", "check", "spikes", "icicle", "golem", "check", "wallclimb", "gapbig", "plats", "icicle", "corridor", "flat2", "room"] },
+    segs: ["start", "flat", "icicle", "pit", "steps", "tunnel", "wave", "check", "vaultB", "spikes", "icicle", "golem", "check", "wallclimb", "gapbig", "plats", "icicle", "corridor", "flat2", "room"] },
   { id: "bolt", name: "볼트리", kind: "번개 여우", art: "fox", weak: "rock", theme: "bolt", w: 18, h: 32,
     tip: "번쩍이는 전기 기둥을 기다렸다 지나가요.", col: "#ffc92e",
     pattern: ["wait", "strike", "boltOrb", "jump", "strike", "boltOrb", "dash"], rage: ["strike3", "dash", "boltOrb", "jump", "strike3", "boltOrb"],
-    segs: ["start", "flat", "beams", "conveyor", "pit", "wave", "beams", "check", "tunnel", "conveyor2", "tower", "golem", "check", "beams2", "plats", "corridor", "flat2", "room"] },
+    segs: ["start", "flat", "beams", "conveyor", "pit", "wave", "beams", "check", "vaultC", "tunnel", "conveyor2", "tower", "golem", "check", "beams2", "plats", "corridor", "flat2", "room"] },
   { id: "wind", name: "게일", kind: "폭풍 독수리", art: "eagle", weak: "ice", theme: "wind", fly: true, w: 24, h: 30,
     tip: "용수철을 밟고 높이높이! 바람도 살펴요.", col: "#4fd68a",
     pattern: ["hover", "tornado", "hover", "swoop", "gust", "hover", "feathers"], rage: ["feathers", "swoop", "hover", "tornado", "feathers", "swoop", "gust"],
-    segs: ["start", "flat", "springs", "pit", "plats", "steps", "springs2", "check", "wave", "gapbig", "tower", "golem", "check", "springs", "crumble", "wallclimb", "flat2", "room"] },
+    segs: ["start", "flat", "springs", "pit", "plats", "steps", "springs2", "check", "vaultD", "wave", "gapbig", "tower", "golem", "check", "springs", "crumble", "wallclimb", "flat2", "room"] },
   { id: "water", name: "타코라", kind: "심해 문어", art: "octo", weak: "bolt", theme: "water", w: 24, h: 32,
     tip: "물속이라 높이 뛰어요. 기뢰에 닿지 마세요!", col: "#e05cc8",
     pattern: ["wait", "bigjump", "bubbles", "wait", "bubbles", "jump", "dash"], rage: ["homing", "bigjump", "bubbles", "homing", "dash", "jump"],
-    segs: ["start", "flat", "mines", "pit", "tower", "wave", "mines", "check", "spikes", "tunnel", "plats", "golem", "check", "gapbig", "mines", "breakwall", "corridor", "flat2", "room"] },
+    segs: ["start", "flat", "mines", "pit", "tower", "wave", "mines", "check", "vaultA", "spikes", "tunnel", "plats", "golem", "check", "gapbig", "mines", "breakwall", "corridor", "flat2", "room"] },
   { id: "leaf", name: "리프로", kind: "쌍칼 사마귀", art: "mantis", weak: "fire", theme: "leaf", w: 20, h: 33,
     tip: "발판이 움직이고 무너져요. 멈추지 말고!", col: "#6fd03e",
     pattern: ["wait", "leafBoom", "jump", "leafRain", "dash", "leafBoom"], rage: ["scythes", "jump", "leafBoom", "dash", "scythes", "leafRain"],
-    segs: ["start", "flat", "mover", "crumble", "steps", "wave", "mover", "check", "tower", "stars1", "crumble", "golem", "check", "plats", "mover", "spikes", "tunnel", "flat2", "room"] },
+    segs: ["start", "flat", "mover", "crumble", "steps", "wave", "mover", "check", "vaultB", "tower", "stars1", "crumble", "golem", "check", "plats", "mover", "spikes", "tunnel", "flat2", "room"] },
   { id: "rock", name: "고르락", kind: "바위 고릴라", art: "gorilla", weak: "leaf", theme: "rock", w: 28, h: 35,
     tip: "금 간 벽은 모아 쏘기로 부숴요!", col: "#8a86a4",
     pattern: ["wait", "quakeJump", "rockThrow", "wait", "quakeJump", "dash", "rockThrow"], rage: ["shock", "rockThrow", "quakeJump", "shock", "dash", "rockThrow"],
-    segs: ["start", "flat", "breakwall", "steps", "wave", "pit", "corridor", "check", "breakwall", "wallclimb", "gapbig", "golem", "check", "wave", "tunnel", "steps", "breakwall", "flat2", "room"] },
+    segs: ["start", "flat", "breakwall", "steps", "wave", "pit", "corridor", "check", "vaultC", "breakwall", "wallclimb", "gapbig", "golem", "check", "wave", "tunnel", "steps", "breakwall", "flat2", "room"] },
   { id: "shadow", name: "녹터", kind: "그림자 박쥐", art: "bat", weak: "bolt", theme: "shadow", fly: true, w: 20, h: 32,
     tip: "깜빡이는 발판은 박자를 세며 건너요.", col: "#a45cff",
     pattern: ["hover", "sonic", "dive", "hover", "sonic", "sonic", "dive"], rage: ["darkRing", "dive", "sonic", "hover", "dive", "darkRing"],
-    segs: ["start", "flat", "divers", "pit", "blinks", "steps", "corridor", "check", "wave", "blinks", "tunnel", "golem", "check", "divers", "spikes", "tower", "stars1", "flat2", "room"] },
+    segs: ["start", "flat", "divers", "pit", "blinks", "steps", "corridor", "check", "vaultD", "wave", "blinks", "tunnel", "golem", "check", "divers", "spikes", "tower", "stars1", "flat2", "room"] },
 ];
 const FINAL = { id: "final", name: "이클립스", kind: "칠흑 황제", art: "emperor", theme: "final", final: true, w: 20, h: 38, col: "#d81e4a",
   tip: "별빛을 훔친 범인이 기다려요.",
@@ -105,10 +105,15 @@ const SEG = {
   divers:   { w: 16, r: { 0: G(16), 1: G(16), 2: G(16), 3: G(16), 4: "....d...d...d...", 9: "......***.......", 12: G(16), 13: G(16) } },
   golem:    floor(18, { 9: "........***.......", 11: "............G....." }),
   room:     { w: 17, r: {} },
+  // 아머 캡슐이 숨은 곳 (A)
+  vaultA: floor(20, { 3: ".........########...", 4: ".........B......#...", 5: ".........B......#...", 6: ".........B....A.#...", 7: "....====.########...", 9: ".===................", 11: ".s.................." }),
+  vaultB: floor(18, { 0: "....##............", 1: "....##............", 2: "....##.....A......", 3: "....##..#######...", 4: "....##..#######...", 5: "....##..#######...", 6: "....##..#######...", 7: "....##..#######...", 8: "....##..#######...", 11: ".s................" }),
+  vaultC: floor(22, { 5: "......############....", 6: "......############....", 7: "...==.#####...####....", 8: "......#####...####....", 9: ".==...#####...####....", 10: "......#####...####....", 11: ".s..........A........." }),
+  vaultD: floor(18, { 3: "............A.....", 4: "...........===....", 5: "......===.........", 8: "..........**......", 11: ".s..j............." }),
 };
 for (let r = 0; r < 12; r++) SEG.room.r[r] = E(16) + "#";
 SEG.room.r[12] = SEG.room.r[13] = G(17);
-const SIGNS = { start: "", tunnel: "대시로 미끄러져 지나가요!", breakwall: "금 간 벽은 모아 쏘기로 와장창!", wallclimb: "벽에 붙어서 점프! 벽차기로 올라가요" };
+const SIGNS = { start: "", tunnel: "대시로 미끄러져 지나가요!", breakwall: "금 간 벽은 모아 쏘기로 와장창!", wallclimb: "벽에 붙어서 점프! 벽차기로 올라가요", vaultA: "금 간 벽 너머에 캡슐이 보여요!", vaultB: "벽차기로 올라가면 캡슐이!", vaultC: "대시로 굴속에 들어가 봐요!", vaultD: "용수철 위에 캡슐이 보여요!" };
 
 /* ============ 연구소 (별조각으로 사는 업그레이드) ============ */
 const SHOP = [

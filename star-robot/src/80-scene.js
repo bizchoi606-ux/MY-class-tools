@@ -168,7 +168,8 @@ function drawPlayer() {
     return;
   }
   for (const g of ghosts) { const q = { face: g.face, pose: g.pose, phase: g.phase, weapon: g.weapon, bl: g.bl, scarf: null, charge: 0, shootAnim: 0 }; ctx.save(); ctx.globalAlpha = g.life / 34; const o = OV; OV = p.awake > 0 ? "#ffd23a" : WEAPONS[g.weapon].O; ctx.translate(g.x - cam.x, g.y); ctx.scale(g.face, 1); heroBody(q, heroCol(g.weapon), frame); OV = o; ctx.restore(); }
-  if (p.inv > 0 && p.stun <= 0 && (frame >> 2) % 2) ctx.globalAlpha = 0.35;
+  if (pw("aurora", "body") && p.shCd <= 0) { const a = ctx.globalAlpha; ctx.globalAlpha = 0.3 + 0.12 * Math.sin(frame * 0.1); ctx.strokeStyle = "#ffb0f4"; ctx.lineWidth = 1.2; disc(x, y - p.h * 0.62, 17, p.h * 0.62 + 6); ctx.stroke(); ctx.globalAlpha = a; }
+  if (p.inv > 0 && p.stun <= 0 && !p.met && (frame >> 2) % 2) ctx.globalAlpha = 0.35;
   p.win = !!(boss && boss.dead && boss.deadT > 90);
   if (p.charge > CH_MID) glow(x, y - 13, 20 + (p.charge >= CH_BIG ? 7 : 0) + Math.sin(frame * 0.5) * 3, p.charge >= CH_BIG ? "#fff3bd" : WEAPONS[p.weapon].O, 0.75);
   drawHero(p, x, y, 1, p.stun > 0 && (frame >> 1) % 2);
@@ -190,6 +191,7 @@ function drawProjectiles() {
   for (const b of pBullets) {
     const x = b.x - cam.x + b.w / 2, y = b.y + b.h / 2, d = b.vx < 0 ? -1 : 1, t = frame;
     switch (b.kind) {
+      case "meteor": case "wisp": case "aurora": case "comet": case "quake": case "nova": drawArmorShot(b, x, y, d, t); break;
       case "pellet": glow(x, y, 9, "#ffb52e", 0.8); blob([[x + d * 5, y], [x + d, y - 2.6], [x - d * 6, y, 1], [x + d, y + 2.6]]); paint("#ffd34d", 0.9, "#c4460c"); disc(x + d * 1.4, y, 1.6, 1.2); paint("#ffffff", 0); break;
       case "mid": glow(x, y, 16, "#ff8a2a", 0.9); blob([[x + d * 7, y], [x + d, y - 4.8], [x - d * 9, y - 2, 1], [x - d * 5, y], [x - d * 9, y + 2, 1], [x + d, y + 4.8]]); paint("#ffb52e", 1.1, "#c4460c"); disc(x + d * 1.6, y, 2.9, 2.6); paint("#ffffff", 0); break;
       case "charged": { glow(x, y, 32, "#ff8a2a", 0.95); const w = Math.sin(t * 0.8) * 1.4; blob([[x + d * 12, y], [x + d * 4, y - 9.4], [x - d * 7, y - 7 + w, 1], [x - d * 4, y - 3], [x - d * 17, y - w, 1], [x - d * 4, y + 3], [x - d * 7, y + 7 - w, 1], [x + d * 4, y + 9.4]]); paint("#ff8a2a", 1.4, "#a8300c"); disc(x + d * 3, y, 7.4, 7); paint("#ffd34d", 0); star(x + d * 3.4, y, 6, 2.8, 5, t * 0.35 * d); paint("#ffffff", 0); break; }
@@ -259,6 +261,7 @@ function drawParts() {
 function drawPickup(k) {
   if (k.life > 0 && k.life < 90 && (frame >> 2) % 2) return;
   const x = k.x + k.w / 2 - cam.x, y = k.y + k.h / 2 + (k.fix ? Math.sin(frame * 0.08 + k.x) * 1.2 : 0); if (x < -20 || x > SW + 20) return;
+  if (k.kind === "part") { drawCapsule(k, x, y); return; }
   if (k.kind === "bit") { glow(x, y, 9, "#ffd34d", 0.45); ctx.save(); ctx.translate(x, y); ctx.scale(Math.cos(frame * 0.08 + k.x) * 0.75 + (Math.cos(frame * 0.08 + k.x) < 0 ? -0.25 : 0.25), 1); star(0, 0, 4.4, 2.1); paint(cel(GOLD, 0, -4, 0, 4), 1); ctx.restore(); }
   else if (k.kind === "seed") { glow(x, y, 24 + Math.sin(frame * 0.1) * 4, "#8ff0ff", 0.8); at(x, y, Math.sin(frame * 0.05) * 0.2, () => { blob([[0, -8, 1], [5.4, 0], [3.4, 6], [-3.4, 6], [-5.4, 0]]); paint(cel(["#ffffff", "#8ff0ff", "#3f9fe8"], 2, -8, -2, 6), 1.4); star(0, 1.6, 3, 1.3); paint("#ffffff", 0); }); }
   else if (k.kind === "goal") { glow(x, y, 44, "#ffd34d", 0.7); for (let i = 0; i < 6; i++) glow(x + Math.cos(frame * 0.05 + i) * 22, y + Math.sin(frame * 0.05 + i) * 22, 5, "#ffffff", 0.9); star(x, y, 14, 6.6, 5, Math.sin(frame * 0.05) * 0.2); paint(cel(GOLD, x, y - 13, x, y + 13), 2); }
@@ -340,6 +343,7 @@ function drawHUD() {
   { const v = p.awake > 0 ? p.awake / AWAKE_T : p.star / 100, full = p.star >= 100; if (v > 0) { ctx.lineCap = "round"; ctx.beginPath(); ctx.arc(14, 14, 11.6, -Math.PI / 2, -Math.PI / 2 + TAU * v); ctx.strokeStyle = p.awake > 0 || (full && (frame >> 3) % 2) ? "#ffffff" : "#ffd23a"; ctx.lineWidth = full || p.awake > 0 ? 2.6 : 1.8; ctx.stroke(); if (full) { glow(14, 14, 22, "#ffd23a", 0.5 + 0.3 * Math.sin(frame * 0.2)); star(23, 23, 4.4, 2, 5, frame * 0.05); paint(cel(GOLD, 0, 19, 0, 27), 1); } } }
   if (p.weapon !== "buster") bar(26, 17.6, 50, 3.6, energy[p.weapon], 28, C.O);
   T(`♥${Math.max(0, lives)}`, 26, p.weapon !== "buster" ? 24 : 18, { size: 8, color: "#ffc0c8" });
+  if (AR.full) { const A = ARMORS[AR.set], k = 1 - p.skCd / A.cd, X = 46, Y = p.weapon !== "buster" ? 28.4 : 22.4, on = p.skCd <= 0; if (on) glow(X, Y, 11, A.col, 0.6 + 0.3 * Math.sin(frame * 0.12)); disc(X, Y, 4.4); paint("rgba(12,6,32,0.85)", 1, "#4a4080"); ctx.beginPath(); ctx.moveTo(X, Y); ctx.arc(X, Y, 3.8, -Math.PI / 2, -Math.PI / 2 + TAU * k); ctx.closePath(); ctx.fillStyle = A.col; ctx.fill(); if (on) T("위+발사", X + 7, Y - 4.4, { size: 8, color: lite(A.col, 0.5) }); }
   star(SW - 38, 11.4, 4.2, 2); paint(cel(GOLD, 0, 7, 0, 15), 1); T(save.bits, SW - 31, 6.6, { size: 10, color: "#ffe9a8" });
   if (rush >= 0) T(`러시 ${rush + 1}/${ALL.length}  ${fmt(clock)}`, SW / 2, 4, { size: 9, align: "center", color: "#ffd34d" });
   if (boss && !boss.gone) { const b = boss; bShow = bShow < b.hp ? b.hp : lerp(bShow, b.hp, 0.07); T(b.phase === 2 ? "이클립스 · 개기일식" : b.def.name, SW / 2, 198.5, { size: 9, align: "center", color: b.rage ? "#ff8a8a" : "#ffffff" }); bar(48, 211, 160, 6, b.hp, b.max, b.rage ? "#ff3a5a" : b.def.col === "#8a86a4" ? "#b8a0d8" : b.def.col, bShow); }

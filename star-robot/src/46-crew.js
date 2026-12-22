@@ -91,13 +91,16 @@ function blastShell(b) { // 포탄은 부딪치면 둘레까지 터져요
 
 /* ============ 공격 그림 ============ */
 const elC = (w, a, b, d) => { const W = WEAPONS[w]; return W && w !== "buster" ? [lite(W.O, 0.82), W.O, W.o] : [a, b, d]; };
-function elSpark(x, y, r, w, t) { // 속성마다 다른 불똥
-  const O = WEAPONS[w].O, R = mulberry((t >> 1) * 31 + (r | 0)); glow(x, y, r * 1.7, O, 0.7);
-  if (w === "bolt") { for (let i = 0; i < 3; i++) { let a = R() * TAU, u = Math.cos(a) * r * 0.4, v = Math.sin(a) * r * 0.4; ctx.beginPath(); ctx.moveTo(x + u, y + v); for (let j = 0; j < 3; j++) { a += (R() - 0.5) * 2; u += Math.cos(a) * r * 0.45; v += Math.sin(a) * r * 0.45; ctx.lineTo(x + u, y + v); } ctx.strokeStyle = O; ctx.lineWidth = 1.9; ctx.stroke(); ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 0.8; ctx.stroke(); } return; }
-  for (let i = 0; i < 4; i++) { const a = R() * TAU, q = r * (0.5 + R() * 0.7), X = x + Math.cos(a) * q, Y = y + Math.sin(a) * q, s = 1.2 + R() * 1.6; if (w === "fire") blob([[X, Y - s * 2.4, 1], [X + s, Y], [X, Y + s], [X - s, Y]]); else if (w === "ice" || w === "leaf") poly([[X, Y - s * 1.5], [X + s * 0.8, Y], [X, Y + s * 1.5], [X - s * 0.8, Y]]); else if (w === "rock") rrect(X - s, Y - s, s * 2, s * 2, 0.5); else disc(X, Y, s); ctx.fillStyle = i % 2 ? O : lite(O, 0.6); ctx.fill(); }
+const FXEL = { fire: "fire", ice: "ice", bolt: "bolt", wind: "wind", water: "water", leaf: "leaf", rock: "rock", shadow: "shadow" }; // 속성 → 그림
+function elSpark(x, y, r, w, t) { // 속성 기운이 감돌아요
+  const O = WEAPONS[w].O; glow(x, y, r * 1.7, O, 0.6); const still = w === "wind" || w === "rock" || w === "water"; fx(FXEL[w], x, y, r * 2.5 * (1 + Math.sin(t * 0.8) * 0.08), { r: still ? 0 : w === "leaf" ? t * 0.3 : (t >> 2) * 2.1, a: 0.92 });
 }
 const KICKC = ["#fff6e0", "#ff9a2a", "#c4380c"];
 function drawSlashArc(x, y, f, k, c, s, el) { // 세이버가 지나간 자리
+  if (!el || Array.isArray(el)) { // 그림으로 그린 베기·발차기
+    const q = [[-1.15, 0.35, 1], [0.95, -0.45, -1], [-1.5, 0.5, 1]][c], e = ease(clamp(k * 1.7, 0, 1)), r = lerp(q[0], q[1], e), al = 1 - Math.max(0, k - 0.55) * 2.2, n = el ? "karc" : "slash", H = 62 * s;
+    ctx.save(); ctx.translate(x, y); ctx.scale(f, 1); glow(16 * s, 0, 30 * s, el ? el[1] : "#4fe0ff", 0.6 * al); ctx.rotate(r); ctx.scale(1, q[2]); fx(n, 9 * s, 0, H, { a: al, W: H * (0.8 + 0.2 * e) }); ctx.restore(); return;
+  }
   const C = Array.isArray(el) ? el : el ? elC(el) : [["#e8ffff", "#4fe0ff", "#1c62ff"], ["#e8ffff", "#4fe0ff", "#1c62ff"], ["#ffffff", "#8ff4ff", "#3a7cff"]][c], A = [[-2.5, 1.15], [1.35, -2.2], [-2.9, 1.5]][c], e = ease(clamp(k * 1.7, 0, 1)), a0 = lerp(A[0], A[1], Math.max(0, k * 1.5 - 0.5)), a1 = lerp(A[0], A[1], e), R = 27 * s, P = [], Q = [];
   for (let i = 0; i <= 12; i++) { const q = i / 12, a = lerp(a0, a1, q); P.push([Math.cos(a) * R, Math.sin(a) * R]); Q.unshift([Math.cos(a) * R * (1 - 0.42 * Math.sin(q * 2.2)), Math.sin(a) * R * (1 - 0.42 * Math.sin(q * 2.2))]); }
   ctx.save(); ctx.translate(x, y); ctx.scale(f, 1); const al = ctx.globalAlpha; ctx.globalAlpha = al * (1 - Math.max(0, k - 0.6) * 2); glow(Math.cos(a1) * R * 0.8, Math.sin(a1) * R * 0.8, 24 * s, C[1], 0.9);
@@ -114,14 +117,14 @@ const VANGOGH = ["#2f6bd8", "#ffd23a", "#4fc0e8", "#ff9a3a", "#1c3f9a", "#fff0a0
 function drawCrewShot(b, x, y, d, t) {
   switch (b.kind) {
     case "slash": drawSlashArc(player.x + player.w / 2 - cam.x + b.f * 2, player.y + player.h - 16, b.f, b.t / 10, b.c, b.c === 2 ? 1.25 : 1.08, b.el); break;
-    case "wave": { const s = b.s, w = Math.sin(t * 0.9) * 1, E = b.fire ? elC(b.el, ...KICKC) : elC(b.el, "#f0ffff", "#4fe0ff", "#1c62ff"); glow(x, y, 26 * s, E[1], 0.9); for (const [k, c] of [[1, E[2]], [0.72, E[1]], [0.42, E[0]]]) { blob([[x - d * 5 * s, y - 13 * s, 1], [x + d * (5 * k + 3) * s, y - 7 * s], [x + d * (6 * k + 4) * s + w, y], [x + d * (5 * k + 3) * s, y + 7 * s], [x - d * 5 * s, y + 13 * s, 1], [x + d * (3 - 5 * k) * s, y + 5 * s], [x + d * (4 - 5 * k) * s, y], [x + d * (3 - 5 * k) * s, y - 5 * s]]); ctx.fillStyle = c; ctx.fill(); } break; }
+    case "wave": glow(x, y, 26 * b.s, b.el ? WEAPONS[b.el].O : b.fire ? "#ff8a2a" : "#4fe0ff", 0.7); fx(b.fire ? "karc" : "moon", x, y, 38 * b.s, { d, r: Math.sin(t * 0.7) * 0.06 }); break;
     case "arrow": case "arrowbig": { const s = b.kind === "arrow" ? 1 : 1.7, a = Math.atan2(b.vy, b.vx), E = elC(b.el, "#ff6a9a", "#ff8ab0", "#a81a52"); glow(x, y, 11 * s, E[1], 0.85); at(x, y, a, () => { poly([[9, 0], [3, -2.8], [4, -0.8], [-9, -0.8], [-12, -2.6], [-10, 0], [-12, 2.6], [-9, 0.8], [4, 0.8], [3, 2.8]]); paint(E[1], 0.9, E[2]); ctx.fillStyle = "#ffffff"; poly([[8, 0], [3.6, -1.4], [-7, -0.3], [-7, 0.3], [3.6, 1.4]]); ctx.fill(); if (s > 1) { ctx.strokeStyle = "rgba(255,200,220,0.8)"; ctx.lineWidth = 0.7; for (const q of [-4, 4]) { ctx.beginPath(); ctx.moveTo(4, 0); ctx.lineTo(-13 - Math.sin(t) * 2, q); ctx.stroke(); } } }, s); at(x + Math.cos(a) * 7 * s, y + Math.sin(a) * 7 * s, a - Math.PI / 2, () => heartAt(0, 0, 3.6 * s, E[1])); break; }
-    case "shell": case "shellbig": { const r = (b.kind === "shell" ? 4.6 : 8) * 1.15, E = elC(b.el, "", "#ffb52e", ""); glow(x, y, r * 3, E[1], 0.8); for (let i = 1; i < 4; i++) { ctx.globalAlpha = 0.5 - i * 0.12; disc(x - b.vx * i * 1.6, y - b.vy * i * 1.6, r * (1 - i * 0.2)); ctx.fillStyle = E[1]; ctx.fill(); } ctx.globalAlpha = 1; at(x, y, t * 0.2 * d, () => { soccerBall(r); }); break; }
-    case "blast": { const k = 1 - b.life / 7, R = b.w / 2, E = elC(b.el, "#ffffff", "#ffc93c", "#ff6a1f"); ctx.globalAlpha = 1 - k; for (const [q, c] of [[1, E[2]], [0.74, E[1]], [0.45, E[0]]]) { disc(x, y, R * (0.5 + 0.6 * k) * q); ctx.fillStyle = c; ctx.fill(); } ctx.globalAlpha = 1; glow(x, y, R * 1.6, E[1], 0.8 * (1 - k)); if (b.el) elSpark(x, y, R * 0.8, b.el, t); break; }
-    case "jab": { const k = b.t / 9, E = elC(b.el, "#fff6d8", "#ffb04a", "#c4240c"); glow(x, y, 15, E[1], 0.8 * (1 - k)); ctx.globalAlpha = 1 - k * 0.7; blob([[x + d * 9, y], [x + d * 3, y - 8], [x - d * 10, y - 6, 1], [x - d * 3, y], [x - d * 10, y + 6, 1], [x + d * 3, y + 8]]); paint(E[1], 0.9, E[2]); disc(x + d * 3, y, 4, 4.6); ctx.fillStyle = E[0]; ctx.fill(); ctx.globalAlpha = 1; break; }
-    case "kick": if (b.c === 3) drawSlashArc(player.x + player.w / 2 - cam.x + b.f * 3, player.y + player.h - 17, b.f, b.t / 14, 1, 1.12, b.el || KICKC); else { const k = b.t / 11, E = b.el ? elC(b.el) : KICKC, X = player.x + 6 - cam.x + b.f * 24, Y = player.y + 8; ctx.globalAlpha = 1 - k * 0.8; blob([[X + b.f * 12, Y], [X + b.f * 2, Y - 8], [X - b.f * 16, Y - 4, 1], [X - b.f * 5, Y], [X - b.f * 16, Y + 5, 1], [X + b.f * 2, Y + 8]]); paint(E[1], 0.9, E[2]); disc(X + b.f * 3, Y, 5, 4); ctx.fillStyle = E[0]; ctx.fill(); ctx.globalAlpha = 1; } break;
-    case "flail": { const hx = player.x + 6 - cam.x + b.f * 7, hy = player.y + player.h - 16; (b.tr = b.tr || []).push([b.x + b.w / 2, y]); if (b.tr.length > 9) b.tr.shift(); if (b.tr.length > 3) { ctx.globalAlpha = 0.55; brushStroke(b.tr.map(q => [q[0] - cam.x, q[1]]), 13 * b.s, elC(b.el, "#ffffff", "#ff9a6a", "#a82a1a"), 4, true); ctx.globalAlpha = 1; } chain(hx, hy, x, y); if (b.el) glow(x, y, 22 * b.s, WEAPONS[b.el].O, 0.9); ico("i_ball", x, y, 18 * b.s, 1, t * 0.35 * b.f); break; }
-    case "orb": { const E = elC(b.el, "#ffffff", "#8fe4ff", "#3a7af0"); if (state === "play" && t % 2 === 0 && parts.length < 200) parts.push({ x: x + cam.x + rnd(-3, 3), y: y + rnd(-3, 3), vx: 0, vy: 0, life: 24, max: 24, color: b.el ? E[1] : VANGOGH[(t >> 1) % 6], size: 1.6, px: true }); glow(x, y, 15, E[1], 0.9); star(x, y, 6.4, 2.8, 4, t * 0.16); paint(cel(E, x, y - 6, x, y + 6), 1); disc(x, y, 1.9); ctx.fillStyle = "#ffffff"; ctx.fill(); break; }
+    case "shell": case "shellbig": { const r = (b.kind === "shell" ? 4.6 : 8) * 1.15, E = elC(b.el, "", "#ffb52e", ""); glow(x, y, r * 3, E[1], 0.8); fxAim("ftail", x, y, r * 4.4, b.vx, b.vy); at(x, y, t * 0.2 * d, () => { soccerBall(r); }); break; }
+    case "blast": { const k = 1 - b.life / 7, R = b.w / 2; glow(x, y, R * 1.6, b.el ? WEAPONS[b.el].O : "#ffc93c", 0.8 * (1 - k)); fx("boomg", x, y, R * 2.6 * (0.6 + 0.5 * k), { a: 1 - k * k }); if (b.el) elSpark(x, y, R * 0.8, b.el, t); break; }
+    case "jab": { const k = b.t / 9; glow(x, y, 15, "#ffb04a", 0.8 * (1 - k)); fx("khit", x + d * 2, y, 24 + k * 14, { d, a: 1 - k * 0.7 }); break; }
+    case "kick": if (b.c === 3) drawSlashArc(player.x + player.w / 2 - cam.x + b.f * 3, player.y + player.h - 17, b.f, b.t / 14, 1, 1.12, b.el || KICKC); else { const k = b.t / 11; fx("khit", player.x + 6 - cam.x + b.f * 26, player.y + 8, 30 + k * 18, { d: b.f, a: 1 - k * 0.8 }); if (b.el) elSpark(player.x + 6 - cam.x + b.f * 30, player.y + 8, 9, b.el, t); } break;
+    case "flail": { const hx = player.x + 6 - cam.x + b.f * 7, hy = player.y + player.h - 16; (b.tr = b.tr || []).push([b.x + b.w / 2, y]); if (b.tr.length > 9) b.tr.shift(); if (b.tr.length > 3) { const v = b.tr[0], dx = x - (v[0] - cam.x), dy = y - v[1], l = Math.hypot(dx, dy); if (l > 6) fx("fire", x - dx / 2, y - dy / 2, 30 * b.s, { W: l + 26 * b.s, r: Math.atan2(dy, Math.abs(dx) || 0.01), d: dx < 0 ? -1 : 1, a: 0.85 }); } chain(hx, hy, x, y); if (b.el) glow(x, y, 22 * b.s, WEAPONS[b.el].O, 0.9); ico("i_ball", x, y, 18 * b.s, 1, t * 0.35 * b.f); break; }
+    case "orb": { const E = elC(b.el, "#ffffff", "#8fe4ff", "#3a7af0"); if (state === "play" && t % 2 === 0 && parts.length < 200) parts.push({ x: x + cam.x + rnd(-3, 3), y: y + rnd(-3, 3), vx: 0, vy: 0, life: 24, max: 24, color: b.el ? E[1] : VANGOGH[(t >> 1) % 6], size: 1.6, px: true }); glow(x, y, 15, E[1], 0.7); fxAim("pcomet", x, y, 25, b.vx, b.vy); break; }
     default: return false;
   }
   if (b.el && !["slash", "blast", "kick"].includes(b.kind)) elSpark(x, y, b.charged || b.mid ? 13 : 7, b.el, t);
@@ -130,13 +133,15 @@ function drawCrewShot(b, x, y, d, t) {
 
 /* ============ 캐릭터 고르기 ============ */
 let crewSel = 0, crewNext = null;
-function openCrew(next) { crewNext = next || goSelect; crewSel = CREW.indexOf(HERO); state = "crew"; st = 0; sfx.select(); }
+let crewAuto = false; // 아직 아무도 안 골랐으면 일곱 명을 차례로 소개해요
+function openCrew(next) { crewNext = next || goSelect; crewAuto = !save.picked; crewSel = crewAuto ? Math.floor(Math.random() * CREW.length) : CREW.indexOf(HERO); state = "crew"; st = 0; sfx.select(); }
 const crewX = i => 5 + i * 35.3;
 function updateCrew(t) {
+  if (crewAuto) { if (t || Object.values(tapped).some(Boolean)) { crewAuto = false; if (!t) sfx.menu(); if (!(t && t.y < 62)) return; } else if (st % 100 === 99) { crewSel = (crewSel + 1) % CREW.length; sfx.menu(); } }
   const n = CREW.length, mv = d => { crewSel = (crewSel + d + n) % n; sfx.menu(); st = Math.max(20, st); };
   if (edge("left") || edge("up")) mv(-1); if (edge("right") || edge("down")) mv(1); let go = ok();
   if (t) { if (t.y < 62) { const i = clamp(Math.floor((t.x - 5) / 35.3), 0, n - 1); if (i !== crewSel) { crewSel = i; sfx.menu(); } } else if (t.y > 194) go = true; }
-  if (!go || st < 15) return; setHero(CREW[crewSel].id); sfx.win(); flash = 0.4; const f = crewNext || goSelect; crewNext = null; f();
+  if (!go || st < 15) return; save.picked = 1; setHero(CREW[crewSel].id); sfx.win(); flash = 0.4; const f = crewNext || goSelect; crewNext = null; f();
 }
 function drawCrew() {
   const H = CREW[crewSel]; space(0.3); glow(62, 140, 110, H.col, 0.6); rays(62, 140, H.col, 0.8);
@@ -147,8 +152,8 @@ function drawCrew() {
   T(H.name, 126, up ? 62 : 71, { size: up ? 25 : 23, color: "#ffffff", ink: H.dk, lw: 0.2 }); T(H.role, 130 + H.name.length * 25, up ? 73 : 81, { size: 13, color: lite(H.col, 0.4) });
   T(H.atk, 126, up ? 91 : 97, { size: 9.6, color: "#fff3bd", max: 126 }); T("★ " + H.trait, 126, up ? 104 : 108.5, { size: 9.6, color: "#d8ccf4", max: 126 });
   ["힘", "빠르기", "거리", "튼튼함"].forEach((n, i) => { const x = 126 + (i % 2) * 64, y = (up ? 118 : 121) + (i >> 1) * (up ? 12 : 11); T(n, x, y, { size: 8.6, color: "#b8acd8" }); for (let k = 0; k < 5; k++) { ctx.fillStyle = k < H.st[i] ? H.col : "rgba(255,255,255,0.14)"; ctx.fillRect(x + 27 + k * 6, y + 2.4, 5, 5); } });
-  panel(122, 145, 128, 46, false); ctx.save(); rrect(123, 146, 126, 44, 4); ctx.clip(); ctx.fillStyle = rgba(H.col, 0.16); ctx.fillRect(123, 184, 126, 8); crewDemo(H, 142, 185); ctx.restore(); T(`${BREATH[H.id].name} · ${BREATH[H.id].f[0]}`, 246, 147.6, { size: 8.6, align: "right", color: BREATH[H.id].C[0], max: 118 });
-  panel(122, 195, 128, 20, true, H.col); T(`${H.name} 출동!`, 186, 199.4, { size: 12.5, align: "center", color: (frame >> 4) % 2 ? "#ffffff" : "#ffd34d" });
+  panel(122, 145, 128, 46, false); ctx.save(); rrect(123, 146, 126, 44, 4); ctx.clip(); ctx.fillStyle = rgba(H.col, 0.16); ctx.fillRect(123, 184, 126, 8); crewDemo(H, 142, 185); ctx.restore(); T(`${BREATH[H.id].name} · 1형~7형`, 246, 147.6, { size: 8.6, align: "right", color: BREATH[H.id].C[0], max: 118 });
+  panel(122, 195, 128, 20, true, H.col); T(crewAuto ? "눌러서 고르기" : `${H.name} 출동!`, 186, 199.4, { size: 12.5, align: "center", color: (frame >> 4) % 2 ? "#ffffff" : "#ffd34d" });
 }
 function crewDemo(H, x, y, el) { // 작은 창에서 공격을 미리 보여 줘요
   const f = frame % 128, q = f % 32, c = H.id === "kai" ? f >> 5 : (f >> 5) % 3, X = x + 13, Y = y - 17, o = (kind, w) => Object.assign({ kind, vx: 3, vy: 0, t: q, life: 7, w: w || 10, h: 10, s: 0.68, f: 1, c, el }), A = q < 15;

@@ -116,10 +116,11 @@ const heroHead = (C, face, t, p) => rigReady() ? rigHead(p, C, -0.6, 7.6, 0, fac
 /* 게임 속 크기에서는 따로 그린 뒤 밝은 테두리를 둘러서 배경에서 또렷하게 보여요 */
 const HBUF = document.createElement("canvas"), HBUF2 = document.createElement("canvas");
 const RIMC = { base: "#ffffff", meteor: "#b8f0ff", aurora: "#ffb8f4", nova: "#ffd86a" };
+let rigLast = {};
 function rigOutlined(p, C, t, x, y, sx, sy) {
   const M = ctx.getTransform(), S = Math.hypot(M.a, M.b), R = Math.ceil(56 * Math.abs(sy) * S), H = Math.ceil(78 * Math.abs(sy) * S), W = R * 2; if (HBUF.width !== W || HBUF.height !== H) { HBUF.width = HBUF2.width = W; HBUF.height = HBUF2.height = H; }
-  const g = HBUF.getContext("2d"), g2 = HBUF2.getContext("2d"), foot = H - 16 * Math.abs(sy) * S, old = ctx, X = Math.round(M.a * x + M.e), Y = Math.round(M.d * y + M.f), al = old.globalAlpha; g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, W, H); g.setTransform(sx * S, 0, 0, sy * S, R, foot); g.globalAlpha = 1; g.lineJoin = "round";
+  const keep = LITE && p === player && rigLast.p === p && frame - rigLast.f === 1 && rigLast.sx === sx && rigLast.sy === sy && rigLast.o === OV && rigLast.C === C[0]; if (!keep) rigLast = { p, f: frame, sx, sy, o: OV, C: C[0] }; const g = HBUF.getContext("2d"), g2 = HBUF2.getContext("2d"), foot = H - 16 * Math.abs(sy) * S, old = ctx, X = Math.round(M.a * x + M.e), Y = Math.round(M.d * y + M.f), al = old.globalAlpha; if (!keep) { g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, W, H); g.setTransform(sx * S, 0, 0, sy * S, R, foot); g.globalAlpha = 1; g.lineJoin = "round";
   ctx = g; try { rigBody(p, C, t); } finally { ctx = old; }
-  g2.setTransform(1, 0, 0, 1, 0, 0); g2.globalCompositeOperation = "source-over"; g2.clearRect(0, 0, W, H); const w = Math.max(1, Math.round(S * 0.5)); for (const [a, b] of [[w, 0], [-w, 0], [0, w], [0, -w]]) g2.drawImage(HBUF, a, b); g2.globalCompositeOperation = "source-in"; g2.fillStyle = OV || RIMC[gearOf(p).set] || RIMC.base; g2.fillRect(0, 0, W, H);
+  g2.setTransform(1, 0, 0, 1, 0, 0); g2.globalCompositeOperation = "source-over"; g2.clearRect(0, 0, W, H); const w = Math.max(1, Math.round(S * 0.5)); for (const [a, b] of [[w, 0], [-w, 0], [0, w], [0, -w]]) g2.drawImage(HBUF, a, b); g2.globalCompositeOperation = "source-in"; g2.fillStyle = OV || RIMC[gearOf(p).set] || RIMC.base; g2.fillRect(0, 0, W, H); }
   old.save(); old.setTransform(1, 0, 0, 1, 0, 0); old.globalAlpha = al * 0.8; old.drawImage(HBUF2, X - R, Y - foot); old.globalAlpha = al; old.drawImage(HBUF, X - R, Y - foot); old.restore();
 }

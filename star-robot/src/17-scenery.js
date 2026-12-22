@@ -23,7 +23,7 @@ function sceneBg(id) {
 function drawScene(b, camx) {
   const far = b.lay[0];
   for (const l of b.lay) {
-    const o = ((camx * l.sp) % l.w + l.w) % l.w; ctx.drawImage(l.c, -o, l.y, l.w, l.h); if (o > l.w - SW) ctx.drawImage(l.c, l.w - o, l.y, l.w, l.h);
+    const o = Math.round(((camx * l.sp) % l.w + l.w) % l.w * SC) / SC; ctx.drawImage(l.c, -o, l.y, l.w, l.h); if (o > l.w - SW) ctx.drawImage(l.c, l.w - o, l.y, l.w, l.h);
     if (l === far) b.lights.forEach((q, i) => { const fl = 0.24 + 0.2 * Math.sin(frame * (0.05 + i % 4 * 0.03) + i * 2.1); if (fl > 0.06) for (const X of [q.x, b.W * 2 - q.x]) { const x = ((X - o) % l.w + l.w) % l.w, xx = x > l.w - 30 ? x - l.w : x; if (xx > -30 && xx < SW + 30) glow(xx, q.y, 15 + i % 3 * 5, q.c, fl); } });
   }
 }

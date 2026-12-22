@@ -164,7 +164,7 @@ function drawBackdrop(th, id, camx) {
 }
 /* 떠다니는 불씨, 눈, 꽃잎… */
 function drawAmbient(th, camx, front) {
-  const n = front ? 9 : 18;
+  const n = LITE > 1 ? (front ? 0 : 6) : LITE ? (front ? 4 : 10) : front ? 9 : 18;
   for (let i = 0; i < n; i++) {
     const s = i * 137.5 + (front ? 60 : 0), sp = 0.5 + (i % 5) * 0.16, par = front ? 1.25 : 0.6; let x, y, t = frame;
     const X = v => ((v - camx * par) % 290 + 290) % 290 - 16, Y = v => (v % 250 + 250) % 250 - 12;
@@ -221,32 +221,33 @@ function drawProjectiles() {
       case "br": drawBreathShot(b, x, y, t); break;
       case "kick": case "flail": drawCrewShot(b, x, y, d, t); break;
       case "pellet": drawPelletArt(x, y, d, b.el); if (b.el) elSpark(x, y, 7, b.el, t); break;
-      case "mid": { const E = elC(b.el, "#ffffff", "#ffb52e", "#c4460c"); glow(x, y, 16, E[1], 0.9); blob([[x + d * 7, y], [x + d, y - 4.8], [x - d * 9, y - 2, 1], [x - d * 5, y], [x - d * 9, y + 2, 1], [x + d, y + 4.8]]); paint(E[1], 1.1, E[2]); disc(x + d * 1.6, y, 2.9, 2.6); paint("#ffffff", 0); if (b.el) elSpark(x, y, 11, b.el, t); break; }
-      case "charged": { const E = elC(b.el, "#ffd34d", "#ff8a2a", "#a8300c"); glow(x, y, 32, E[1], 0.95); const w = Math.sin(t * 0.8) * 1.4; blob([[x + d * 12, y], [x + d * 4, y - 9.4], [x - d * 7, y - 7 + w, 1], [x - d * 4, y - 3], [x - d * 17, y - w, 1], [x - d * 4, y + 3], [x - d * 7, y + 7 - w, 1], [x + d * 4, y + 9.4]]); paint(E[1], 1.4, E[2]); disc(x + d * 3, y, 7.4, 7); paint(E[0], 0); star(x + d * 3.4, y, 6, 2.8, 5, t * 0.35 * d); paint("#ffffff", 0); if (b.el) elSpark(x, y, 18, b.el, t); break; }
-      case "flame": flameTip(x, b.y + b.h - 3, 1.35, t, d * -0.35); break;
-      case "ice": glow(x, y, 10, "#5fc8ff", 0.7); crystal(x, y, 4.6, "#8fe0ff", Math.atan2(b.vy, b.vx)); break;
-      case "bolt": glow(x, y, 17, "#ffe14a", 0.9); disc(x, y, 5.6); paint("#ffe14a", 1.1, "#b8780c"); disc(x, y, 3); paint("#ffffff", 0); ctx.strokeStyle = "#fff9c8"; ctx.lineWidth = 0.9; for (let i = 0; i < 3; i++) { const a = t * 0.5 + i * 2.1; ctx.beginPath(); ctx.moveTo(x + Math.cos(a) * 5, y + Math.sin(a) * 5); ctx.lineTo(x + Math.cos(a + 0.4) * 8, y + Math.sin(a + 0.4) * 8); ctx.lineTo(x + Math.cos(a) * 11, y + Math.sin(a) * 11); ctx.stroke(); } break;
-      case "tornado": glow(x, y, 20, "#5fe0a0", 0.4); swirl(x, b.y + b.h, b.h, 10, "#8ff0c0"); break;
-      case "bubble": disc(x, y, 5.4); ctx.fillStyle = "rgba(120,170,255,0.5)"; ctx.fill(); ctx.strokeStyle = "#e8f4ff"; ctx.lineWidth = 1.1; ctx.stroke(); disc(x - 1.8, y - 1.8, 1.3, 1); paint("#ffffff", 0); break;
-      case "leafOrbit": case "leafShot": glow(x, y, 9, "#8fe04a", 0.5); at(x, y, b.kind === "leafShot" ? t * 0.4 : b.a + 1.57, () => { blob([[-6, 0, 1], [0, -3.4], [6, 0, 1], [0, 3.4]]); paint(cel(["#d6ff9a", "#8fe04a", "#3f9a2c"], 0, -3, 0, 3), 1); ctx.strokeStyle = "#2a6a24"; ctx.lineWidth = 0.6; ctx.beginPath(); ctx.moveTo(-5, 0); ctx.lineTo(4.4, 0); ctx.stroke(); }); break;
-      case "rock": at(x, y, t * 0.15 * d, () => { blob([[-7, -1], [-3.4, -6.4], [3.6, -6.8], [7.2, -0.6], [4, 6.2], [-4.2, 6]]); paint(cel(["#f0c89a", "#b07a50", "#6a3f2c"], 0, -7, 0, 6), 1.5); }); break;
+      case "mid": glow(x, y, 16, b.el ? WEAPONS[b.el].O : "#5fb8ff", 0.8); fx(FXEL[b.el] || "laser", x + d * 6, y, b.el ? 24 : 20, { d, hd: 1 }); break;
+      case "charged": glow(x, y, 32, b.el ? WEAPONS[b.el].O : "#4f9aff", 0.9); fx(FXEL[b.el] || "laser", x + d * 12, y, (b.el ? 44 : 38) + Math.sin(t * 0.9) * 2, { d, hd: 1 }); break;
+      case "flame": glow(x, y, 20, "#ff7a1f", 0.7); fx("fire", x, y - 3, 27 + Math.sin(t * 0.8) * 2, { d, hd: 1 }); fx("fire", x - d * 8, y - 5, 19, { d, r: -0.5, a: 0.7 }); break;
+      case "ice": fxAim("ice", x, y, 19, b.vx, b.vy); break;
+      case "bolt": glow(x, y, 17, "#ffe14a", 0.8); fx("bolt", x + d * 5, y, 30 + (t % 3) * 5, { d, hd: 1 }); break;
+      case "tornado": glow(x, y, 20, "#5fe0a0", 0.4); fx("wind", x, y - 2, 40, { d: (t >> 2) % 2 ? 1 : -1, r: Math.sin(t * 0.3) * 0.08 }); break;
+      case "bubble": fxAim("water", x, y, 21, b.vx, b.vy * 0.6); break;
+      case "leafOrbit": if (Math.abs(((b.a + 0.01) % TAU) - 0) < 9 && b === pBullets.find(q => q.kind === "leafOrbit")) fx("leaf", player.x + 6 - cam.x, player.y + player.h - 12, 72, { r: t * 0.13, a: 0.8 }); fx("leaf", x, y, 17, { r: t * 0.3 }); break;
+      case "leafShot": glow(x, y, 12, "#8fe04a", 0.5); fx("leaf", x, y, 26, { r: t * 0.4 }); break;
+      case "rock": fxAim("rock", x, y, 30, b.vx, b.vy); break;
       case "pebble": disc(x, y, 3); paint("#c89468", 1); break;
-      case "ring": ctx.lineCap = "round"; for (const [w, c] of [[4.4, INK], [2.8, "#c08cff"], [1.1, "#ffffff"]]) { ctx.strokeStyle = c; ctx.lineWidth = w; ctx.beginPath(); ctx.ellipse(x - d * 3, y, 6, b.h / 2, 0, d > 0 ? -1.25 : 1.89, d > 0 ? 1.25 : 4.39); ctx.stroke(); } glow(x, y, b.h * 0.7, "#a45cff", 0.4); break;
+      case "ring": glow(x, y, b.h * 0.7, "#a45cff", 0.4); fx("shadow", x, y, b.h * 1.7, { d }); break;
     }
   }
   for (const b of eBullets) {
     const x = b.x - cam.x, y = b.y, r = b.r, t = frame, d = b.vx < 0 ? -1 : 1;
     switch (b.kind) {
-      case "flame": flameTip(x, y + r * 0.4, r * 0.2, t + b.x, b.grav ? Math.atan2(b.vy, b.vx) - Math.PI / 2 + Math.PI : -d * 0.3); break;
-      case "ice": glow(x, y, r * 2.4, "#5fc8ff", 0.6); crystal(x, y, r * 1.2, "#8fe0ff", Math.atan2(b.vy, b.vx)); break;
-      case "bolt": glow(x, y, r * 3, "#5cf4ff", 0.9); star(x, y, r * 1.5, r * 0.7, 6, t * 0.3); paint("#c8fbff", 1, "#1c62d8"); disc(x, y, r * 0.55); paint("#ffffff", 0); break;
-      case "tornado": swirl(x, y + r, r * 2.6, r * 1.2, "#bfe8d0"); break;
-      case "bubble": glow(x, y, r * 2, "#ff8ad8", 0.35); disc(x, y, r); ctx.fillStyle = "rgba(255,150,220,0.45)"; ctx.fill(); ctx.strokeStyle = "#ffd8f4"; ctx.lineWidth = 1.2; ctx.stroke(); disc(x - r * 0.35, y - r * 0.35, r * 0.25); paint("#ffffff", 0); break;
-      case "leaf": at(x, y, t * 0.35, () => { blob([[-r * 1.3, 0, 1], [0, -r * 0.75], [r * 1.3, 0, 1], [0, r * 0.75]]); paint(cel(["#fff0a0", "#c8e04a", "#6a9a2c"], 0, -r, 0, r), 1.1); }); glow(x, y, r * 2, "#c8ff5a", 0.35); break;
+      case "flame": glow(x, y, r * 2.4, "#ff5a1f", 0.7); fxAim("fire", x, y, r * 4.4, b.vx, b.vy || 0); break;
+      case "ice": glow(x, y, r * 2, "#5fc8ff", 0.5); fxAim("ice", x, y, r * 4, b.vx, b.vy); break;
+      case "bolt": glow(x, y, r * 2.8, "#5cf4ff", 0.8); fxAim("bolt", x, y, r * 5, b.vx, b.vy); disc(x, y, r * 0.6); paint("#ffffff", 0); break;
+      case "tornado": fx("wind", x, y - r * 0.3, r * 3.4, { d: (t >> 2) % 2 ? 1 : -1 }); break;
+      case "bubble": glow(x, y, r * 2, "#ff8ad8", 0.35); fxAim("water", x, y, r * 3.6, b.vx, b.vy); break;
+      case "leaf": glow(x, y, r * 2, "#c8ff5a", 0.45); fx("leaf", x, y, r * 4, { r: t * 0.35 }); break;
       case "slash": at(x, y, Math.atan2(b.vy, b.vx), () => { glow(0, 0, r * 2.2, "#8affc0", 0.7); blob([[-r * 0.5, -r * 1.3, 1], [r * 0.9, -r * 0.4], [r * 0.9, r * 0.4], [-r * 0.5, r * 1.3, 1], [r * 0.25, 0]]); paint("#eafff4", 1, "#2a9a6a"); }); break;
       case "feather": at(x, y, Math.atan2(b.vy, b.vx), () => { blob([[r * 1.8, 0, 1], [0, -r * 0.6], [-r * 1.6, 0], [0, r * 0.6]]); paint(cel(["#ffffff", "#e8d8c0", "#a87a50"], 0, -2, 0, 2), 1); }); break;
-      case "rock": at(x, y, t * 0.12, () => { blob([[-r, -r * 0.1], [-r * 0.5, -r * 0.9], [r * 0.5, -r], [r, 0], [r * 0.5, r * 0.9], [-r * 0.6, r * 0.8]]); paint(cel(["#d8d2e0", "#948ea4", "#565068"], 0, -r, 0, r), 1.4); }); break;
-      case "ring": glow(x, y, r * 2, "#a45cff", 0.5); for (const [w, c] of [[3.6, INK], [2.2, "#d8b0ff"]]) { ctx.strokeStyle = c; ctx.lineWidth = w; disc(x, y, r + Math.sin(t * 0.4) * 0.8); ctx.stroke(); } break;
+      case "rock": fxAim("rock", x, y, r * 3.4, b.vx, b.vy); break;
+      case "ring": glow(x, y, r * 2, "#a45cff", 0.5); fxAim("shadow", x, y, r * 3.4, b.vx, b.vy); break;
       case "star": glow(x, y, r * 3, "#ff5a7a", 0.7); star(x, y, r * 1.3, r * 0.55, 5, t * 0.2); paint(cel(["#fff3bd", "#ffb52e", "#e0480e"], x, y - r, x, y + r), 1.2); break;
       case "dark": glow(x, y, r * 2.6, "#ff2a5a", 0.75); disc(x, y, r); paint("#2a0a2c", 1.3, "#ff5a7a"); disc(x - r * 0.25, y - r * 0.25, r * 0.4); paint("#ffd0dc", 0); break;
       case "wave": blob([[x - d * r * 1.3, y + r, 1], [x - d * r * 0.4, y - r * 0.3], [x + d * r * 0.5, y - r * 1.2, 1], [x + d * r, y - r * 0.1], [x + d * r * 1.1, y + r, 1]]); paint(cel([stage.th.blk[0], stage.th.top[0], stage.th.top[1]], x, y + r, x, y - r), 1.3); break;
@@ -263,11 +264,11 @@ function drawHazards() {
     if (h.type === "strike") {
       if (h.t < 0) continue;
       if (h.t < 38) { ctx.fillStyle = rgba("#ffe14a", 0.1 + 0.16 * ((frame >> 2) % 2)); ctx.fillRect(x - 9, 0, 18, fl); disc(x, fl - 1, 12 * (1 - h.t / 60), 2.4); ctx.strokeStyle = "#ffe14a"; ctx.lineWidth = 1.2; ctx.stroke(); }
-      else { const k = 1 - Math.max(0, h.t - 46) / 12; ctx.globalAlpha = k; for (let i = 0; i < 6; i++) glow(x, i * 38, 30, "#5cf4ff", 0.7); for (const [w, c] of [[9, "#8ff4ff"], [4, "#ffffff"]]) { ctx.strokeStyle = c; ctx.lineWidth = w; ctx.lineJoin = "miter"; ctx.beginPath(); const R = mulberry(frame >> 1); for (let y = -4; y <= fl; y += 16) ctx.lineTo(x + (y >= fl - 8 ? 0 : (R() - 0.5) * 11), y); ctx.stroke(); } ctx.globalAlpha = 1; }
+      else { const k = 1 - Math.max(0, h.t - 46) / 12; ctx.globalAlpha = k; for (let i = 0; i < 6; i++) glow(x, i * 38, 30, "#5cf4ff", 0.7); for (let i = 0; i < 2; i++) fx("bolt", x, fl * 0.5, 44 + i * 16, { r: Math.PI / 2, W: fl + 20, d: ((frame >> 1) + i) % 2 ? 1 : -1 }); ctx.fillStyle = "#ffffff"; ctx.fillRect(x - 1.5, 0, 3, fl); fx("khit", x, fl - 6, 44, { a: k }); ctx.globalAlpha = 1; }
     } else if (h.type === "pillar") {
       if (h.t < 0) continue;
       if (h.t < 34) { glow(x, fl, 16, "#ff7a1f", 0.4 + h.t / 60); disc(x, fl - 1, 10, 2); ctx.fillStyle = "#ffb52e"; ctx.globalAlpha = 0.6; ctx.fill(); ctx.globalAlpha = 1; }
-      else { const k = Math.min(1, (h.t - 33) / 5) * Math.min(1, (66 - h.t) / 9), H = 74 * k; for (const [w, c, q] of [[12, "#d52b0c", 1], [8.6, "#ff7a1f", 0.92], [4.6, "#ffe27a", 0.8]]) { blob([[x - w, fl + 1, 1], [x - w * 0.8 + Math.sin(frame * 0.5) * 1.6, fl - H * q * 0.5], [x + Math.sin(frame * 0.4) * 3, fl - H * q, 1], [x + w * 0.8 + Math.cos(frame * 0.5) * 1.6, fl - H * q * 0.5], [x + w, fl + 1, 1]]); paint(c, w === 12 ? 1.4 : 0); } glow(x, fl - H * 0.4, 40 * k, "#ff7a1f", 0.7); }
+      else { const k = Math.min(1, (h.t - 33) / 5) * Math.min(1, (66 - h.t) / 9), H = 74 * k; glow(x, fl - H / 2, H * 0.7, "#ff7a1f", 0.7); fx("fire", x, fl + 4, 44 + Math.sin(frame * 0.6) * 3, { r: -Math.PI / 2, W: Math.max(4, H * 2), a: 1 }); fx("fire", x, fl + 2, 26, { r: -Math.PI / 2, W: Math.max(4, H * 1.3), d: -1 }); }
     } else if (h.type === "laser") {
       if (h.t < 48) { ctx.fillStyle = rgba("#ff3a5a", 0.12 + 0.2 * ((frame >> 2) % 2)); ctx.fillRect(0, h.y - 6, SW, 12); ctx.fillStyle = "#ff3a5a"; ctx.fillRect(0, h.y - 0.5, SW, 1); }
       else { const k = 1 - Math.max(0, h.t - 64) / 8, w = 8 * k; for (let i = 0; i < 9; i++) glow(i * 32, h.y, 24, "#ff3a5a", 0.8 * k); ctx.fillStyle = "#ff5a7a"; ctx.fillRect(0, h.y - w, SW, w * 2); ctx.fillStyle = "#ffffff"; ctx.fillRect(0, h.y - w * 0.45, SW, w * 0.9); if (curDef.final) ico("i_redpen", clamp((h.t - 46) / 8, 0, 1) * (SW - 60) + 24, h.y - 3, 22, 1, 0.12); }
@@ -319,7 +320,7 @@ function drawWorld() {
   breathBack(); drawBoss(); drawPlayer(); drawHazards(); drawProjectiles(); breathFront(); drawParts(); drawZoneFront(); drawAmbient(th, cam.x + bgShift, true);
   if (th.water) { ctx.fillStyle = "rgba(40,150,220,0.13)"; ctx.fillRect(0, 0, SW, SH); }
   if (th.dark) drawDarkness();
-  ctx.drawImage(vign, 0, 0, SW, SH);
+  if (LITE < 2) ctx.drawImage(vign, 0, 0, SW, SH);
   if (state === "play") for (const s of signs) if (Math.abs(s.x - player.x) < 60) hint(s.seg === "start" ? (curDef.id === "final" || rush >= 0 ? "" : curDef.tip) : SIGNS[s.seg]);
 }
 function hint(s) { if (!s) return; ctx.fillStyle = "rgba(12,6,32,0.72)"; rrect(20, 42, SW - 40, 17, 8); ctx.fill(); T(s, SW / 2, 45.5, { size: 10, align: "center", color: "#fff3bd", max: SW - 52, lw: 0.05 }); }
@@ -355,7 +356,7 @@ function drawCut(c) {
     if (HERO.nick) T(HERO.nick, 246 + slide, 70, { size: 10, align: "right", color: "#ffd34d" }); T(HERO.name, 246 + slide, 82, { size: 15, align: "right", color: "#ffffff" }); T(curDef.name, 10 - slide, 168, { size: 15, color: "#ffffff" });
   } else {
     band(108, 104, aw ? BREATH[HERO.id].C[1] : C[1], () => { if (!drawFace(84 - slide + a * 0.12, 198, 146)) at(118 - slide + a * 0.12, 118, -0.05, () => heroHead(C, null, 700, P), 11.5); });
-    T(aw ? brName(HERO.id, 2) : wpnName(c.weapon), 244 + slide, 140, { size: 20, align: "right", color: aw ? "#ffe14a" : lite(C[1], 0.4), ink: "#3a1470", lw: 0.22 }); if (aw && a > 6) T(BREATH[HERO.id].f[1] + "!", 246 + slide, 116, { size: 23, align: "right", color: "#ffffff", ink: BREATH[HERO.id].C[2], lw: 0.22, max: 150 });
+    T(aw ? brName(HERO.id, 7) : wpnName(c.weapon), 244 + slide, 140, { size: 20, align: "right", color: aw ? "#ffe14a" : lite(C[1], 0.4), ink: "#3a1470", lw: 0.22 }); if (aw && a > 6) T(BREATH[HERO.id].f[6] + "!", 246 + slide, 116, { size: 23, align: "right", color: "#ffffff", ink: BREATH[HERO.id].C[2], lw: 0.22, max: 150 });
   }
 }
 
@@ -368,7 +369,7 @@ function bar(x, y, w, h, v, max, c, back) {
 let hpShow = 28, bShow = 0, btnOn = -1; const btnBr = document.getElementById("t-breath");
 function breathBtn(p) { // 호흡을 쓸 수 있으면 버튼이 빛나요
   const s = p.star >= 100 ? 2 : p.star >= BR1 ? 1 : 0; if (s !== btnOn) { btnOn = s; btnBr.className = "breath" + (s ? " rdy" : "") + (s > 1 ? " full" : ""); }
-  if (s && !p.br && state === "play") T(s > 1 ? "오의!" : "호흡", 14, 27, { size: 8.4, align: "center", color: s > 1 && (frame >> 3) % 2 ? "#ffffff" : "#ffd34d" });
+  if (s && !p.br && state === "play") T(s > 1 ? "7형!" : "호흡", 14, 27, { size: 8.4, align: "center", color: s > 1 && (frame >> 3) % 2 ? "#ffffff" : "#ffd34d" });
 }
 function drawHUD() {
   const p = player, C = WEAPONS[p.weapon], hp = Math.max(0, p.hp), low = hp <= maxHp() * 0.3;

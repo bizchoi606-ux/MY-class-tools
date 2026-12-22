@@ -5,7 +5,7 @@ const PAPERS = TXT("papers", ["시험지", "가정통신문", "안내장", "급�
 const QUIZ = [["7 × 8 = 56", 1], ["9 × 6 = 56", 0], ["8 × 7 = 54", 0], ["12 × 12 = 144", 1], ["6 × 9 = 54", 1], ["삼각형 세 각의 합은 180도", 1], ["사각형 네 각의 합은 180도", 0], ["1시간은 100분이다", 0], ["0.5와 2분의 1은 같다", 1], ["1m는 100cm다", 1], ["1kg은 100g이다", 0], ["정사각형은 직사각형이다", 1], ["지구는 태양 둘레를 돈다", 1], ["달은 스스로 빛을 낸다", 0], ["거미는 곤충이다", 0], ["고래는 물고기다", 0], ["한글을 만든 왕은 세종대왕", 1], ["우리나라 수도는 부산이다", 0], ["물은 0도에서 언다", 1], ["소리가 빛보다 빠르다", 0]];
 let quizBag = [];
 const T_WAIT = { chalk: 60, check: 34, books: 56, stamp: 66, stamp3: 92, papers: 118, quiz: 216 };
-const quip = (b, k) => { if (QUIP[k]) b.quip = { s: QUIP[k], t: 80 }; };
+const quip = (b, k) => { let q = QUIP[k]; if (!q) return; if (Array.isArray(q)) { const l = q.filter(s => s !== b.lastQ); q = (l.length ? l : q)[Math.floor(Math.random() * (l.length || q.length))]; } b.lastQ = q; b.quip = { s: q, t: 80 }; }; // 여러 줄이면 하나를 골라요
 function teacherAct(b, a) { // 처리했으면 쉬는 시간을 돌려줘요
   if (!b.def.final) return 0; quip(b, a); if (!(a in T_WAIT)) return 0; const pcx = player.x + 6, l = roomL(), r = roomR(); if (!b.fly) b.vx = 0;
   switch (a) {
@@ -20,7 +20,7 @@ function teacherAct(b, a) { // 처리했으면 쉬는 시간을 돌려줘요
   return T_WAIT[a];
 }
 function teacherTick(b) { // 여러 번에 나눠서 나가는 공격
-  const p = player, ox = b.x + b.w / 2, oy = b.y + b.h * 0.4; if (b.quip && --b.quip.t <= 0) b.quip = null;
+  const p = player, ox = b.x + b.w / 2, oy = b.y + b.h * 0.4; if (b.quip && --b.quip.t <= 0) b.quip = null; if (b.def.final && !b.quip && !b.intro && !b.wind && frame % 230 === 0) quip(b, "idle");
   if (b.chalk > 0 && b.chalk-- % 8 === 0) { const a = Math.atan2(p.y + 10 - oy, p.x + 6 - ox); eb({ x: ox, y: oy, r: 4, vx: Math.cos(a) * 3.3, vy: Math.sin(a) * 3.3, kind: "chalk", dmg: 2 }); sfx.pew(); }
   if (b.paper > 0 && b.paper-- % 18 === 0) { const s = b.pside, n = b.paper / 18 | 0; eb({ x: s > 0 ? cam.x + SW + 20 : cam.x - 20, y: FL - (n % 2 ? 11 : 45), r: 9, vx: -s * 2.1, kind: "paper", lab: PAPERS[n % PAPERS.length], ghost: true, dmg: 3 }); sfx.leaf(); }
 }

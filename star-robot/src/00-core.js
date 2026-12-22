@@ -1,6 +1,6 @@
 /* ============ 기본 설정 ============ */
 const SW = 256, SH = 224, TILE = 16, ROWS = 14, RS = 3;
-let SC = 4;
+let SC = 4, LITE = 0; // LITE: 느린 기기에서 저절로 켜지는 가벼운 그리기 (1, 2)
 const scr = document.getElementById("game");
 const mainCtx = scr.getContext("2d");
 let ctx = mainCtx;
@@ -105,7 +105,7 @@ function ik(x1, y1, x2, y2, l1, l2, bend) {
 /* 부드러운 빛 (미리 만들어 두고 겹쳐 그림) */
 const glowCache = {};
 function glow(x, y, r, color, a) {
-  if (OV) return;
+  if (OV || (LITE && (r < (LITE > 1 ? 22 : 13) || (LITE > 1 && a < 0.5)))) return;
   let c = glowCache[color];
   if (!c) { c = glowCache[color] = mk(64, 64); const g = c.getContext("2d"), q = g.createRadialGradient(32, 32, 0, 32, 32, 32); q.addColorStop(0, rgba(color, 1)); q.addColorStop(0.35, rgba(color, 0.42)); q.addColorStop(1, rgba(color, 0)); g.fillStyle = q; g.fillRect(0, 0, 64, 64); }
   const o = ctx.globalCompositeOperation, al = ctx.globalAlpha;

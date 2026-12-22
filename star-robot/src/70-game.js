@@ -171,7 +171,7 @@ function killPlayer() {
 }
 /* 별빛: 공격이 맞을 때마다 모여서 호흡 기술에 써요. 오의를 쓰고 나면 잠깐 황금빛으로 각성해요 */
 const AWAKE_T = 360;
-function addStar(n) { const p = player; if (p.awake > 0 || p.star >= 100 || state !== "play") return; const s0 = p.star; p.star = Math.min(100, p.star + n * (pw("meteor", "head") ? 2 : 1)); if (s0 < BR1 && p.star >= BR1) { sfx.ding(); if (!p.brTip) { p.brTip = 1; say("호흡 기술을 쓸 수 있어요!", "#8ff4ff"); } } if (p.star >= 100) { sfx.full(); say("숨이 가득! 호흡 버튼으로 오의를!", "#ffd34d"); shockRing(p.x + 6, p.y + 10, "#ffd34d", 40); } }
+function addStar(n) { const p = player; if (p.awake > 0 || p.star >= 100 || state !== "play") return; const s0 = p.star; p.star = Math.min(100, p.star + n * (pw("meteor", "head") ? 2 : 1)); if (s0 < BR1 && p.star >= BR1) { sfx.ding(); if (!p.brTip) { p.brTip = 1; say("호흡 준비! 방향키랑 같이 누르면 형이 바뀌어요", "#8ff4ff"); } } if (p.star >= 100) { sfx.full(); say("숨이 가득! 호흡 버튼으로 제7형!", "#ffd34d"); shockRing(p.x + 6, p.y + 10, "#ffd34d", 40); } }
 /* 구덩이: 어려움이 아니면 마지막 안전한 땅으로 돌아가요 */
 function fallPit() {
   const p = player, d = diff(); run.falls++; p.met = 0; p.fx = p.x;
@@ -575,7 +575,7 @@ function updateBullets() {
     } else if (b.kind === "rock") {
       if (solidAt(tx, ty)) { b.dead = true; sfx.stomp(); burst(cx, cy, "#c09070", 8, 2, { chunk: true }); for (const v of [-1.8, 0, 1.8]) pb({ kind: "pebble", wk: "rock", x: cx - 2, y: ty * TILE - 6, w: 6, h: 6, vx: v, vy: -2.8, grav: 0.2, dmg: 1, life: 45 }); }
     } else if (!b.ghost && solidAt(tx, ty)) { b.dead = true; puff(cx, cy, "#ffe9a8"); }
-    if (b.kind !== "leafOrbit" && (b.x < cam.x - 34 || b.x > cam.x + SW + 24 || b.y > SH + 16 || b.y < -80)) b.dead = true;
+    if (b.kind !== "leafOrbit" && ((b.kind === BRK ? b.x + b.w : b.x) < cam.x - 34 || b.x > cam.x + SW + 24 || b.y > SH + 16 || b.y < -80)) b.dead = true;
     if (b.dead) continue;
     for (const e of enemies) {
       if (e.dead || b.hits.has(e) || !overlap(b, e) || e.x > cam.x + SW + 10) continue;

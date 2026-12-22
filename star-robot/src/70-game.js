@@ -1,7 +1,7 @@
 /* ============ 저장 ============ */
 let save = { cleared: [] };
 try { const s = JSON.parse(localStorage.getItem("starbot-save") || "null"); if (s && Array.isArray(s.cleared)) save = s; } catch (e) {}
-function fixSave() { save.up = save.up || {}; save.seeds = Array.isArray(save.seeds) ? save.seeds : []; save.bits = +save.bits || 0; if (!(save.diff >= 0 && save.diff <= 2)) save.diff = 1; }
+function fixSave() { save.up = save.up || {}; save.seeds = Array.isArray(save.seeds) ? save.seeds : []; save.bits = +save.bits || 0; if (!(save.diff >= 0 && save.diff <= 2)) save.diff = 1; for (const k of ["zone", "rank", "ach", "stat"]) if (!save[k] || typeof save[k] !== "object") save[k] = {}; if (save.vm >= 0 && save.vm <= 5) vol.m = save.vm; if (save.vs >= 0 && save.vs <= 5) vol.s = save.vs; }
 fixSave(); muted = !!save.mute;
 function writeSave() { try { localStorage.setItem("starbot-save", JSON.stringify(save)); } catch (e) {} }
 const unlocked = () => WORDER.filter(w => w === "buster" || save.cleared.includes(w));
@@ -21,18 +21,19 @@ const say = (s, c) => { toast = { s, c, t: 110 }; };
 function buildStage(def) {
   const names = rush >= 0 ? ["start", "room"] : def.segs, W = names.reduce((a, n) => a + SEG[n].w, 0);
   map = Array.from({ length: ROWS }, () => Array(W).fill("."));
-  const spawns = []; let ox = 0, roomX = 0;
+  const spawns = [], evs = []; let ox = 0, roomX = W + 60;
   for (const n of names) {
-    const s = SEG[n]; if (n === "room") roomX = ox;
+    const s = SEG[n]; if (n === "room") roomX = ox; const ev = s.ev ? { kind: s.ev, tx: ox, w: s.w, obs: [] } : null; if (ev) evs.push(ev);
     for (const r in s.r) for (let i = 0; i < s.w; i++) {
       const ch = s.r[r][i] || ".", tx = ox + i, ty = +r;
       if ("#=^~Bxy<>".includes(ch)) map[ty][tx] = ch;
+      else if (ch === "R") ev.obs.push({ x: tx * TILE });
       else if (ch === "l") { map[ty][tx] = "~"; spawns.push({ c: ch, tx, ty }); }
       else if (ch !== ".") spawns.push({ c: ch, tx, ty, ox, seg: n, segw: s.w });
     }
     ox += s.w;
   }
-  return { W, roomX, spawns };
+  return { W, roomX, spawns, evs };
 }
 
 function loadStage(def, fromCP) {
@@ -40,7 +41,7 @@ function loadStage(def, fromCP) {
   const th = THEMES[def.theme], built = buildStage(def);
   stage = { def, th, W: built.W, roomX: built.roomX };
   enemies = []; pBullets = []; eBullets = []; pickups = []; parts = []; hazards = []; movers = []; beams = []; flags = []; springs = []; crumbles = []; icicles = []; signs = []; ghosts = [];
-  const cpx = fromCP && checkpoint ? checkpoint.x : 0;
+  const cpx = fromCP && checkpoint ? checkpoint.x : 0; setZones(built.evs, cpx); talk = null;
   let seedDone = false;
   for (const s of built.spawns) {
     const x = s.tx * TILE, y = s.ty * TILE, en = (type, w, h, hp, o) => enemies.push(Object.assign({ type, x: x + 8 - w / 2, y: y + 16 - h, w, h, vx: 0, vy: 0, dir: -1, hp, cd: 60 + (s.tx * 31) % 60, seed: s.tx * 17, t: 0 }, o));
@@ -64,6 +65,7 @@ function loadStage(def, fromCP) {
       case "j": springs.push({ x, y: y + 6, w: 16, h: 10, t: 0 }); break;
       case "o": map[s.ty][s.tx] = "o"; crumbles.push({ tx: s.tx, ty: s.ty, t: 0 }); break;
       case "i": icicles.push({ x: x + 3, y, y0: y, w: 10, h: 18, vy: 0, t: 0 }); break;
+      case "Q": pickups.push({ x: x - 4, y: y - 14, w: 24, h: 26, vx: 0, vy: 0, kind: "goal", life: -1, fix: true }); break;
       case "s": if (SIGNS[s.seg] || s.seg === "start") signs.push({ x, y, seg: s.seg }); break;
       case "M": movers.push({ x, y, w: 48, h: 8, x0: (s.ox + 2) * TILE + 4, x1: (s.ox + s.segw - 5) * TILE - 4, dir: 1, dx: 0 }); break;
     }
@@ -74,11 +76,11 @@ function loadStage(def, fromCP) {
   cam = { x: clamp(player.x - 100, 0, stage.W * TILE - SW), lock: false, look: 0 };
   boss = null; windT = 0; gust = 0; stop = 0; slow = 0;
   CH_BIG = has("charger") ? 40 : CH_BIG0;
-  Music.play(def.theme);
+  Music.play(def.music || def.theme);
 }
 
 function startStage(def) {
-  checkpoint = null; lives = diff().lives; runBits = 0; taken = new Set(); clock = 0;
+  checkpoint = null; lives = diff().lives; runBits = 0; taken = new Set(); clock = 0; run = { hits: 0, falls: 0, deaths: 0, bossHits: 0, wk: {} }; talkSeen = new Set();
   energy = {}; for (const w of WORDER) energy[w] = 28;
   loadStage(def, false);
   state = "ready"; st = 0;
@@ -91,7 +93,7 @@ function newPlayer(x, y) {
 }
 
 /* ============ 충돌 ============ */
-const blinkOn = c => { const p = frame % 240; return c === "x" ? p < 135 : (p >= 120 || p < 15); };
+const blinkOn = c => { const p = frame % 240, e = save.diff === 0 ? 40 : save.diff === 1 ? 20 : 0; return c === "x" ? p < 135 + e : (p >= 120 || p < 15 + e); };
 function solidAt(tx, ty) { // 벽처럼 막는 칸
   if (tx < 0 || tx >= stage.W) return true;
   if (ty < 0 || ty >= ROWS) return false;
@@ -128,7 +130,7 @@ function moveBody(b) {
   }
 }
 const grav = () => stage.th.water ? 0.14 : 0.27;
-const windOn = () => stage.th.wind && !cam.lock && (windT % 420) < 150;
+const windOn = () => stage.th.wind && !cam.lock && !zoneOn() && (windT % 420) < 150;
 const roomL = () => (stage.roomX + 1) * TILE, roomR = () => (stage.roomX + 16) * TILE;
 
 /* ============ 효과 ============ */
@@ -152,6 +154,7 @@ function hurtPlayer(dmg, fromX, force) {
   dmg = Math.max(1, Math.round(dmg * diff().dmg * (has("armor") ? 0.7 : 1)));
   p.hp -= dmg; p.inv = 90; p.stun = 18; p.charge = 0; p.dash = 0; setH(p, 21);
   p.vx = (p.x + p.w / 2 < fromX ? -1 : 1) * 1.1; p.vy = Math.min(p.vy, -1.8);
+  run.hits++; if (boss) run.bossHits++;
   sfx.hurt(); shake = 7; hitStop(5);
   burst(p.x + 6, p.y + 10, "#ffffff", 8, 2); shockRing(p.x + 6, p.y + 10, "#ff5a5a", 20);
   if (p.hp <= 0) killPlayer();
@@ -159,17 +162,17 @@ function hurtPlayer(dmg, fromX, force) {
 }
 function killPlayer() {
   if (state !== "play") return;
-  player.hp = 0; state = "dying"; st = 0; shake = 10;
+  player.hp = 0; state = "dying"; st = 0; shake = 10; run.deaths++;
   rings(player.x + 6, player.y + 11, WEAPONS[player.weapon].O); shockRing(player.x + 6, player.y + 11, "#ffffff", 40);
   Music.stop(); sfx.dead();
 }
 /* 구덩이: 어려움이 아니면 마지막 안전한 땅으로 돌아가요 */
 function fallPit() {
-  const p = player, d = diff();
+  const p = player, d = diff(); run.falls++; p.fx = p.x;
   if (god || d.pit < 99) {
     if (!god) { p.hp -= d.pit; sfx.hurt(); if (p.hp <= 0) { killPlayer(); return; } }
     p.x = p.safe.x; p.y = p.safe.y - 6; p.vx = p.vy = 0; p.inv = 110; p.stun = 0; p.dash = 0; p.charge = 0; p.carry = 0; setH(p, 21); p.scarf = null;
-    shockRing(p.x + 6, p.y + 10, "#ffd34d", 26); burst(p.x + 6, p.y + 10, "#ffd34d", 12, 2);
+    shockRing(p.x + 6, p.y + 10, "#ffd34d", 26); burst(p.x + 6, p.y + 10, "#ffd34d", 12, 2); zoneRespawn(p);
   } else killPlayer();
 }
 const setH = (p, h) => { if (p.h !== h) { p.y += p.h - h; p.h = h; } };
@@ -210,8 +213,8 @@ function cycleWeapon(d) {
 
 const RUN = 1.55, DASHV = 3.3, DASHT = 17;
 function updatePlayer() {
-  const p = player, th = stage.th, g = grav(), wet = th.water;
-  const JV = wet ? -4.5 : -5.55, MF = wet ? 3 : 6.4, CUT = wet ? -1.2 : -1.7;
+  const p = player, th = stage.th, g = p.float ? 0.09 : grav(), wet = th.water;
+  const JV = wet ? -4.5 : -5.55, MF = p.float ? 1.7 : wet ? 3 : 6.4, CUT = wet ? -1.2 : -1.7;
   const ctrl = p.lock <= 0 && p.stun <= 0;
   if (p.lock > 0) p.lock--;
   if (p.stun > 0) p.stun--;
@@ -219,7 +222,7 @@ function updatePlayer() {
   if (p.coyote > 0) p.coyote--;
   if (p.wallLock > 0) p.wallLock--;
   p.buf = edge("jump") && ctrl ? 8 : p.buf > 0 ? p.buf - 1 : 0; // 점프를 조금 일찍 눌러도 기억해 줘요
-  let dir = ctrl ? (keys.right ? 1 : 0) - (keys.left ? 1 : 0) : 0;
+  let dir = ctrl ? (keys.right ? 1 : 0) - (keys.left ? 1 : 0) : 0; if (p.cart) { dir = 1; p.stun = 0; } if (p.float && ctrl && keys.jump) p.vy = Math.max(p.vy - 0.3, -2.5);
   if (p.onGround) { p.coyote = 7; p.airDash = 1; p.airJump = 1; p.dashJump = false; p.wall = 0; }
 
   if (ctrl) {
@@ -227,7 +230,7 @@ function updatePlayer() {
     const dropping = keys.down && edge("jump") && p.groundTile === "=";
     if (dropping) { p.drop = 8; p.buf = 0; p.y += 1; p.coyote = 0; }
     const slideKey = keys.down && edge("jump") && p.onGround && !dropping;
-    if ((edge("dash") || slideKey) && p.dash <= 0 && p.dashCd <= 0 && (p.onGround || p.airDash > 0)) {
+    if ((edge("dash") || slideKey) && !p.cart && p.dash <= 0 && p.dashCd <= 0 && (p.onGround || p.airDash > 0)) {
       if (dir) p.face = dir; if (p.wall && !p.onGround) p.face = -p.face;
       p.dash = DASHT; p.dashCd = 26; p.wall = 0; p.buf = 0; if (!p.onGround) { p.airDash--; p.vy = 0; }
       sfx.dash(); p.squash = 0.14; dust(p.x + 6, p.y + p.h, -p.face); dust(p.x + 6, p.y + p.h, -p.face * 2); shockRing(p.x + 6 - p.face * 6, p.y + 12, "#ffffff", 14);
@@ -238,14 +241,15 @@ function updatePlayer() {
       if (p.coyote > 0 && (p.dash <= 0 || canStand(p))) {
         p.vy = JV; p.buf = 0; p.coyote = 0; p.dashJump = p.dash > 0; p.dash = 0; setH(p, 21); p.squash = -0.16; sfx.jump(); dust(p.x + 6, p.y + p.h, -1); dust(p.x + 6, p.y + p.h, 1);
       } else if (p.wall && !p.onGround) {
-        p.vy = JV * 0.94; p.face = -p.wall; p.vx = -p.wall * 2; p.wallLock = 10; p.buf = 0; p.dashJump = !!keys.dash; p.squash = -0.14; sfx.kick(); puff(p.x + (p.wall > 0 ? p.w : 0), p.y + 16); p.wall = 0; p.airJump = 1;
+        p.vy = JV * 0.94; p.face = -p.wall; p.vx = -p.wall * 2; p.wallLock = 10; p.buf = 0; p.dashJump = !!keys.dash; p.squash = -0.14; sfx.kick(); puff(p.x + (p.wall > 0 ? p.w : 0), p.y + 16); p.wall = 0; p.airJump = 1; stat("kick");
       } else if (has("double") && p.airJump > 0 && !p.onGround && p.coyote <= 0) {
         p.airJump--; p.vy = JV * 0.9; p.buf = 0; p.dash = 0; setH(p, 21); p.squash = -0.18; sfx.jump(); shockRing(p.x + 6, p.y + 20, "#ffd34d", 16); burst(p.x + 6, p.y + 20, "#ffd34d", 8, 1.4);
       }
     }
   }
   // 가로 움직임
-  if (p.dash > 0) {
+  if (p.cart) p.vx = lerp(p.vx, 2.7, 0.08);
+  else if (p.dash > 0) {
     p.dash--; p.vx = p.face * DASHV; if (!p.onGround && p.coyote <= 0) p.vy = 0;
     setH(p, p.onGround || p.h === 13 ? 13 : 21);
     if (frame % 3 === 0) ghosts.push(ghostOf(p));
@@ -303,7 +307,7 @@ function updatePlayer() {
   for (const s of springs) { if (s.t > 0) s.t--; if (p.vy > 0.5 && p.x + p.w > s.x + 1 && p.x < s.x + 15 && p.y + p.h >= s.y && prevBottom <= s.y + 6) { p.y = s.y - p.h; p.vy = -8.2; p.springT = 26; p.onGround = false; s.t = 14; sfx.spring(); p.airDash = 1; p.airJump = 1; p.squash = -0.22; } }
   // 벽 타기
   p.wall = 0;
-  if (!p.onGround && ctrl && dir && p.dash <= 0 && p.vy > -1.5 && p.wallLock <= 0) {
+  if (!p.onGround && ctrl && dir && !p.cart && !p.float && p.dash <= 0 && p.vy > -1.5 && p.wallLock <= 0) {
     const tx = Math.floor((dir > 0 ? p.x + p.w + 1 : p.x - 1.5) / TILE);
     if (tx >= 0 && tx < stage.W && solidAt(tx, Math.floor((p.y + 6) / TILE)) && solidAt(tx, Math.floor((p.y + 16) / TILE))) { p.wall = dir; p.face = dir; p.dashJump = false; if (p.vy > 0.5 && frame % 6 === 0) dust(p.x + (dir > 0 ? p.w : 0), p.y + 20, -dir * 0.4); }
   }
@@ -342,7 +346,7 @@ function dropLoot(e) {
 function damageEnemy(e, b) {
   if (e.type === "guard" && !e.open && b.kind !== "ring" && b.kind !== "flame" && !b.charged && Math.sign(b.vx || -e.dir) === -e.dir) { puff(b.x + b.w / 2, b.y + b.h / 2, "#cfe0ff"); sfx.ding(); return "block"; }
   e.hp -= b.dmg; e.flash = 8; sfx.hit(); hitStop(e.big ? 2 : 1);
-  if (e.hp <= 0) { e.dead = true; boom(e.x + e.w / 2, e.y + e.h / 2, e.big ? 2.4 : 1); sfx.boom(); shake = Math.max(shake, e.big ? 14 : 3); hitStop(e.big ? 10 : 3); dropLoot(e); }
+  if (e.hp <= 0) { e.dead = true; boom(e.x + e.w / 2, e.y + e.h / 2, e.big ? 2.4 : 1); sfx.boom(); stat("kill"); shake = Math.max(shake, e.big ? 14 : 3); hitStop(e.big ? 10 : 3); dropLoot(e); }
   return "hit";
 }
 const edgeAhead = e => { const tx = Math.floor((e.dir > 0 ? e.x + e.w + 1 : e.x - 1) / TILE), ty = Math.floor((e.y + e.h + 2) / TILE); return !solidAt(tx, ty) && tileAt(tx, ty) !== "="; };
@@ -443,11 +447,12 @@ function updateBoss() {
     b.deadT++;
     if (b.deadT < 70 && b.deadT % 7 === 1) { boom(b.x + rnd(0, b.w), b.y + rnd(0, b.h), 1.1); sfx.boom(); shake = 6; }
     if (b.deadT === 72) { rings(cx, cy, "#ffffff"); rings(cx, cy, b.def.col); boom(cx, cy, 3); shockRing(cx, cy, "#ffffff", 120); sfx.boom(); shake = 18; b.gone = true; }
+    if (b.deadT === 72) { flash = 1; sfx.mega(); }
     if (b.deadT === 130) sfx.win();
     if (b.deadT > 250) {
-      if (rush >= 0) { rush++; if (rush >= ALL.length) { rush = -1; state = "rushwin"; st = 0; Music.play("ending"); if (!save.best || clock < save.best) save.best = clock; writeSave(); } else { const hp = player.hp, w = player.weapon; for (const k of WORDER) energy[k] = Math.min(28, energy[k] + 10); loadStage(ALL[rush], false); player.hp = Math.min(maxHp(), hp + 12); player.weapon = w; state = "ready"; st = 0; } }
-      else if (b.def.final) { if (!save.cleared.includes("final")) save.cleared.push("final"); writeSave(); state = "ending"; st = 0; Music.play("ending"); }
-      else { state = "getweapon"; st = 0; Music.stop(); }
+      if (rush >= 0) { rush++; if (rush >= ALL.length) { rush = -1; state = "rushwin"; st = 0; Music.play("ending"); if (!save.best || clock < save.best) save.best = clock; writeSave(); ach("rush"); } else { const hp = player.hp, w = player.weapon; for (const k of WORDER) energy[k] = Math.min(28, energy[k] + 10); loadStage(ALL[rush], false); player.hp = Math.min(maxHp(), hp + 12); player.weapon = w; state = "ready"; st = 0; } }
+      else if (b.def.final) { goResult("ending"); }
+      else goResult("getweapon");
     }
     return;
   }
@@ -471,6 +476,7 @@ function updateBoss() {
     if (b.fly ? Math.abs(b.y - b.ty) < 6 : b.onGround) {
       b.roar = (b.roar || 0) + 1; b.anim = Math.min(1, b.roar / 14);
       if (b.roar === 14) { sfx.roar(); shake = 12; shockRing(cx, cy, "#ffffff", 80); }
+      if (b.roar === 20) startTalk(b.phase === 2 ? "final2" : b.def.id);
       if (b.roar > 20 && frame % 2 === 0) { b.hp = Math.min(b.max, b.hp + 1); sfx.ding(); }
       if (b.hp >= b.max) { b.intro = false; b.cool = 40; b.anim = 0; player.lock = 0; }
     }
@@ -482,7 +488,7 @@ function updateBoss() {
   }
   if (b.spiral > 0) { if (b.spiral % 6 === 0) { b.spA += 0.42; for (const o of [0, Math.PI]) eb({ x: cx, y: cy, r: 5, vx: Math.cos(b.spA + o) * 2, vy: Math.sin(b.spA + o) * 2, dmg: 3, kind: "dark", ghost: true }); sfx.pew(); } b.spiral--; }
   if (!b.rage && b.hp <= b.max * 0.45) { // 체력이 절반 아래면 화나요
-    b.rage = true; b.pattern = b.phase === 2 ? b.def.rage2 : b.def.rage; b.pi = 0; b.wind = 0; b.act = null; b.cool = 36; b.dashing = false; if (!b.fly) b.vx = 0; b.atk = 1; shockRing(cx, cy, b.def.col, 90); burst(cx, cy, b.def.col, 24, 3); sfx.roar(); shake = 14; hitStop(8);
+    b.rage = true; b.pattern = b.phase === 2 ? b.def.rage2 : b.def.rage; b.pi = 0; b.wind = 0; b.act = null; b.cool = 36; b.dashing = false; if (!b.fly) b.vx = 0; b.atk = 1; Music.heat = true; flash = 0.5; shockRing(cx, cy, b.def.col, 90); burst(cx, cy, b.def.col, 24, 3); sfx.roar(); shake = 14; hitStop(8);
   }
   if (b.wind > 0) { // 공격 예고
     if (!b.fly) b.vx = 0;
@@ -508,15 +514,15 @@ function damageBoss(b, u) {
   let d;
   if (u.wk === "buster") d = u.charged ? 3 : u.mid ? 2 : 1;
   else d = b.def.final ? 2 : u.wk === b.def.weak ? 4 : 1;
-  b.hp -= d; b.inv = d >= 4 ? 28 : u.wk === "buster" && !u.charged ? 6 : 12; sfx.hit(); hitStop(d >= 4 ? 7 : d >= 3 ? 4 : 1);
+  run.wk[u.wk] = 1; b.hp -= d; b.inv = d >= 4 ? 28 : u.wk === "buster" && !u.charged ? 6 : 12; sfx.hit(); hitStop(d >= 4 ? 7 : d >= 3 ? 4 : 1);
   if (d >= 3) { shake = 6; shockRing(u.x + u.w / 2, u.y + u.h / 2, "#ffffff", 26); }
-  if (d >= 4) { burst(b.x + b.w / 2, b.y + b.h / 2, "#ffd34d", 16, 3); if (!b.said) { b.said = true; say("약점이다!", "#ffd34d"); } }
+  if (d >= 4) { sfx.weak(); burst(b.x + b.w / 2, b.y + b.h / 2, "#ffd34d", 16, 3); if (!b.said) { b.said = true; say("약점이다!", "#ffd34d"); } }
   if (b.hp <= 0) {
     b.hp = 0; eBullets = []; hazards = []; player.charge = 0; player.lock = 9999; b.wind = 0; b.act = null; b.spiral = 0;
     if (b.def.final && b.phase === 1) {
       Object.assign(b, { phase: 2, fly: true, x: b.x + b.w / 2 - 18, y: b.y - 10, w: 36, h: 36, intro: true, roar: 0, rage: false, pattern: b.def.pattern2, pi: 0, ty: 84, spd: 0.05, inv: 0, cool: 0, vis: true, vx: 0, vy: 0, tele: 0, dashing: false });
       b.tx = b.x; rings(b.x + 18, b.y + 18, "#ff3a5a"); boom(b.x + 18, b.y + 18, 3); shake = 22; sfx.boom(); hitStop(14); say("개기일식!", "#ff5a7a");
-    } else { b.dead = true; Music.stop(); hitStop(16); shake = 12; }
+    } else { b.dead = true; Music.stop(); hitStop(16); shake = 12; slow = 80; flash = 0.8; sfx.mega(); run.last = u.wk; focus = { x: b.x + b.w / 2, y: b.y + b.h / 2, t: 110 }; if (rush < 0) bossAch(b, u); }
   }
   return "hit";
 }
@@ -623,8 +629,9 @@ function updatePickups() {
     if (k.life > 0 && --k.life === 0) k.dead = true;
     if (!(k.delay > 0) && overlap(k, p)) {
       k.dead = true; puff(k.x + 4, k.y + 4, "#ffe9a8");
-      if (k.kind === "bit") { save.bits++; runBits++; sfx.bit(); if (k.id) taken.add(k.id); }
-      else if (k.kind === "seed") { save.seeds.push(curDef.id); p.hp = maxHp(); writeSave(); sfx.win(); say(`별씨앗 발견! 최대 체력 +1 (${save.seeds.length}개)`, "#8ff0ff"); burst(k.x + 6, k.y + 6, "#8ff0ff", 26, 3); shockRing(k.x + 6, k.y + 6, "#8ff0ff", 50); }
+      if (k.kind === "bit") { save.bits++; runBits++; stat("bit"); sfx.bit(); if (k.id) taken.add(k.id); }
+      else if (k.kind === "goal") { sfx.win(); save.practice = 1; writeSave(); ach("practice"); state = "practiced"; st = 0; Music.stop(); return; }
+      else if (k.kind === "seed") { save.seeds.push(curDef.id); if (save.seeds.length >= 3) ach("seed3"); if (save.seeds.length >= 9) ach("seed9"); p.hp = maxHp(); writeSave(); sfx.win(); say(`별씨앗 발견! 최대 체력 +1 (${save.seeds.length}개)`, "#8ff0ff"); burst(k.x + 6, k.y + 6, "#8ff0ff", 26, 3); shockRing(k.x + 6, k.y + 6, "#8ff0ff", 50); }
       else if (k.kind === "hp") { p.hp = Math.min(maxHp(), p.hp + k.amt); sfx.pick(); burst(c.x, c.y, "#8aff9a", 8, 1.4); }
       else { let w = p.weapon; if (w === "buster") w = unlocked().filter(x => x !== "buster").sort((a, q) => energy[a] - energy[q])[0]; if (w) energy[w] = Math.min(28, energy[w] + k.amt); sfx.pick(); }
     }
@@ -635,9 +642,9 @@ function updatePickups() {
 
 function updateStageGimmicks() {
   const th = stage.th, p = player, tuck = r => cam.x - 20 < r && r < cam.x + SW + 20;
-  windT++; clock++;
+  windT++; clock++; updateZones(); if (state !== "play") return;
   if (gust > 0) gust--;
-  for (const m of movers) { const nx = m.x + m.dir * 0.85; if (nx < m.x0 || nx > m.x1) m.dir *= -1; m.dx = m.dir * 0.85; m.x += m.dx; }
+  for (const m of movers) { if (m.fix) continue; const nx = m.x + m.dir * 0.85; if (nx < m.x0 || nx > m.x1) m.dir *= -1; m.dx = m.dir * 0.85; m.x += m.dx; }
   for (const b of beams) { const q = (frame + b.phase) % 170; b.on = q < 70; b.warn = q > 140; if (b.on && p.x + p.w > b.x + 1 && p.x < b.x + b.w - 1) hurtPlayer(4, b.x + 4); }
   for (const c of crumbles) {
     if (c.t === 0) { if (p.onGround && p.groundTile === "o" && Math.floor((p.y + p.h + 1) / TILE) === c.ty && p.x + p.w > c.tx * 16 && p.x < c.tx * 16 + 16) { c.t = 1; } }
@@ -649,14 +656,16 @@ function updateStageGimmicks() {
     if (i.t) { i.t++; if (i.t > 22) { i.vy = Math.min(i.vy + 0.3, 6); i.y += i.vy; if (solidAt(Math.floor((i.x + 5) / 16), Math.floor((i.y + i.h) / 16))) { burst(i.x + 5, i.y + 14, "#d8f6ff", 12, 2.4, { chunk: true }); sfx.ice(); i.gone = 150; continue; } } }
     if (overlap({ x: i.x + 1, y: i.y, w: i.w - 2, h: i.h - 3 }, p)) hurtPlayer(3, i.x + 5);
   }
-  if (th.rocks && !cam.lock && frame % 150 === 0) hazards.push({ type: "rockwarn", x: p.x + p.w / 2 + rnd(-20, 80), t: 0, k: "rock" });
+  if (th.rocks && !cam.lock && !zoneOn() && frame % 150 === 0) hazards.push({ type: "rockwarn", x: p.x + p.w / 2 + rnd(-20, 80), t: 0, k: "rock" });
   if ((windOn() || gust > 0) && frame % 2 === 0) parts.push({ x: cam.x + (gust > 0 && gustDir > 0 ? -20 : SW + 10), y: rnd(10, 200), vx: (gust > 0 ? gustDir : -1) * rnd(5, 8), vy: 0, life: 60, max: 60, color: "#ffffff", streak: true });
   if (th.water && frame % 34 === 0) parts.push({ x: p.x + 6 + p.face * 4, y: p.y + 4, vx: rnd(-0.1, 0.1), vy: -0.6, life: 80, max: 80, color: "#d8fbff", bubble: true });
   for (const f of flags) if (f.t > 0) f.t--;
 }
 
 function updateCamera() {
+  const zc = zoneCam();
   if (cam.lock) cam.x += (roomL() - cam.x) * 0.12;
+  else if (zc !== null) cam.x += (zc - cam.x) * 0.12;
   else {
     cam.look = lerp(cam.look, player.face * (player.dash > 0 ? 34 : 20), 0.05);
     cam.x += (player.x + player.w / 2 - SW / 2 + cam.look - cam.x) * 0.16;

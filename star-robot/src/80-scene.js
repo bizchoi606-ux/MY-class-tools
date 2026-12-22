@@ -50,7 +50,7 @@ function drawTiles() {
     else if (c === "o") { const q = crumbles.find(k => k.tx === tx && k.ty === ty), j = q && q.t ? Math.sin(frame * 1.7) * 0.8 : 0; put(tileImg(th, id, "crumble", 0, 0), x + j, y); }
     else if (c === "D") put(tileImg(th, id, "gate", 0, 0), x, y);
     else if (c === "x" || c === "y") {
-      const p = frame % 240, on = blinkOn(c), left = c === "x" ? 135 - p : (p >= 120 ? 255 - p : 15 - p), warn = on && left < 34 && (frame >> 2) % 2, col = c === "x" ? "#5cf4ff" : "#ff8ad8";
+      const p = frame % 240, on = blinkOn(c), ex = save.diff === 0 ? 40 : save.diff === 1 ? 20 : 0, left = c === "x" ? 135 + ex - p : (p >= 120 ? 255 + ex - p : 15 + ex - p), warn = on && left < 34 && (frame >> 2) % 2, col = c === "x" ? "#5cf4ff" : "#ff8ad8";
       ctx.save(); if (!on) ctx.globalAlpha = 0.25; else if (warn) ctx.globalAlpha = 0.55;
       rrect(x + 0.8, y + 0.4, 14.4, 9, 2.6); if (on) { paint(cel([lite(col, 0.6), col, dark(col, 0.3)], x, y, x, y + 9), 1.4); glow(x + 8, y + 5, 14, col, 0.35); } else { ctx.setLineDash([2, 2]); ctx.strokeStyle = col; ctx.lineWidth = 1; ctx.stroke(); }
       ctx.restore();
@@ -256,12 +256,13 @@ function drawPickup(k) {
   const x = k.x + k.w / 2 - cam.x, y = k.y + k.h / 2 + (k.fix ? Math.sin(frame * 0.08 + k.x) * 1.2 : 0); if (x < -20 || x > SW + 20) return;
   if (k.kind === "bit") { glow(x, y, 9, "#ffd34d", 0.45); ctx.save(); ctx.translate(x, y); ctx.scale(Math.cos(frame * 0.08 + k.x) * 0.75 + (Math.cos(frame * 0.08 + k.x) < 0 ? -0.25 : 0.25), 1); star(0, 0, 4.4, 2.1); paint(cel(GOLD, 0, -4, 0, 4), 1); ctx.restore(); }
   else if (k.kind === "seed") { glow(x, y, 24 + Math.sin(frame * 0.1) * 4, "#8ff0ff", 0.8); at(x, y, Math.sin(frame * 0.05) * 0.2, () => { blob([[0, -8, 1], [5.4, 0], [3.4, 6], [-3.4, 6], [-5.4, 0]]); paint(cel(["#ffffff", "#8ff0ff", "#3f9fe8"], 2, -8, -2, 6), 1.4); star(0, 1.6, 3, 1.3); paint("#ffffff", 0); }); }
+  else if (k.kind === "goal") { glow(x, y, 44, "#ffd34d", 0.7); for (let i = 0; i < 6; i++) glow(x + Math.cos(frame * 0.05 + i) * 22, y + Math.sin(frame * 0.05 + i) * 22, 5, "#ffffff", 0.9); star(x, y, 14, 6.6, 5, Math.sin(frame * 0.05) * 0.2); paint(cel(GOLD, x, y - 13, x, y + 13), 2); }
   else if (k.kind === "hp") { const s = k.amt > 6 ? 1.25 : 0.85; glow(x, y, 12 * s, "#5aff8a", 0.5); at(x, y, 0, () => { blob([[0, 5.4, 1], [-5.6, -0.6], [-3, -5], [0, -2.8, 1], [3, -5], [5.6, -0.6]]); paint(cel(["#c8ffd0", "#4fe07a", "#1f9a5a"], 0, -5, 0, 5), 1.3); disc(-2.2, -2.2, 1); paint("#ffffff", 0); }, s); }
   else { const s = k.amt > 6 ? 1.25 : 0.85; glow(x, y, 12 * s, "#5fc8ff", 0.5); at(x, y, 0, () => { rrect(-3.4, -5, 6.8, 10, 2); paint(cel(["#d8f4ff", "#5fc8ff", "#1c62d8"], -3, 0, 3, 0), 1.3); rrect(-1.6, -6.6, 3.2, 1.8, 0.6); paint("#e8ecff", 0.9); poly([[0.8, -3], [-1.8, 0.6], [0, 0.6], [-0.8, 3.2], [1.9, -0.6], [0.1, -0.6]]); paint("#ffffff", 0); }, s); }
 }
 function drawWorld() {
   const th = stage.th; cam.x = Math.round(cam.x * SC) / SC;
-  drawBackdrop(th, stage.def.theme, cam.x); drawAmbient(th, cam.x, false);
+  drawBackdrop(th, stage.def.theme, cam.x + bgShift); drawAmbient(th, cam.x + bgShift, false); drawZoneBack();
   for (const b of beams) {
     const x = b.x - cam.x; if (x < -30 || x > SW + 30) continue;
     if (b.on) { for (let i = 0; i < 6; i++) glow(x + 4, 14 + i * 36, 26, "#5cf4ff", 0.55); for (const [w, c] of [[6, "#8ff4ff"], [2.4, "#ffffff"]]) { ctx.strokeStyle = c; ctx.lineWidth = w; ctx.beginPath(); const R = mulberry((frame >> 1) + b.phase); for (let y = 8; y <= 192; y += 12) ctx.lineTo(x + 4 + (y < 12 || y > 186 ? 0 : (R() - 0.5) * 7), y); ctx.stroke(); } }
@@ -271,12 +272,12 @@ function drawWorld() {
   for (const b of beams) { const x = b.x - cam.x; for (const [y, s] of [[0, 1], [192, -1]]) { ctx.save(); ctx.translate(x + 4, y); ctx.scale(1, s); blob([[-8, -1, 1], [8, -1, 1], [6, 6], [3, 9, 1], [-3, 9, 1], [-6, 6]]); paint(cel(["#cfd6f0", "#8a92b8", "#4a5078"], -7, 0, 7, 0), 1.4); disc(0, 5, 2); paint(b.on || b.warn ? "#5cf4ff" : "#2a2c50", 0.8); ctx.restore(); } }
   for (const s of springs) { const x = s.x - cam.x, k = s.t > 0 ? -4 * s.t / 14 : 0; ctx.strokeStyle = INK; for (const [w, c] of [[2.8, INK], [1.4, "#e8ecff"]]) { ctx.strokeStyle = c; ctx.lineWidth = w; ctx.beginPath(); for (let i = 0; i <= 5; i++) ctx.lineTo(x + 8 + (i % 2 ? 4 : -4), s.y + 9.4 - (5.4 - k) * i / 5); ctx.stroke(); } rrect(x + 0.6, s.y + 0.6 + k, 14.8, 4, 2); paint(cel(["#ffb0c0", "#ff4a6a", "#a8143a"], 0, s.y + k, 0, s.y + 4 + k), 1.3); }
   for (const i of icicles) { if (i.gone) continue; const j = i.t && i.t < 22 ? Math.sin(frame * 1.8) * 0.9 : 0; at(i.x + 5 - cam.x + j, i.y, 0, () => { poly([[-5.4, -0.6], [5.4, -0.6], [1.4, 12], [0, 18.4], [-1.8, 11]]); paint(cel(["#ffffff", "#a8e0ff", "#4f9ae0"], -4, 0, 5, 2), 1.3); }); }
-  for (const m of movers) { const x = m.x - cam.x; for (const d of [8, 40]) glow(x + d, m.y + 10, 9, "#5cf4ff", 0.6 + 0.3 * Math.sin(frame * 0.3)); rrect(x + 0.6, m.y + 0.2, 46.8, 8, 3.4); paint(cel([lite(th.blk[0], 0.3), th.blk[0], th.blk[1]], 0, m.y, 0, m.y + 8), 1.5); ctx.fillStyle = th.top[0]; rrect(x + 2.4, m.y + 0.8, 43, 1.8, 0.9); ctx.fill(); for (const d of [8, 40]) { disc(x + d, m.y + 5, 1.5); paint("#5cf4ff", 0.8); } }
+  for (const m of movers) { if (m.worm !== undefined) continue; const x = m.x - cam.x, dd = m.w > 200 ? [30, 90, 166, 226] : [8, m.w - 8]; for (const d of dd) glow(x + d, m.y + 10, 9, "#5cf4ff", 0.6 + 0.3 * Math.sin(frame * 0.3)); rrect(x + 0.6, m.y + 0.2, m.w - 1.2, 8, 3.4); paint(cel([lite(th.blk[0], 0.3), th.blk[0], th.blk[1]], 0, m.y, 0, m.y + 8), 1.5); ctx.fillStyle = th.top[0]; rrect(x + 2.4, m.y + 0.8, m.w - 5, 1.8, 0.9); ctx.fill(); for (const d of dd) { disc(x + d, m.y + 5, 1.5); paint("#5cf4ff", 0.8); } }
   for (const f of flags) { const x = f.x - cam.x, y = f.y; limb(x + 1, y + 1, x + 1, y + 32, 1, 1, "#e8ecff", 1.3); const w = Math.sin(frame * 0.12); blob([[x + 2, y + 1, 1], [x + 8, y + 1.4 + w], [x + 18, y + 2 - w, 1], [x + 15, y + 7], [x + 18, y + 12 - w, 1], [x + 8, y + 11.4 + w], [x + 2, y + 12, 1]]); paint(f.on ? cel(GOLD, 0, y, 0, y + 12) : "#8a86a4", 1.3); star(x + 8.4, y + 6.4, 3, 1.4); paint("#ffffff", 0); star(x + 1, y - 1, 3.4, 1.6); paint(f.on ? GOLD[1] : "#c0bcd8", 1); if (f.on) glow(x + 8, y + 6, 20, "#ffd34d", 0.4); }
   for (const s of signs) { const x = s.x + 8 - cam.x; if (x < -20 || x > SW + 20) continue; limb(x, s.y + 6, x, s.y + 16, 1, 1, th.blk[1], 1.2); rrect(x - 8, s.y - 3, 16, 10, 2); paint(cel(["#fff3d8", "#e8c88a", "#b88a4a"], 0, s.y - 3, 0, s.y + 7), 1.3); T("!", x, s.y - 3, { size: 9, align: "center", color: "#a8143a", lw: 0.01 }); }
   for (const k of pickups) drawPickup(k);
   for (const e of enemies) { if (e.type === "lava" && e.y >= e.y0) continue; const x = e.x + e.w / 2 - cam.x; if (x > -40 && x < SW + 40) drawEnemyArt(e, x, e.type === "diver" && !e.mode ? e.y0 + 14 : e.y + e.h, 1); }
-  drawBoss(); drawPlayer(); drawHazards(); drawProjectiles(); drawParts(); drawAmbient(th, cam.x, true);
+  drawBoss(); drawPlayer(); drawHazards(); drawProjectiles(); drawParts(); drawZoneFront(); drawAmbient(th, cam.x + bgShift, true);
   if (th.water) { ctx.fillStyle = "rgba(40,150,220,0.13)"; ctx.fillRect(0, 0, SW, SH); }
   if (th.dark) drawDarkness();
   ctx.drawImage(vign, 0, 0, SW, SH);
@@ -285,9 +286,9 @@ function drawWorld() {
 function hint(s) { if (!s) return; ctx.fillStyle = "rgba(12,6,32,0.72)"; rrect(20, 42, SW - 40, 17, 8); ctx.fill(); T(s, SW / 2, 45.5, { size: 10, align: "center", color: "#fff3bd", max: SW - 52, lw: 0.05 }); }
 const darkCv = mk(SW, SH), dctx = darkCv.getContext("2d");
 function drawDarkness() {
-  dctx.globalCompositeOperation = "source-over"; dctx.clearRect(0, 0, SW, SH); dctx.fillStyle = "rgba(6,2,20,0.8)"; dctx.fillRect(0, 0, SW, SH); dctx.globalCompositeOperation = "destination-out";
+  dctx.globalCompositeOperation = "source-over"; dctx.clearRect(0, 0, SW, SH); const zl = zoneOn(), lp = zl && zl.kind === "lamp"; dctx.fillStyle = lp ? "rgba(6,2,20,0.95)" : "rgba(6,2,20,0.8)"; dctx.fillRect(0, 0, SW, SH); dctx.globalCompositeOperation = "destination-out";
   const light = (x, y, r) => { if (x < -r || x > SW + r) return; const g = dctx.createRadialGradient(x, y, r * 0.3, x, y, r); g.addColorStop(0, "rgba(0,0,0,1)"); g.addColorStop(1, "rgba(0,0,0,0)"); dctx.fillStyle = g; dctx.fillRect(x - r, y - r, r * 2, r * 2); };
-  if (state !== "dying") light(player.x + 6 - cam.x, player.y + 10, 92 + (player.charge > CH_MID ? 16 : 0));
+  if (state !== "dying") light(player.x + 6 - cam.x, player.y + 10, (lp ? 34 : 92) + (player.charge > CH_MID ? 16 : 0)); if (lp) light(zl.lx - cam.x, zl.ly + 12, 92);
   for (const b of pBullets) light(b.x + b.w / 2 - cam.x, b.y + b.h / 2, b.wk === "bolt" ? 60 : b.charged ? 50 : 22);
   for (const b of eBullets) light(b.x - cam.x, b.y, 16);
   for (const h of hazards) if (h.type === "strike" && h.t >= 38) light(h.x - cam.x, 120, 120);

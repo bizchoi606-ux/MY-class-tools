@@ -3,11 +3,18 @@ function update() {
   pollPad();
   frame++;
   if (toast && --toast.t <= 0) toast = null;
+  tickSkin(); if (flash > 0) flash = Math.max(0, flash - 0.05); if (focus && --focus.t <= 0) focus = null;
   if (stop > 0 && state === "play") { stop--; return endInput(true); }
+  if (slow > 0 && state === "play") { slow--; if (frame % 4) return endInput(true); }
   st++;
   const t = tap; tap = null;
   switch (state) {
     case "title": updateTitle(t); break;
+    case "story": updateStory(t); break;
+    case "result": updateResult(t); break;
+    case "deco": updateDeco(t); break;
+    case "settings": updateSettings(t); break;
+    case "practiced": if (st > 60 && (ok() || t)) goSelect(); break;
     case "select": updateSelect(t); break;
     case "shop": updateShop(t); break;
     case "intro": if (st > 215 || (st > 30 && (edge("start") || edge("jump") || edge("shoot") || t))) startStage(curDef); break;
@@ -19,6 +26,7 @@ function update() {
       break;
     case "dex": updateDex(t); break;
     case "play": {
+      if (talk) { updateTalk(t); player.shootAnim = 0; player.charge = 0; scarfStep(player, 0, 0, frame); if (!talk) prevKeys.shoot = prevKeys.jump = true; break; }
       if (edge("start")) { state = "menu"; menuIdx = Math.max(0, unlocked().indexOf(player.weapon)); sfx.menu(); break; }
       const ox = player.x, oy = player.y;
       updateStageGimmicks(); updatePlayer();
@@ -38,7 +46,7 @@ function update() {
       }
       break;
     case "getweapon":
-      if (st === 1) { const id = curDef.id; if (!save.cleared.includes(id)) save.cleared.push(id); writeSave(); lastGot = id; sfx.win(); }
+      if (st === 1) { lastGot = curDef.id; sfx.win(); }
       if (st > 60 && (edge("start") || edge("jump") || edge("shoot") || t)) goSelect();
       break;
     case "gameover": updateGameOver(t); break;
@@ -56,26 +64,23 @@ const ok = () => edge("start") || edge("jump") || edge("shoot");
 
 let sure = 0;
 function titleOpts() {
-  const n = save.cleared.filter(id => id !== "final").length, o = [{ id: "cont", label: save.cleared.length || save.bits ? `이어하기 (${n}/8)` : "시작하기" }];
-  o.push({ id: "diff", label: `난이도: ${diff().name}` }, { id: "dex", label: "캐릭터 도감" }, { id: "gfx", label: `그림: ${save.dot ? "도트" : "매끈하게"}` });
-  if (save.cleared.length || save.bits) o.push({ id: "new", label: sure > 0 ? "정말 지울까요? 한 번 더!" : "처음부터" });
-  return o;
+  const n = save.cleared.filter(id => id !== "final").length;
+  return [{ id: "cont", label: save.cleared.length || save.bits || save.story ? `이어하기 (${n}/8)` : "시작하기" }, { id: "practice", label: "연습하기" }, { id: "dex", label: "캐릭터 도감" }, { id: "deco", label: "꾸미기 · 도전 과제" }, { id: "set", label: "설정" }];
 }
-const TY0 = 128, TYS = 15;
+const TY0 = 126, TYS = 15.4;
 function updateTitle(t) {
-  Music.play("title"); if (sure > 0) sure--;
+  Music.play("title");
   const n = titleOpts().length; menuIdx = Math.min(menuIdx, n - 1);
-  if (edge("up")) { menuIdx = (menuIdx + n - 1) % n; sfx.menu(); sure = 0; }
-  if (edge("down")) { menuIdx = (menuIdx + 1) % n; sfx.menu(); sure = 0; }
+  if (edge("up")) { menuIdx = (menuIdx + n - 1) % n; sfx.menu(); }
+  if (edge("down")) { menuIdx = (menuIdx + 1) % n; sfx.menu(); }
   let go = ok(); if (t && t.x > 118) { const i = Math.floor((t.y - TY0 + 2) / TYS); if (i >= 0 && i < n) { menuIdx = i; go = true; } }
-  const id = titleOpts()[menuIdx].id;
-  if (id === "diff" && (edge("left") || edge("right"))) { save.diff = (save.diff + (edge("left") ? 2 : 1)) % 3; writeSave(); sfx.menu(); }
   if (!go || st < 15) return;
+  const id = titleOpts()[menuIdx].id, prac = () => { rush = -1; startStage(PRACTICE); };
   if (id === "dex") { state = "dex"; st = 0; dexPage = 0; sfx.select(); }
-  else if (id === "diff") { save.diff = (save.diff + 1) % 3; writeSave(); sfx.menu(); }
-  else if (id === "gfx") { save.dot = !save.dot; writeSave(); sfx.menu(); }
-  else if (id === "new") { if (sure <= 0) { sure = 200; sfx.buzz(); } else { save = { cleared: [], diff: save.diff, dot: save.dot, mute: save.mute }; fixSave(); sure = 0; selIdx = 0; goSelect(); } }
-  else { selIdx = 0; goSelect(); }
+  else if (id === "practice") { sfx.select(); prac(); }
+  else if (id === "deco") { state = "deco"; st = 0; deco = 0; selSkin = SKINS.indexOf(mySkin()); sfx.select(); }
+  else if (id === "set") { state = "settings"; st = 0; menuIdx = 0; sfx.select(); }
+  else { selIdx = 0; sfx.select(); if (!save.story) openStory(save.practice || save.cleared.length ? goSelect : prac); else goSelect(); }
 }
 const finalOpen = () => BOSSES.every(b => save.cleared.includes(b.id));
 const cellPos = i => ({ x: 7 + (i % 4) * 61.5, y: 21 + (i >> 2) * 77 });
@@ -129,7 +134,7 @@ function updateMenu(t) {
 function updateGameOver(t) {
   if (edge("up") || edge("down")) { menuIdx = 1 - menuIdx; sfx.menu(); }
   let go = ok(); if (t && t.y > 146 && t.y < 184) { menuIdx = t.y < 165 ? 0 : 1; go = true; }
-  if (go && st > 40) { if (menuIdx === 0) { if (rush >= 0) { rush = 0; curDef = ALL[0]; } startStage(curDef); } else goSelect(); }
+  if (go && st > 40) { if (menuIdx === 0) { if (rush >= 0) { rush = 0; curDef = ALL[0]; startStage(curDef); } else if (checkpoint && save.diff < 2) { const o = run; lives = diff().lives; loadStage(curDef, true); run = o; state = "ready"; st = 0; } else startStage(curDef); } else goSelect(); }
 }
 
 /* ============ 화면 그리기 ============ */
@@ -153,7 +158,7 @@ function drawTitle() {
   T("별빛 로봇", 184, 16, { size: 24, align: "center", color: "#ffffff", ink: "#3a1470", lw: 0.24 });
   T("반짝", 184, 40, { size: 50, align: "center", color: "#ffc93c", ink: "#a8300c", lw: 0.18 });
   T("여덟 보스와 이클립스 요새", 184, 100, { size: 10.5, align: "center", color: "#d8c8ff" });
-  titleOpts().forEach((o, i) => { const y = TY0 + i * TYS, s = i === menuIdx; if (s) { panel(120, y - 1.6, 130, 14, true); } T(o.label, 185, y, { size: 11, align: "center", color: s ? "#ffffff" : "#b8acd8", max: 122 }); });
+  titleOpts().forEach((o, i) => { const y = TY0 + i * TYS, s = i === menuIdx; if (s) { panel(120, y - 1.8, 130, 14.6, true); } T(o.label, 185, y, { size: 11, align: "center", color: s ? "#ffffff" : "#b8acd8", max: 122 }); });
   star(134, 212, 4, 1.9); paint(cel(GOLD, 0, 208, 0, 216), 1); T(save.bits, 141, 207, { size: 10, color: "#ffe9a8" }); T(`별씨앗 ${save.seeds.length}/9`, 249, 207, { size: 10, align: "right", color: "#a8f0ff" });
 }
 const PORT = { lion: [-2, 65, 1.32], penguin: [-1, 57, 1.35], fox: [0, 60, 1.35], eagle: [-1, 58, 1.28], octo: [-1, 58, 1.3], mantis: [-1, 60, 1.32], gorilla: [-1, 60, 1.18], bat: [-1, 60, 1.25], emperor: [0, 70, 1.3] };
@@ -168,7 +173,7 @@ function drawSelect() {
     ctx.drawImage(makeBg(th, b.theme).sky, 0, 60, 640, 480, c.x, y, 60, 54); for (const l of makeBg(th, b.theme).lay) ctx.drawImage(l.c, ((frame * l.sp * 0.6) | 0) % 500, 90, 420, 340, c.x, y, 62, 54);
     const [dx, dy, s] = PORT[b.art]; drawBossArt(b.art, c.x + 29 + dx, y + dy, i % 4 < 2 ? 1 : -1, s, { t: frame + i * 40, wind: sel ? 0.4 + 0.4 * Math.sin(frame * 0.06) : 0 }); if (done && !sel) { ctx.fillStyle = "rgba(20,12,56,0.55)"; ctx.fillRect(c.x, y, 60, 60); } ctx.restore();
     rrect(c.x, y, 58, 73, 6); ctx.strokeStyle = sel ? ((frame >> 3) % 2 ? "#ffffff" : "#ffd34d") : done ? "#4fe07a" : "#6a5ab0"; ctx.lineWidth = sel ? 2 : 1.1; ctx.stroke();
-    T(b.name, c.x + 29, y + 51.5, { size: 11, align: "center", color: "#ffffff" }); T(done ? "클리어 ★" : b.kind, c.x + 29, y + 62, { size: 8.5, align: "center", color: done ? "#6aff9a" : "#b8acd8" });
+    if (save.rank[b.id]) T(save.rank[b.id], c.x + 9, y + 2.5, { size: 15, align: "center", color: RANKC[save.rank[b.id]], ink: "#2a1048" }); T(b.name, c.x + 29, y + 51.5, { size: 11, align: "center", color: "#ffffff" }); T(done ? "클리어 ★" : b.kind, c.x + 29, y + 62, { size: 8.5, align: "center", color: done ? "#6aff9a" : "#b8acd8" });
     if (save.seeds.includes(b.id)) glow(c.x + 51, y + 8, 7, "#8ff0ff", 1);
   });
   SBTN.forEach((b, i) => { const s = selIdx === 8 + i, on = i === 0 || (i === 1 ? finalOpen() : rushOpen()); panel(b.x, 176, b.w, 20, s, i === 1 ? "#ff5a7a" : "#ffd34d"); if (i === 1 && on) glow(b.x + b.w / 2, 186, 50, "#ff2a4a", 0.3 + 0.2 * Math.sin(frame * 0.1)); T((on ? "" : "🔒 ") + b.label, b.x + b.w / 2, 181, { size: 11, align: "center", color: on ? "#ffffff" : "#8a7ec0", max: b.w - 8 }); });
@@ -222,7 +227,7 @@ function drawGameOver() {
   space(0.1); glow(128, 118, 60, "#5a3bd0", 0.6); show("over", 128, 134, 2.8, { pose: "land", face: 1 }, 0, 0);
   T("게임 오버", SW / 2, 18, { size: 28, align: "center", color: "#ff6a7a", ink: "#4a0c2a" }); T("반짝이는 포기하지 않아요!", SW / 2, 50, { size: 11, align: "center", color: "#d8c8ff" });
   ["다시 도전", "스테이지 고르기"].forEach((o, i) => { const y = 148 + i * 19; panel(68, y, 120, 16, i === menuIdx); T(o, SW / 2, y + 2.4, { size: 11, align: "center", color: i === menuIdx ? "#fff" : "#b8acd8" }); });
-  T("별조각은 그대로 남아 있어요. 연구소에 들러 보세요", SW / 2, 196, { size: 9, align: "center", color: "#ffe9a8" });
+  T(rush < 0 && checkpoint && save.diff < 2 ? "저장한 깃발에서 다시 시작해요" : "별조각은 그대로 남아 있어요. 연구소에 들러 보세요", SW / 2, 196, { size: 9, align: "center", color: "#ffe9a8" });
 }
 function drawEnding() {
   space(0.12); const y0 = 224 - st * 0.42; let y = y0;
@@ -273,16 +278,18 @@ const dotCv = mk(SW, SH), dotCtx = dotCv.getContext("2d", { willReadFrequently: 
 function draw() {
   ctx = mainCtx; ctx.setTransform(SC, 0, 0, SC, 0, 0); ctx.globalAlpha = 1; OV = null;
   ctx.save();
-  if (shake > 0 && !REDUCED) ctx.translate(rnd(-1, 1) * Math.min(shake, 5) * 0.5, rnd(-1, 1) * Math.min(shake, 5) * 0.5);
-  const S = { title: drawTitle, select: drawSelect, shop: drawShop, intro: drawIntro, getweapon: drawGetWeapon, gameover: drawGameOver, ending: drawEnding, rushwin: drawRushWin, dex: drawDex }[state];
+  if (shake > 0 && !REDUCED && !save.calm) ctx.translate(rnd(-1, 1) * Math.min(shake, 5) * 0.5, rnd(-1, 1) * Math.min(shake, 5) * 0.5);
+  const S = { title: drawTitle, select: drawSelect, shop: drawShop, intro: drawIntro, getweapon: drawGetWeapon, gameover: drawGameOver, ending: drawEnding, story: drawStory, result: drawResult, deco: drawDeco, settings: drawSettings, practiced: drawPracticed, rushwin: drawRushWin, dex: drawDex }[state];
   if (S) S();
   else {
-    drawWorld(); ctx.restore(); ctx.save(); drawHUD();
-    if (state === "ready") { const k = Math.min(1, st / 12) * Math.min(1, (78 - st) / 12); T(curDef.name + " 스테이지", SW / 2, 74, { size: 13, align: "center", alpha: clamp(k, 0, 1) }); T(st > 40 ? "출동!" : "준비", SW / 2, 90, { size: 26, align: "center", color: "#ffd34d", ink: "#7a300c", alpha: clamp(k, 0, 1) }); }
+    if (focus && state === "play") { const k = 1 + 0.55 * ease(Math.min(1, (110 - focus.t) / 14)) * Math.min(1, focus.t / 24), fx = clamp(focus.x - cam.x, 60, SW - 60), fy = clamp(focus.y, 70, SH - 40); ctx.translate(fx, fy); ctx.scale(k, k); ctx.translate(-fx, -fy); }
+    drawWorld(); ctx.restore(); ctx.save(); drawHUD(); if (talk) drawTalk();
+    if (state === "ready") { const k = Math.min(1, st / 12) * Math.min(1, (78 - st) / 12); T(curDef.practice ? "연습장" : curDef.name + " 스테이지", SW / 2, 74, { size: 13, align: "center", alpha: clamp(k, 0, 1) }); T(st > 40 ? "출동!" : "준비", SW / 2, 90, { size: 26, align: "center", color: "#ffd34d", ink: "#7a300c", alpha: clamp(k, 0, 1) }); }
     if (state === "menu") { texts = []; drawMenu(); }
   }
   if (toast && (S || state === "menu")) T(toast.s, SW / 2, 100, { size: 14, align: "center", color: toast.c, alpha: Math.min(1, toast.t / 20), max: 240 });
-  ctx.restore();
+  if (flash > 0 && !REDUCED) { ctx.fillStyle = `rgba(255,255,255,${flash * 0.7})`; ctx.fillRect(0, 0, SW, SH); }
+  drawAch(); ctx.restore();
   if (save.dot) { dotCtx.imageSmoothingEnabled = true; dotCtx.imageSmoothingQuality = "medium"; dotCtx.drawImage(scr, 0, 0, SW, SH); ctx.imageSmoothingEnabled = false; ctx.drawImage(dotCv, 0, 0, SW, SH); ctx.imageSmoothingEnabled = true; }
   ctx.setTransform(1, 0, 0, 1, 0, 0); flushText();
 }
@@ -302,7 +309,8 @@ window.__starbot = {
   info: () => ({ state, st, lives, hp: player && player.hp, x: player && Math.round(player.x), y: player && Math.round(player.y), ground: player && player.onGround, wall: player && player.wall, dash: player && player.dash, roomX: stage && stage.roomX, W: stage && stage.W, res: SC, px: boss && Math.round(boss.x), py: boss && Math.round(boss.y),
     boss: boss && { hp: boss.hp, intro: boss.intro, dead: boss.dead, phase: boss.phase, rage: boss.rage, x: boss.x, y: boss.y, act: boss.act, dashing: boss.dashing }, cleared: save.cleared.slice(), bits: save.bits, seeds: save.seeds.slice(), rush, weapon: player && player.weapon }),
   god: v => { god = v !== false; },
-  play: i => { rush = -1; curDef = ALL[i]; startStage(curDef); state = "play"; },
+  zone: () => { const z = zoneOn(); return z && { kind: z.kind, t: z.t, cx: z.cx, lx: z.lx, wx: z.wx, lava: z.lava, plats: z.plats && z.plats.map(m => [m.x, m.y, m.w]), obs: z.obs, x0: z.x0, x1: z.x1 }; }, zones: () => zones.map(z => [z.kind, z.x0, z.x1, z.done]), run: () => run, over: () => { eBullets = []; }, talk: () => !!talk, reTalk: () => talkSeen.clear(), practice: () => startStage(PRACTICE), full: () => save, dmgAll: () => { boss.hp = 1; },
+  play: i => { rush = -1; curDef = ALL[i]; startStage(curDef); state = "play"; ALL.forEach(d => talkSeen.add(d.id)); talkSeen.add("final2"); },
   goto: s => { state = s; st = 0; }, step: n => { for (let i = 0; i < n; i++) update(); }, st: n => { st = n; },
   warp: x => { player.x = x === undefined ? (stage.roomX - 1) * TILE : x; player.y = 12 * TILE - 21; cam.x = clamp(player.x - 100, 0, stage.W * TILE - SW); },
   clearAll: () => { save.cleared = BOSSES.map(b => b.id); writeSave(); }, unlockAll: () => { save.cleared = ALL.map(b => b.id); }, bits: n => { save.bits = n; }, weapon: w => { player.weapon = w; }, bossHp: n => { boss.hp = n; }, key: (k, v) => { if (v && !keys[k]) tapped[k] = true; keys[k] = v; },

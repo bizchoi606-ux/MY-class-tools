@@ -45,7 +45,7 @@ const BOSSES = [
   { id: "shadow", name: "녹터", kind: "그림자 박쥐", art: "bat", weak: "bolt", theme: "shadow", fly: true, w: 20, h: 32,
     tip: "깜빡이는 발판은 박자를 세며 건너요.", col: "#a45cff",
     pattern: ["hover", "sonic", "dive", "hover", "sonic", "sonic", "dive"], rage: ["darkRing", "dive", "sonic", "hover", "dive", "darkRing"],
-    segs: ["start", "flat", "divers", "pit", "blinks", "steps", "corridor", "check", "wave", "blinks", "tunnel", "golem", "check", "divers", "spikes", "tower", "blinks", "flat2", "room"] },
+    segs: ["start", "flat", "divers", "pit", "blinks", "steps", "corridor", "check", "wave", "blinks", "tunnel", "golem", "check", "divers", "spikes", "tower", "stars1", "flat2", "room"] },
 ];
 const FINAL = { id: "final", name: "이클립스", kind: "칠흑 황제", art: "emperor", theme: "final", final: true, w: 20, h: 38, col: "#d81e4a",
   tip: "별빛을 훔친 범인이 기다려요.",

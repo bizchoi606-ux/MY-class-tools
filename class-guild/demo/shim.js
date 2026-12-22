@@ -15,7 +15,7 @@ function makeGas(saved) {
             v.forEach((row, i) => { while (d().length < r + i) d().push([]); row.forEach((x, j) => { d()[r - 1 + i][c - 1 + j] = x; }); }); return R;
           },
           clearContent() { for (let i = 0; i < h; i++) if (d()[r - 1 + i]) d()[r - 1 + i] = []; return R; },
-          setNumberFormat: () => R, setFontWeight: () => R, setBackground: () => R
+          setNumberFormat: () => R, setFormula: () => R, setFontWeight: () => R, setBackground: () => R
         };
         return R;
       }

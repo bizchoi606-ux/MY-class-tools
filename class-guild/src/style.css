@@ -79,6 +79,29 @@ summary{cursor:pointer;min-height:36px;padding:6px 0}.tips{margin:8px 0 0;paddin
 .people.small{margin-top:10px}.people.small button{padding:4px 4px 8px}.people .off{background:#e6dfe6;color:#6f6478;text-decoration:line-through}
 .teams{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px;margin-top:16px}.teams>div{background:#fff;border:4px solid var(--ink);padding:12px}.teams h3{font-size:20px;color:var(--red);margin-bottom:6px}.crew{display:grid;grid-template-columns:1fr 1fr;gap:8px;text-align:center}.crew div{display:grid;justify-items:center}
 
+/* 현황, 머니카드, 투자, 배지 */
+.chips{display:flex;flex-wrap:wrap;gap:6px}.chip{background:#ffe08a;border:3px solid var(--ink);font:15px/1.2 var(--px);padding:5px 9px 7px}
+.tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}.tiles div{background:#fff;border:3px solid var(--ink);padding:11px 12px 13px}.tiles span,.tiles small{display:block;font-size:14px;line-height:1.45}.tiles small{color:var(--mute)}.tiles b{font:700 28px/1.35 var(--px)}
+.kind{font:15px/1 var(--px);background:#cfeaf8;border:3px solid var(--ink);width:58px;padding:13px 0 15px;text-align:center;flex:none}a.btn.sm{padding:5px 11px 8px;font-size:15px}a.btn{--n:4px}
+.money{background:linear-gradient(135deg,#2f7d5b 0 58%,#3a9169 0);color:#fff;border:4px solid var(--ink);padding:16px;margin:12px 0}.money .by{display:flex;gap:10px;align-items:center;margin-bottom:12px}.money .sum,.fund .sum{display:block;font:700 34px/1.25 var(--px)}.split{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:10px;margin-top:12px;padding-top:12px;border-top:3px dotted #9fd6b8}.split span{font-size:15px}.split b{display:block;font:700 22px/1.3 var(--px)}
+.bar .grow{background:linear-gradient(#8fd97a 40%,#4aa564 0)!important}
+.funds{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:12px;margin-top:14px}.fund{background:#fff;border:3px solid var(--ink);padding:13px;display:grid;gap:5px;align-content:start}.fund .sum{font-size:24px}.fund .acts{margin-top:4px}.up{color:#c22f2a}.down{color:#2456a8}
+.spark{width:100%;height:auto;display:block}.spark polyline{fill:none;stroke:var(--blue);stroke-width:2.5}.spark .hit{fill:transparent}.spark .hit:hover{fill:var(--blue)}
+.badges{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin-top:12px}.badges button{flex-direction:column;justify-content:flex-start;gap:4px;padding:12px 8px 15px}.badges button:disabled{background:#efe9f0}.badges b{font-size:16px}.badges small{font:14px/1.4 "Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif}
+.won{display:flex;flex-wrap:wrap;justify-content:center;gap:14px;margin:8px 0}.won canvas{margin:0 auto 4px!important}
+canvas.mini{display:inline-block;vertical-align:-8px;margin-right:4px}.who1{background:#cdeccb;border:3px solid var(--ink);padding:4px 10px 6px;font:15px/1.4 var(--px)}
+.ifp{border:2px dashed var(--mute);color:var(--mute);font:14px/1 var(--px);padding:5px 8px 7px}input[type=range]{padding:0;border:0;background:none;clip-path:none;min-height:40px;accent-color:var(--red)}
+.chk.on{background:#cdeccb;box-shadow:inset 0 -4px 0 #8fc48d}
+
+/* 오프닝 */
+#intro{width:100vw;height:100dvh;max-width:none;max-height:none;border:0;padding:0;clip-path:none;transition:opacity .35s}#intro.bye{opacity:0}
+.sky{height:100%;position:relative;overflow:hidden;background:linear-gradient(#5b9fdc 0 14%,#7db4e2 0 28%,#a5c8e4 0 42%,#d3d6d8 0 54%,#f3d9b4 0 66%,#fbe3ae 0 78%,#8cc768 0 80%,#7bb55a 0);text-align:center;font-family:var(--px)}
+.sky>p{position:relative;margin:0;padding:0 20px;color:var(--ink)}.say1{padding-top:13vh!important;font-weight:700;font-size:clamp(28px,6vw,60px);line-height:1.3;animation:come 1s steps(6) both}.say2{font-size:clamp(18px,3vw,28px);animation:come 1s steps(6) .8s both}
+.sky .door{position:absolute;left:0;right:0;bottom:19%;display:grid;place-items:center;animation:come 1s steps(6) .2s both}.sky .line{position:absolute;left:0;right:0;bottom:9%;display:flex;justify-content:center}.sky .line span{animation:walkin 1.5s steps(14) both}
+.sky i{position:absolute;bottom:-10px;width:6px;height:6px;background:#fffbe0;box-shadow:0 0 0 3px rgba(255,251,224,.35);animation:rise 6s linear infinite}
+.sky button{position:absolute;right:20px;bottom:22px}
+@keyframes come{from{opacity:0;transform:translateY(16px)}}@keyframes walkin{from{transform:translateX(-70vw)}}@keyframes rise{to{transform:translate(40px,-105vh)}}
+
 /* 전투 */
 .arena{background:linear-gradient(#4b3f7a 0 38%,#8a5f94 0 58%,#e59a80 0 70%,#7d6b5e 0 73%,#94806c 0);border:4px solid var(--ink);min-height:250px;display:flex;align-items:flex-end;justify-content:space-between;padding:20px 5% 18px;overflow:hidden;gap:8px}
 .party{display:flex;flex-wrap:wrap-reverse;max-width:56%;align-items:flex-end}.party canvas{margin:0 -10px -8px 0;animation:hop .9s steps(2) infinite}.party canvas:nth-child(3n){animation-delay:.3s}.party canvas:nth-child(3n+1){animation-delay:.55s}
@@ -106,6 +129,6 @@ dialog h2{margin-bottom:12px}dialog .acts{margin-top:16px;justify-content:flex-e
 .cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:8px}.cards div{border:2px dashed var(--ink);padding:12px;text-align:center;background:#fff;break-inside:avoid}.cards b{display:block;font:700 26px/1.3 var(--px)}
 body.busy{cursor:progress}body.busy button{pointer-events:none}
 #paper{display:none}
-@media(max-width:760px){.two,.side{grid-template-columns:minmax(0,1fr)}.wrap{padding-inline:12px}#hud{flex-wrap:wrap;gap:10px}#hud .who{flex:1 1 60%}.box{padding:15px 14px 20px}.row{flex-wrap:wrap}.row>.t{flex:1 1 55%}.arena{padding-inline:8px;min-height:210px}#signs button{font-size:14px;padding:2px 7px 5px}}
+@media(max-width:760px){.tiles{grid-template-columns:1fr 1fr}.two,.side{grid-template-columns:minmax(0,1fr)}.wrap{padding-inline:12px}#hud{flex-wrap:wrap;gap:10px}#hud .who{flex:1 1 60%}.box{padding:15px 14px 20px}.row{flex-wrap:wrap}.row>.t{flex:1 1 55%}.arena{padding-inline:8px;min-height:210px}#signs button{font-size:14px;padding:2px 7px 5px}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important}}
 @media print{body{background:#fff}body>*{display:none!important}#paper{display:grid!important}.cards{grid-template-columns:repeat(4,1fr)}}

@@ -162,7 +162,7 @@ function drawPlayer() {
     else { glow(x, y - 12, 40 * (1 - (st - 34) / 30), "#fff3bd", 1); drawHero(p, x, y, 1, st < 44 && (st >> 1) % 2); }
     return;
   }
-  for (const g of ghosts) { const q = { face: g.face, pose: g.pose, phase: g.phase, weapon: g.weapon, bl: g.bl, scarf: null, charge: 0, shootAnim: 0 }; ctx.save(); ctx.globalAlpha = g.life / 34; const o = OV; OV = WEAPONS[g.weapon].O; ctx.translate(g.x - cam.x, g.y); ctx.scale(g.face, 1); heroBody(q, heroCol(g.weapon), frame); OV = o; ctx.restore(); }
+  for (const g of ghosts) { const q = { face: g.face, pose: g.pose, phase: g.phase, weapon: g.weapon, bl: g.bl, scarf: null, charge: 0, shootAnim: 0 }; ctx.save(); ctx.globalAlpha = g.life / 34; const o = OV; OV = p.awake > 0 ? "#ffd23a" : WEAPONS[g.weapon].O; ctx.translate(g.x - cam.x, g.y); ctx.scale(g.face, 1); heroBody(q, heroCol(g.weapon), frame); OV = o; ctx.restore(); }
   if (p.inv > 0 && p.stun <= 0 && (frame >> 2) % 2) ctx.globalAlpha = 0.35;
   p.win = !!(boss && boss.dead && boss.deadT > 90);
   if (p.charge > CH_MID) glow(x, y - 13, 20 + (p.charge >= CH_BIG ? 7 : 0) + Math.sin(frame * 0.5) * 3, p.charge >= CH_BIG ? "#fff3bd" : WEAPONS[p.weapon].O, 0.75);
@@ -299,6 +299,27 @@ function drawDarkness() {
   ctx.drawImage(darkCv, 0, 0, SW, SH);
 }
 
+/* ============ 얼굴 클로즈업 ============ */
+function drawCut(c) {
+  const a = c.max - c.t, k = ease(clamp(a / 9, 0, 1)) * ease(clamp(c.t / 8, 0, 1)), aw = c.kind === "awake", C = aw ? AWAKE : heroCol(c.weapon || player && player.weapon || "buster"), P = { charge: 30, cut: 1, awake: aw ? 1 : 0 };
+  ctx.fillStyle = `rgba(6,3,20,${0.62 * k})`; ctx.fillRect(0, 0, SW, SH);
+  const band = (y, H, col, fn) => {
+    const h = H * k / 2; ctx.save(); poly([[-4, y - h + 9], [SW + 4, y - h - 9], [SW + 4, y + h - 9], [-4, y + h + 9]]); ctx.fillStyle = dark(col, 0.72); ctx.fill(); ctx.save(); ctx.clip(); glow(128, y, 150, col, 0.65);
+    for (let i = 0; i < 16; i++) { ctx.fillStyle = "rgba(255,255,255,0.16)"; ctx.fillRect(((i * 71 + a * 13 * (i % 2 ? 1 : 1.5)) % 380) - 90, y - H / 2 + (i * 29) % H, 80, 1 + i % 2); } fn(); ctx.restore();
+    ctx.strokeStyle = lite(col, 0.35); ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(-4, y - h + 9); ctx.lineTo(SW + 4, y - h - 9); ctx.moveTo(-4, y + h + 9); ctx.lineTo(SW + 4, y + h - 9); ctx.stroke(); ctx.restore();
+  };
+  const slide = (1 - ease(clamp(a / 13, 0, 1))) * 150;
+  if (c.kind === "vs") {
+    band(66, 84, "#ff8a2a", () => at(88 - slide + a * 0.12, 72, -0.04, () => heroHead(C, null, 700, P), 9));
+    band(156, 84, curDef.col, () => { if (boss && boss.phase === 2) drawBossArt("core", 176 + slide, 176, -1, 2.2, { t: frame }); else { const [dx, , s] = PORT[curDef.art]; drawBossArt(curDef.art, 176 + slide - dx, 156 + 74 * s, -1, s * 2.1, { t: frame, rage: false }); } });
+    if (a > 9) { const z = 1 + Math.max(0, 16 - a) * 0.12; T("VS", 128, 96, { size: 30 * z, align: "center", color: "#ffd34d", ink: "#7a300c", lw: 0.2 }); }
+    T("반짝이", 246 + slide, 82, { size: 15, align: "right", color: "#ffffff" }); T(curDef.name, 10 - slide, 168, { size: 15, color: "#ffffff" });
+  } else {
+    band(108, 104, aw ? "#ffb020" : C[1], () => at(118 - slide + a * 0.12, 118, -0.05, () => heroHead(C, null, 700, P), 11.5));
+    T(aw ? "별빛 각성!" : WEAPONS[c.weapon].name, 244 + slide, 140, { size: 20, align: "right", color: aw ? "#ffe14a" : lite(C[1], 0.4), ink: "#3a1470", lw: 0.22 });
+  }
+}
+
 /* ============ 화면 정보 ============ */
 function bar(x, y, w, h, v, max, c, back) {
   ctx.fillStyle = "rgba(12,6,32,0.8)"; rrect(x - 1.6, y - 1.6, w + 3.2, h + 3.2, (h + 3) / 2); ctx.fill();
@@ -310,7 +331,8 @@ function drawHUD() {
   const p = player, C = WEAPONS[p.weapon], hp = Math.max(0, p.hp), low = hp <= maxHp() * 0.3;
   hpShow = hpShow < hp ? hp : lerp(hpShow, hp, 0.08);
   bar(26, 9, 66, 5.4, hp, maxHp(), low ? ((frame >> 3) % 2 ? "#ff8a8a" : "#ff3a5a") : "#4fe07a", hpShow);
-  disc(14, 14, 10); paint("rgba(12,6,32,0.8)", 1.2, C.O); ctx.save(); disc(14, 14, 9.4); ctx.clip(); at(13.4, 17.4, 0, () => heroHead(heroCol(p.weapon), p.stun > 0 ? "hurt" : null, frame, p), 1.15); ctx.restore();
+  disc(14, 14, 10); paint("rgba(12,6,32,0.8)", 1.2, C.O); ctx.save(); disc(14, 14, 9.4); ctx.clip(); at(12.6, 15.8, 0, () => heroHead(p.awake > 0 ? AWAKE : heroCol(p.weapon), p.stun > 0 ? "hurt" : null, frame, p), 1.15); ctx.restore();
+  { const v = p.awake > 0 ? p.awake / AWAKE_T : p.star / 100, full = p.star >= 100; if (v > 0) { ctx.lineCap = "round"; ctx.beginPath(); ctx.arc(14, 14, 11.6, -Math.PI / 2, -Math.PI / 2 + TAU * v); ctx.strokeStyle = p.awake > 0 || (full && (frame >> 3) % 2) ? "#ffffff" : "#ffd23a"; ctx.lineWidth = full || p.awake > 0 ? 2.6 : 1.8; ctx.stroke(); if (full) { glow(14, 14, 22, "#ffd23a", 0.5 + 0.3 * Math.sin(frame * 0.2)); star(23, 23, 4.4, 2, 5, frame * 0.05); paint(cel(GOLD, 0, 19, 0, 27), 1); } } }
   if (p.weapon !== "buster") bar(26, 17.6, 50, 3.6, energy[p.weapon], 28, C.O);
   T(`♥${Math.max(0, lives)}`, 26, p.weapon !== "buster" ? 24 : 18, { size: 8, color: "#ffc0c8" });
   star(SW - 38, 11.4, 4.2, 2); paint(cel(GOLD, 0, 7, 0, 15), 1); T(save.bits, SW - 31, 6.6, { size: 10, color: "#ffe9a8" });

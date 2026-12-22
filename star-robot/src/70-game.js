@@ -14,7 +14,7 @@ let state = "title", st = 0, frame = 0, menuIdx = 0, selIdx = 0, shake = 0, stop
 let stage = null, map = null, curDef = null;
 let player, enemies, pBullets, eBullets, pickups, hazards, movers, beams, flags, boss, cam, checkpoint, springs, crumbles, icicles, signs, ghosts;
 let parts = [];
-let lives = 3, energy = {}, windT = 0, gust = 0, gustDir = 0, weaponMsg = 0, god = false, lastGot = null;
+let lives = 3, energy = {}, windT = 0, gust = 0, gustDir = 0, weaponMsg = 0, god = false, lastGot = null, cut = null;
 let rush = -1, runBits = 0, taken = new Set(), toast = null, clock = 0;
 const say = (s, c) => { toast = { s, c, t: 110 }; };
 
@@ -74,7 +74,7 @@ function loadStage(def, fromCP) {
   const sp = fromCP && checkpoint ? checkpoint : { x: 2 * TILE, y: 12 * TILE - 21 };
   player = newPlayer(sp.x, sp.y);
   cam = { x: clamp(player.x - 100, 0, stage.W * TILE - SW), lock: false, look: 0 };
-  boss = null; windT = 0; gust = 0; stop = 0; slow = 0;
+  boss = null; windT = 0; gust = 0; stop = 0; slow = 0; cut = null; RIM = lite(def.col || "#ffb060", 0.55);
   CH_BIG = has("charger") ? 40 : CH_BIG0;
   Music.play(def.music || def.theme);
 }
@@ -89,7 +89,7 @@ function startStage(def) {
 function newPlayer(x, y) {
   return { x, y, w: 12, h: 21, vx: 0, vy: 0, face: 1, onGround: false, hp: maxHp(), inv: 0, stun: 0, charge: 0,
     shootAnim: 0, weapon: "buster", carry: 0, mover: null, lock: 0, runT: 0, landT: 0, muzzle: 0, win: false,
-    coyote: 0, buf: 0, dash: 0, dashCd: 0, dashJump: false, airDash: 1, airJump: 1, wall: 0, wallLock: 0, squash: 0, phase: 0, safe: { x, y } };
+    coyote: 0, buf: 0, dash: 0, dashCd: 0, dashJump: false, airDash: 1, airJump: 1, wall: 0, wallLock: 0, squash: 0, phase: 0, awake: 0, star: 0, idleT: 0, skid: 0, safe: { x, y } };
 }
 
 /* ============ 충돌 ============ */
@@ -151,7 +151,7 @@ const hitStop = n => { if (!REDUCED) stop = Math.max(stop, n); };
 function hurtPlayer(dmg, fromX, force) {
   const p = player;
   if ((p.inv > 0 && !force) || state !== "play" || god) return false;
-  dmg = Math.max(1, Math.round(dmg * diff().dmg * (has("armor") ? 0.7 : 1)));
+  dmg = Math.max(1, Math.round(dmg * diff().dmg * (has("armor") ? 0.7 : 1) * (p.awake > 0 ? 0.5 : 1)));
   p.hp -= dmg; p.inv = 90; p.stun = 18; p.charge = 0; p.dash = 0; setH(p, 21);
   p.vx = (p.x + p.w / 2 < fromX ? -1 : 1) * 1.1; p.vy = Math.min(p.vy, -1.8);
   run.hits++; if (boss) run.bossHits++;
@@ -166,6 +166,10 @@ function killPlayer() {
   rings(player.x + 6, player.y + 11, WEAPONS[player.weapon].O); shockRing(player.x + 6, player.y + 11, "#ffffff", 40);
   Music.stop(); sfx.dead();
 }
+/* 별빛 각성: 별빛을 가득 모은 뒤 최대로 모아 쏘면 잠깐 황금빛으로 변해요 */
+const AWAKE_T = 540;
+function addStar(n) { const p = player; if (p.awake > 0 || p.star >= 100 || state !== "play") return; p.star = Math.min(100, p.star + n); if (p.star >= 100) { sfx.full(); say(p.weapon === "buster" ? "각성 준비! 끝까지 모아 쏴요" : "각성 준비! 버스터로 모아 쏴요", "#ffd34d"); shockRing(p.x + 6, p.y + 10, "#ffd34d", 40); } }
+function awaken() { const p = player; p.star = 0; p.awake = AWAKE_T; p.inv = Math.max(p.inv, 50); cut = { t: 52, max: 52, kind: "awake" }; flash = 0.8; shake = 10; sfx.win(); rings(p.x + 6, p.y + 10, "#ffd34d"); shockRing(p.x + 6, p.y + 10, "#ffffff", 60); }
 /* 구덩이: 어려움이 아니면 마지막 안전한 땅으로 돌아가요 */
 function fallPit() {
   const p = player, d = diff(); run.falls++; p.fx = p.x;
@@ -257,7 +261,7 @@ function updatePlayer() {
     if (p.dash <= 0 && !canStand(p)) { p.dash = 1; if (dir) p.face = dir; } // 좁은 굴 안에서는 계속 미끄러져요
     if (p.dash <= 0) setH(p, 21);
   } else if (p.stun <= 0 && p.wallLock <= 0) {
-    const max = p.dashJump ? DASHV * 0.86 : RUN, target = dir * max;
+    const max = p.dashJump ? DASHV * 0.86 : p.awake > 0 ? RUN * 1.18 : RUN, target = dir * max;
     const acc = th.ice && p.onGround ? 0.05 : p.onGround ? 0.42 : 0.24;
     p.vx += (target - p.vx) * acc; if (Math.abs(p.vx) < 0.05 && !dir) p.vx = 0;
     if (p.dashJump && frame % 4 === 0) ghosts.push(ghostOf(p));
@@ -274,11 +278,12 @@ function updatePlayer() {
         p.shootAnim = 16; p.muzzle = 5; sfx.shoot();
       }
       if (keys.shoot) {
-        p.charge++;
+        p.charge++; if (p.awake > 0 && p.charge < CH_BIG - 1) p.charge++;
         if (p.charge > CH_MID && p.charge % 9 === 0) sfx.charge(); if (p.charge === CH_BIG) { sfx.full(); shockRing(p.x + 6, p.y + 10, "#fff3bd", 24); }
         if (p.charge > CH_MID && frame % 2) { const a = rnd(0, TAU), r = 20; parts.push({ x: p.x + 6 + Math.cos(a) * r, y: p.y + 10 + Math.sin(a) * r, vx: -Math.cos(a) * 1.6, vy: -Math.sin(a) * 1.6, life: 12, max: 12, color: p.charge >= CH_BIG ? "#fff3bd" : "#ffb52e", size: 1.6, keep: true }); }
       } else {
         const q = gunPos();
+        if (p.charge >= CH_BIG && p.star >= 100) awaken();
         if (p.charge >= CH_BIG) { pb({ kind: "charged", wk: "buster", x: q.x - 10, y: q.y - 10, w: 24, h: 20, vx: q.f * 5.4, dmg: 4, pierce: true, charged: true, life: 80 }); p.shootAnim = 18; p.muzzle = 8; sfx.big(); shake = 3; p.vx -= q.f * 1.2; shockRing(q.x, q.y, "#ffffff", 20); }
         else if (p.charge >= CH_MID) { pb({ kind: "mid", wk: "buster", x: q.x - 6, y: q.y - 5, w: 12, h: 10, vx: q.f * 5.2, dmg: 2, mid: true, life: 80 }); p.shootAnim = 16; p.muzzle = 6; sfx.mid(); }
         p.charge = 0;
@@ -289,6 +294,9 @@ function updatePlayer() {
   if (p.inv > 0) p.inv--;
   if (p.muzzle > 0) p.muzzle--;
   if (p.landT > 0) p.landT--;
+  if (p.awake > 0) { p.awake--; if (frame % 5 === 0 && Math.abs(p.vx) > 0.4) ghosts.push(ghostOf(p)); if (frame % 4 === 0) parts.push({ x: p.x + rnd(-4, 16), y: p.y + 20, vx: 0, vy: -rnd(0.8, 1.8), life: 22, max: 22, color: "#ffe27a", size: 1.5, keep: true }); if (p.awake === 0) say("각성이 풀렸어요", "#ffe9a8"); }
+  if (p.skid > 0) p.skid--; else if (p.onGround && !dir && Math.abs(p.vx) > 1.1 && p.dash <= 0 && !p.cart) { p.skid = 9; dust(p.x + 6 + p.face * 5, p.y + p.h, p.face * 0.8); dust(p.x + 6 + p.face * 5, p.y + p.h, p.face * 1.4); }
+  p.idleT = p.onGround && !dir && !p.shootAnim && !p.charge ? p.idleT + 1 : 0;
   p.squash *= 0.78;
 
   if (!(p.dash > 0 && !p.onGround && p.coyote <= 0)) p.vy = Math.min(p.vy + (Math.abs(p.vy) < 0.8 && keys.jump ? g * 0.6 : g), MF);
@@ -345,7 +353,8 @@ function dropLoot(e) {
 }
 function damageEnemy(e, b) {
   if (e.type === "guard" && !e.open && b.kind !== "ring" && b.kind !== "flame" && !b.charged && Math.sign(b.vx || -e.dir) === -e.dir) { puff(b.x + b.w / 2, b.y + b.h / 2, "#cfe0ff"); sfx.ding(); return "block"; }
-  e.hp -= b.dmg; e.flash = 8; sfx.hit(); hitStop(e.big ? 2 : 1);
+  addStar(b.wk === "buster" ? 2.5 : 1.5);
+  e.hp -= b.dmg * (player.awake > 0 ? 2 : 1); e.flash = 8; sfx.hit(); hitStop(e.big ? 2 : 1);
   if (e.hp <= 0) { e.dead = true; boom(e.x + e.w / 2, e.y + e.h / 2, e.big ? 2.4 : 1); sfx.boom(); stat("kill"); shake = Math.max(shake, e.big ? 14 : 3); hitStop(e.big ? 10 : 3); dropLoot(e); }
   return "hit";
 }
@@ -514,6 +523,7 @@ function damageBoss(b, u) {
   let d;
   if (u.wk === "buster") d = u.charged ? 3 : u.mid ? 2 : 1;
   else d = b.def.final ? 2 : u.wk === b.def.weak ? 4 : 1;
+  if (player.awake > 0) d += 1; addStar(3);
   run.wk[u.wk] = 1; b.hp -= d; b.inv = d >= 4 ? 28 : u.wk === "buster" && !u.charged ? 6 : 12; sfx.hit(); hitStop(d >= 4 ? 7 : d >= 3 ? 4 : 1);
   if (d >= 3) { shake = 6; shockRing(u.x + u.w / 2, u.y + u.h / 2, "#ffffff", 26); }
   if (d >= 4) { sfx.weak(); burst(b.x + b.w / 2, b.y + b.h / 2, "#ffd34d", 16, 3); if (!b.said) { b.said = true; say("약점이다!", "#ffd34d"); } }
@@ -629,7 +639,7 @@ function updatePickups() {
     if (k.life > 0 && --k.life === 0) k.dead = true;
     if (!(k.delay > 0) && overlap(k, p)) {
       k.dead = true; puff(k.x + 4, k.y + 4, "#ffe9a8");
-      if (k.kind === "bit") { save.bits++; runBits++; stat("bit"); sfx.bit(); if (k.id) taken.add(k.id); }
+      if (k.kind === "bit") { save.bits++; runBits++; addStar(1.5); stat("bit"); sfx.bit(); if (k.id) taken.add(k.id); }
       else if (k.kind === "goal") { sfx.win(); save.practice = 1; writeSave(); ach("practice"); state = "practiced"; st = 0; Music.stop(); return; }
       else if (k.kind === "seed") { save.seeds.push(curDef.id); if (save.seeds.length >= 3) ach("seed3"); if (save.seeds.length >= 9) ach("seed9"); p.hp = maxHp(); writeSave(); sfx.win(); say(`별씨앗 발견! 최대 체력 +1 (${save.seeds.length}개)`, "#8ff0ff"); burst(k.x + 6, k.y + 6, "#8ff0ff", 26, 3); shockRing(k.x + 6, k.y + 6, "#8ff0ff", 50); }
       else if (k.kind === "hp") { p.hp = Math.min(maxHp(), p.hp + k.amt); sfx.pick(); burst(c.x, c.y, "#8aff9a", 8, 1.4); }

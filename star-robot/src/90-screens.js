@@ -4,6 +4,7 @@ function update() {
   frame++;
   if (toast && --toast.t <= 0) toast = null;
   tickSkin(); if (flash > 0) flash = Math.max(0, flash - 0.05); if (focus && --focus.t <= 0) focus = null;
+  if (cut && state === "play") { if (--cut.t <= 0) cut = null; return endInput(true); }
   if (stop > 0 && state === "play") { stop--; return endInput(true); }
   if (slow > 0 && state === "play") { slow--; if (frame % 4) return endInput(true); }
   st++;
@@ -26,7 +27,7 @@ function update() {
       break;
     case "dex": updateDex(t); break;
     case "play": {
-      if (talk) { updateTalk(t); player.shootAnim = 0; player.charge = 0; scarfStep(player, 0, 0, frame); if (!talk) prevKeys.shoot = prevKeys.jump = true; break; }
+      if (talk) { updateTalk(t); player.shootAnim = 0; player.charge = 0; scarfStep(player, 0, 0, frame); if (!talk) { prevKeys.shoot = prevKeys.jump = true; if (boss && !boss.dead) { cut = { t: 66, max: 66, kind: "vs" }; sfx.roar(); } } break; }
       if (edge("start")) { state = "menu"; menuIdx = Math.max(0, unlocked().indexOf(player.weapon)); sfx.menu(); break; }
       const ox = player.x, oy = player.y;
       updateStageGimmicks(); updatePlayer();
@@ -141,7 +142,7 @@ function updateGameOver(t) {
 const actors = {}; // 메뉴 화면에 나오는 반짝이들
 function show(key, x, y, scale, o, wx, wy) {
   const p = actors[key] || (actors[key] = { face: 1, weapon: "buster", charge: 0, shootAnim: 0, muzzle: 0 }); p.face = 1; Object.assign(p, o);
-  if (p.pose === "run") p.phase = frame * 0.29; heroPoseName(p); scarfStep(p, wx || 0, wy || 0, frame); p.neck = p.neck || [-1.6, -17.5]; if (p.face < 0) { } drawHero(p, x, y, scale, o.white);
+  if (p.pose === "run") p.phase = frame * 0.29; heroPoseName(p); scarfStep(p, wx || 0, wy || 0, frame); p.neck = p.neck || [-1.8, -24.5]; drawHero(p, x, y, scale, o.white);
 }
 function space(sp) {
   const g = ctx.createLinearGradient(0, 0, 0, SH); g.addColorStop(0, "#0a0624"); g.addColorStop(0.6, "#241658"); g.addColorStop(1, "#5a2a7a"); ctx.fillStyle = g; ctx.fillRect(0, 0, SW, SH);
@@ -153,8 +154,8 @@ function drawTitle() {
   const cy = (frame * 1.4) % 520; if (cy < 300) { for (let i = 0; i < 12; i++) glow(280 - cy + i * 5, cy * 0.4 - i * 2, 8 - i * 0.5, "#ffd34d", 0.5 - i * 0.04); }
   glow(62, 128, 92, "#7a4ae0", 0.65); disc(62, 214, 92, 26); ctx.fillStyle = "#1c1040"; ctx.fill(); disc(62, 212, 84, 20); ctx.fillStyle = "#3a2470"; ctx.fill();
   const f = frame % 260, shoot = f > 150 && f < 200;
-  show("title", 60, 206, 4.5, { pose: f > 210 && f < 250 ? "win" : "idle", shootAnim: shoot ? 5 : 0, muzzle: shoot && f % 16 < 5 ? 3 : 0 }, 0.9, 0);
-  if (shoot) for (let i = 0; i < 3; i++) { const x = 122 + ((f * 7 + i * 60) % 180); glow(x, 134, 10, "#ffb52e", 0.7); star(x, 134, 4, 1.8, 5, frame * 0.2); ctx.fillStyle = "#fff3bd"; ctx.fill(); }
+  show("title", 66, 208, 4.5, { pose: f > 210 && f < 250 ? "win" : "idle", shootAnim: shoot ? 5 : 0, muzzle: shoot && f % 16 < 5 ? 3 : 0 }, 0.9, 0);
+  if (shoot) for (let i = 0; i < 3; i++) { const x = 122 + ((f * 7 + i * 60) % 180); glow(x, 131, 10, "#ffb52e", 0.7); star(x, 131, 4, 1.8, 5, frame * 0.2); ctx.fillStyle = "#fff3bd"; ctx.fill(); }
   T("별빛 로봇", 184, 16, { size: 24, align: "center", color: "#ffffff", ink: "#3a1470", lw: 0.24 });
   T("반짝", 184, 40, { size: 50, align: "center", color: "#ffc93c", ink: "#a8300c", lw: 0.18 });
   T("여덟 보스와 이클립스 요새", 184, 100, { size: 10.5, align: "center", color: "#d8c8ff" });
@@ -217,14 +218,15 @@ function drawMenu() {
 function drawGetWeapon() {
   space(1); const id = lastGot || curDef.id, w = WEAPONS[id], k = ease(clamp((st - 10) / 40, 0, 1));
   glow(128, 104, 60 + 50 * k, w.O, 0.8); for (let i = 0; i < 12; i++) at(128, 104, i / 12 * TAU + frame * 0.006, () => { poly([[24, -2], [130, -9], [130, 9], [24, 2]]); ctx.fillStyle = rgba(w.O, 0.09 * k); ctx.fill(); });
-  const f = st % 120; show("got", 122, 146, 3.4, { weapon: st < 34 ? "buster" : id, pose: st < 70 ? "win" : null, onGround: true, shootAnim: st > 70 && f < 50 ? 5 : 0, muzzle: f % 16 < 5 && st > 70 ? 3 : 0, white: st > 24 && st < 42 && (st >> 1) % 2 }, 0.8, 0);
+  const f = st % 120; show("got", 122, 148, 3.4, { weapon: st < 34 ? "buster" : id, pose: st < 70 ? "win" : null, onGround: true, shootAnim: st > 70 && f < 50 ? 5 : 0, muzzle: f % 16 < 5 && st > 70 ? 3 : 0, white: st > 24 && st < 42 && (st >> 1) % 2 }, 0.8, 0);
   T("무기 획득!", SW / 2, 10, { size: 22, align: "center", color: "#ffd34d", ink: "#7a300c" }); T(w.name, SW / 2, 152, { size: 20, align: "center", color: lite(w.O, 0.3) }); T(w.desc, SW / 2, 175, { size: 11, align: "center", color: "#ffffff" });
   const wk = BOSSES.filter(b => b.weak === id && !save.cleared.includes(b.id)).map(b => b.name);
   T(finalOpen() ? "이클립스 요새가 열렸어요!" : wk.length ? `힌트: ${wk.join(", ")}에게 잘 통할지도?` : `별조각 ${runBits}개를 모았어요`, SW / 2, 191, { size: 10, align: "center", color: finalOpen() ? "#ff8a9a" : "#d8c8ff" });
   if (st > 60 && (frame >> 4) % 2) T("눌러서 계속", SW / 2, 207, { size: 9, align: "center", color: "#b8acd8" });
+  if (st > 20 && st <= 74) { texts = []; drawCut({ t: 74 - st + 1, max: 54, kind: "get", weapon: id }); }
 }
 function drawGameOver() {
-  space(0.1); glow(128, 118, 60, "#5a3bd0", 0.6); show("over", 128, 134, 2.8, { pose: "land", face: 1 }, 0, 0);
+  space(0.1); glow(128, 118, 60, "#5a3bd0", 0.6); show("over", 128, 140, 2.3, { pose: "land", face: 1 }, 0, 0);
   T("게임 오버", SW / 2, 18, { size: 28, align: "center", color: "#ff6a7a", ink: "#4a0c2a" }); T("반짝이는 포기하지 않아요!", SW / 2, 50, { size: 11, align: "center", color: "#d8c8ff" });
   ["다시 도전", "스테이지 고르기"].forEach((o, i) => { const y = 148 + i * 19; panel(68, y, 120, 16, i === menuIdx); T(o, SW / 2, y + 2.4, { size: 11, align: "center", color: i === menuIdx ? "#fff" : "#b8acd8" }); });
   T(rush < 0 && checkpoint && save.diff < 2 ? "저장한 깃발에서 다시 시작해요" : "별조각은 그대로 남아 있어요. 연구소에 들러 보세요", SW / 2, 196, { size: 9, align: "center", color: "#ffe9a8" });
@@ -236,7 +238,7 @@ function drawEnding() {
   y += 26;
   BOSSES.forEach((b, i) => { if (y > -60 && y < SH + 60) { const l = i % 2; drawBossArt(b.art, l ? 190 : 66, y + 40, l ? -1 : 1, 1.1, { t: frame }); T(b.name, l ? 90 : 166, y + 8, { size: 15, align: "center" }); T(b.kind, l ? 90 : 166, y + 26, { size: 10, align: "center", color: "#b8acd8" }); } y += 58; });
   const ey = Math.max(84, y); T("고마워요, 반짝!", SW / 2, ey - 60 + 0, { size: 20, align: "center", color: "#ffd34d" });
-  glow(128, ey + 60, 80, "#ffd34d", 0.4); show("end", 128, ey + 92, 3.2, { pose: "win" }, 0.5, 0);
+  glow(128, ey + 60, 80, "#ffd34d", 0.4); show("end", 128, ey + 98, 2.8, { pose: "win" }, 0.5, 0);
   if (st > 900) T("보스 러시가 열렸어요! · 눌러서 처음으로", SW / 2, 206, { size: 9, align: "center", color: "#b8acd8" });
 }
 function drawRushWin() { space(1); glow(128, 120, 90, "#ffd34d", 0.5); show("rush", 128, 156, 3.4, { pose: "win" }, 0.7, 0); T("보스 러시 완주!", SW / 2, 16, { size: 26, align: "center", color: "#ffd34d", ink: "#7a300c" }); T(`기록 ${fmt(clock)}`, SW / 2, 164, { size: 17, align: "center" }); T(`최고 기록 ${fmt(save.best || clock)}`, SW / 2, 186, { size: 11, align: "center", color: "#d8c8ff" }); }
@@ -262,7 +264,7 @@ function drawDex() {
     foot("뼈대 위에 도형을 겹치고, 색을 칠하고, 그늘을 넣으면 완성!");
   } else if (dexPage === 2) {
     WORDER.forEach((w, i) => { const x = 8 + (i % 5) * 49, y = 24 + (i / 5 | 0) * 82, met = unlocked().includes(w); panel(x, y, 45, 62, false); const o = OV; if (!met) OV = "#3a2f80"; show("w" + i, x + 21, y + 54, 1.35, { weapon: w, pose: i % 2 ? "run" : "idle", shootAnim: i % 2 ? 0 : 5 }, i % 2 ? 1.2 : 0, 0); OV = o; T(met ? WEAPONS[w].name : "???", x + 22.5, y + 64, { size: 9, align: "center", color: lite(WEAPONS[w].O, 0.3), max: 47 }); });
-    foot("몸은 그대로 두고 포인트 색만 바꿔서 무기를 알려 줘요");
+    foot("무기마다 색과 어깨 장식이 달라져요");
   } else if (dexPage === 3) {
     ALL.forEach((b, i) => { const x = 8 + (i % 5) * 49, y = 24 + (i / 5 | 0) * 82, met = save.cleared.includes(b.id); panel(x, y, 45, 62, false); ctx.save(); rrect(x + 1, y + 1, 43, 60, 4); ctx.clip(); drawBossArt(b.art, x + 22, y + 58, 1, b.fly || b.final ? 0.9 : 1.05, { t: frame + i * 30, wind: Math.max(0, Math.sin(frame * 0.03 + i)) }, met ? null : "#3a2f80"); ctx.restore(); T(met ? b.name : "???", x + 22.5, y + 64, { size: 10, align: "center" }); T(met ? b.kind : "", x + 22.5, y + 74, { size: 8, align: "center", color: "#b8acd8" }); });
     foot("보스를 물리치면 도감에 모습이 나타나요");
@@ -283,7 +285,7 @@ function draw() {
   if (S) S();
   else {
     if (focus && state === "play") { const k = 1 + 0.55 * ease(Math.min(1, (110 - focus.t) / 14)) * Math.min(1, focus.t / 24), fx = clamp(focus.x - cam.x, 60, SW - 60), fy = clamp(focus.y, 70, SH - 40); ctx.translate(fx, fy); ctx.scale(k, k); ctx.translate(-fx, -fy); }
-    drawWorld(); ctx.restore(); ctx.save(); drawHUD(); if (talk) drawTalk();
+    drawWorld(); ctx.restore(); ctx.save(); drawHUD(); if (talk) drawTalk(); if (cut && state === "play") { texts = []; drawCut(cut); }
     if (state === "ready") { const k = Math.min(1, st / 12) * Math.min(1, (78 - st) / 12); T(curDef.practice ? "연습장" : curDef.name + " 스테이지", SW / 2, 74, { size: 13, align: "center", alpha: clamp(k, 0, 1) }); T(st > 40 ? "출동!" : "준비", SW / 2, 90, { size: 26, align: "center", color: "#ffd34d", ink: "#7a300c", alpha: clamp(k, 0, 1) }); }
     if (state === "menu") { texts = []; drawMenu(); }
   }
@@ -307,13 +309,13 @@ if (document.fonts && document.fonts.load) document.fonts.load('24px "Do Hyeon"'
 /* 시험용 도구 (개발 확인용) */
 window.__starbot = {
   info: () => ({ state, st, lives, hp: player && player.hp, x: player && Math.round(player.x), y: player && Math.round(player.y), ground: player && player.onGround, wall: player && player.wall, dash: player && player.dash, roomX: stage && stage.roomX, W: stage && stage.W, res: SC, px: boss && Math.round(boss.x), py: boss && Math.round(boss.y),
-    boss: boss && { hp: boss.hp, intro: boss.intro, dead: boss.dead, phase: boss.phase, rage: boss.rage, x: boss.x, y: boss.y, act: boss.act, dashing: boss.dashing }, cleared: save.cleared.slice(), bits: save.bits, seeds: save.seeds.slice(), rush, weapon: player && player.weapon }),
+    boss: boss && { hp: boss.hp, intro: boss.intro, dead: boss.dead, phase: boss.phase, rage: boss.rage, x: boss.x, y: boss.y, act: boss.act, dashing: boss.dashing }, awake: player && player.awake, star: player && player.star, cut: cut && cut.kind, cleared: save.cleared.slice(), bits: save.bits, seeds: save.seeds.slice(), rush, weapon: player && player.weapon }),
   god: v => { god = v !== false; },
   zone: () => { const z = zoneOn(); return z && { kind: z.kind, t: z.t, cx: z.cx, lx: z.lx, wx: z.wx, lava: z.lava, plats: z.plats && z.plats.map(m => [m.x, m.y, m.w]), obs: z.obs, x0: z.x0, x1: z.x1 }; }, zones: () => zones.map(z => [z.kind, z.x0, z.x1, z.done]), run: () => run, over: () => { eBullets = []; }, talk: () => !!talk, reTalk: () => talkSeen.clear(), practice: () => startStage(PRACTICE), full: () => save, dmgAll: () => { boss.hp = 1; },
   play: i => { rush = -1; curDef = ALL[i]; startStage(curDef); state = "play"; ALL.forEach(d => talkSeen.add(d.id)); talkSeen.add("final2"); },
   goto: s => { state = s; st = 0; }, step: n => { for (let i = 0; i < n; i++) update(); }, st: n => { st = n; },
   warp: x => { player.x = x === undefined ? (stage.roomX - 1) * TILE : x; player.y = 12 * TILE - 21; cam.x = clamp(player.x - 100, 0, stage.W * TILE - SW); },
-  clearAll: () => { save.cleared = BOSSES.map(b => b.id); writeSave(); }, unlockAll: () => { save.cleared = ALL.map(b => b.id); }, bits: n => { save.bits = n; }, weapon: w => { player.weapon = w; }, bossHp: n => { boss.hp = n; }, key: (k, v) => { if (v && !keys[k]) tapped[k] = true; keys[k] = v; },
+  clearAll: () => { save.cleared = BOSSES.map(b => b.id); writeSave(); }, unlockAll: () => { save.cleared = ALL.map(b => b.id); }, bits: n => { save.bits = n; }, weapon: w => { player.weapon = w; }, star: n => { player.star = n; }, bossHp: n => { boss.hp = n; }, key: (k, v) => { if (v && !keys[k]) tapped[k] = true; keys[k] = v; },
   map: () => map.map(r => r.join("")), segs: () => { const o = []; let x = 0; for (const n of curDef.segs) { o.push([n, x, SEG[n].w]); x += SEG[n].w; } return o; }, dex: n => { state = "dex"; dexPage = n; }, sel: i => { selIdx = i; },
 };
 requestAnimationFrame(loop);

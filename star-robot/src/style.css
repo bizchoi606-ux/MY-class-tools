@@ -108,6 +108,9 @@
   .big .shoot { left: 0; bottom: 0; }
   .big .jump { right: 0; bottom: calc(var(--b) * 0.3); color: #eafff0; background: radial-gradient(circle at 35% 28%, #9af0a0, #2fae5a 62%, #167a44); }
   .big .dash { left: calc(var(--b) * 0.34); top: 0; width: calc(var(--b) * 0.8); height: calc(var(--b) * 0.8); font-size: calc(var(--b) * 0.23); color: #e8f8ff; background: radial-gradient(circle at 35% 28%, #9ae0ff, #2f86e0 62%, #1c50a8); }
+  .big .breath { right: calc(var(--b) * 0.04); top: calc(var(--b) * -0.06); width: calc(var(--b) * 0.66); height: calc(var(--b) * 0.66); font-size: calc(var(--b) * 0.21); color: #d8ccf4; background: radial-gradient(circle at 35% 28%, #6a5aa8, #3a2c78 62%, #221a50); opacity: 0.75; }
+  .big .breath.rdy { opacity: 1; color: #fff; background: radial-gradient(circle at 35% 28%, #ffb0e0, #d83a9a 62%, #8a1466); }
+  .big .breath.full { color: #5a2c00; background: radial-gradient(circle at 35% 28%, #fff6c0, #ffc93c 62%, #d0800c); box-shadow: 0 0 14px 3px #ffd34d, inset 0 -6px 0 #0003; }
   .mini button.on, .big button.on { transform: translateY(3px); filter: brightness(1.35); box-shadow: none; }
   /* 가로로 눕힌 휴대폰: 화면 양옆에 패드 */
   @media (orientation: landscape) and (max-height: 560px) {

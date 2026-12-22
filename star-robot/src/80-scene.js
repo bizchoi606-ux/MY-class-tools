@@ -192,7 +192,7 @@ function drawPlayer() {
   }
   for (const g of ghosts) { const q = { onGround: false, face: g.face, pose: g.pose, phase: g.phase, weapon: g.weapon, bl: g.bl, scarf: null, charge: 0, shootAnim: 0 }; ctx.save(); ctx.globalAlpha = g.life / 34; const o = OV; OV = p.awake > 0 ? "#ffd23a" : AR.leg && ARMORS[AR.set] ? { meteor: "#3a9aff", aurora: "#ff9af0", nova: "#ff7a2a" }[AR.set] : WEAPONS[g.weapon].O; ctx.translate(g.x - cam.x, g.y); ctx.scale(g.face, 1); heroBody(q, heroCol(g.weapon), frame); OV = o; ctx.restore(); }
   if (pw("aurora", "body") && p.shCd <= 0) { const a = ctx.globalAlpha; ctx.globalAlpha = 0.3 + 0.12 * Math.sin(frame * 0.1); ctx.strokeStyle = "#ffb0f4"; ctx.lineWidth = 1.2; disc(x, y - p.h * 0.62, 17, p.h * 0.62 + 6); ctx.stroke(); ctx.globalAlpha = a; }
-  if (p.inv > 0 && p.stun <= 0 && !p.met && (frame >> 2) % 2) ctx.globalAlpha = 0.35;
+  if (p.inv > 0 && p.stun <= 0 && !p.met && !p.br && (frame >> 2) % 2) ctx.globalAlpha = 0.35;
   p.win = !!(boss && boss.dead && boss.deadT > 90);
   if (p.charge > CH_MID) glow(x, y - 13, 20 + (p.charge >= CH_BIG ? 7 : 0) + Math.sin(frame * 0.5) * 3, p.charge >= CH_BIG ? "#fff3bd" : WEAPONS[p.weapon].O, 0.75);
   drawHero(p, x, y, 1, p.stun > 0 && (frame >> 1) % 2);
@@ -206,6 +206,7 @@ function drawBoss() {
   let y = b.y + b.h; if (b.phase === 2) { y += 3; const a = Math.atan2(player.y + 10 - b.y - 18, player.x - b.x - 18); A.lookX = Math.cos(a); A.lookY = Math.sin(a); }
   if (b.wind > 0) glow(x, b.y + b.h * 0.5, 30 + w * 12, b.def.col, w * 0.7);
   drawBossArt(art, x, y, b.phase === 2 ? 1 : b.face, 1, A, white ? "#ffffff" : null);
+  drawQuip(b, x);
   if (b.wind > 6 && b.act && WIND[b.act] > 14 && (frame >> 2) % 2) T("!", x, b.y - 26, { size: 15, align: "center", color: "#ffe14a", ink: "#a8143a" });
 }
 function crystal(x, y, r, c, rot) { at(x, y, rot, () => { poly([[r * 1.35, 0], [r * 0.2, -r * 0.7], [-r, 0], [r * 0.2, r * 0.7]]); paint(cel(["#ffffff", c, dark(c, 0.3)], 0, -r, 0, r), 1); }); }
@@ -216,7 +217,9 @@ function drawProjectiles() {
     const x = b.x - cam.x + b.w / 2, y = b.y + b.h / 2, d = b.vx < 0 ? -1 : 1, t = frame;
     switch (b.kind) {
       case "meteor": case "wisp": case "aurora": case "comet": case "quake": case "nova": case "slug": case "needle": case "flare": case "ram": drawArmorShot(b, x, y, d, t); break;
-      case "slash": case "wave": case "arrow": case "arrowbig": case "shell": case "shellbig": case "blast": case "moon": case "moonbig": case "jab": case "rocket": case "orb": drawCrewShot(b, x, y, d, t); break;
+      case "slash": case "wave": case "arrow": case "arrowbig": case "shell": case "shellbig": case "blast": case "jab": case "orb": drawCrewShot(b, x, y, d, t); break;
+      case "br": drawBreathShot(b, x, y, t); break;
+      case "kick": case "flail": drawCrewShot(b, x, y, d, t); break;
       case "pellet": drawPelletArt(x, y, d, b.el); if (b.el) elSpark(x, y, 7, b.el, t); break;
       case "mid": { const E = elC(b.el, "#ffffff", "#ffb52e", "#c4460c"); glow(x, y, 16, E[1], 0.9); blob([[x + d * 7, y], [x + d, y - 4.8], [x - d * 9, y - 2, 1], [x - d * 5, y], [x - d * 9, y + 2, 1], [x + d, y + 4.8]]); paint(E[1], 1.1, E[2]); disc(x + d * 1.6, y, 2.9, 2.6); paint("#ffffff", 0); if (b.el) elSpark(x, y, 11, b.el, t); break; }
       case "charged": { const E = elC(b.el, "#ffd34d", "#ff8a2a", "#a8300c"); glow(x, y, 32, E[1], 0.95); const w = Math.sin(t * 0.8) * 1.4; blob([[x + d * 12, y], [x + d * 4, y - 9.4], [x - d * 7, y - 7 + w, 1], [x - d * 4, y - 3], [x - d * 17, y - w, 1], [x - d * 4, y + 3], [x - d * 7, y + 7 - w, 1], [x + d * 4, y + 9.4]]); paint(E[1], 1.4, E[2]); disc(x + d * 3, y, 7.4, 7); paint(E[0], 0); star(x + d * 3.4, y, 6, 2.8, 5, t * 0.35 * d); paint("#ffffff", 0); if (b.el) elSpark(x, y, 18, b.el, t); break; }
@@ -248,6 +251,7 @@ function drawProjectiles() {
       case "dark": glow(x, y, r * 2.6, "#ff2a5a", 0.75); disc(x, y, r); paint("#2a0a2c", 1.3, "#ff5a7a"); disc(x - r * 0.25, y - r * 0.25, r * 0.4); paint("#ffd0dc", 0); break;
       case "wave": blob([[x - d * r * 1.3, y + r, 1], [x - d * r * 0.4, y - r * 0.3], [x + d * r * 0.5, y - r * 1.2, 1], [x + d * r, y - r * 0.1], [x + d * r * 1.1, y + r, 1]]); paint(cel([stage.th.blk[0], stage.th.top[0], stage.th.top[1]], x, y + r, x, y - r), 1.3); break;
       case "bomb": disc(x, y, r); paint(cel(["#7a78a0", "#2f2c50", "#1a1838"], x - r, y - r, x + r, y + r), 1.3); glow(x, y - r - 1, 6, "#ffb52e", (t >> 2) % 2 ? 1 : 0.5); break;
+      case "chalk": case "check": case "book": case "paper": drawTeacherShot(b, x, y, r, t); break;
       default: glow(x, y, r * 2.8, "#ff5a5a", 0.8); disc(x, y, r); paint("#ff5a5a", 1, "#7a1030"); disc(x, y, r * 0.5); paint("#ffffff", 0);
     }
   }
@@ -255,7 +259,7 @@ function drawProjectiles() {
 function drawHazards() {
   const fl = 12 * TILE;
   for (const h of hazards) {
-    const x = h.x - cam.x;
+    const x = h.x - cam.x; drawTeacherHazard(h);
     if (h.type === "strike") {
       if (h.t < 0) continue;
       if (h.t < 38) { ctx.fillStyle = rgba("#ffe14a", 0.1 + 0.16 * ((frame >> 2) % 2)); ctx.fillRect(x - 9, 0, 18, fl); disc(x, fl - 1, 12 * (1 - h.t / 60), 2.4); ctx.strokeStyle = "#ffe14a"; ctx.lineWidth = 1.2; ctx.stroke(); }
@@ -266,7 +270,7 @@ function drawHazards() {
       else { const k = Math.min(1, (h.t - 33) / 5) * Math.min(1, (66 - h.t) / 9), H = 74 * k; for (const [w, c, q] of [[12, "#d52b0c", 1], [8.6, "#ff7a1f", 0.92], [4.6, "#ffe27a", 0.8]]) { blob([[x - w, fl + 1, 1], [x - w * 0.8 + Math.sin(frame * 0.5) * 1.6, fl - H * q * 0.5], [x + Math.sin(frame * 0.4) * 3, fl - H * q, 1], [x + w * 0.8 + Math.cos(frame * 0.5) * 1.6, fl - H * q * 0.5], [x + w, fl + 1, 1]]); paint(c, w === 12 ? 1.4 : 0); } glow(x, fl - H * 0.4, 40 * k, "#ff7a1f", 0.7); }
     } else if (h.type === "laser") {
       if (h.t < 48) { ctx.fillStyle = rgba("#ff3a5a", 0.12 + 0.2 * ((frame >> 2) % 2)); ctx.fillRect(0, h.y - 6, SW, 12); ctx.fillStyle = "#ff3a5a"; ctx.fillRect(0, h.y - 0.5, SW, 1); }
-      else { const k = 1 - Math.max(0, h.t - 64) / 8, w = 8 * k; for (let i = 0; i < 9; i++) glow(i * 32, h.y, 24, "#ff3a5a", 0.8 * k); ctx.fillStyle = "#ff5a7a"; ctx.fillRect(0, h.y - w, SW, w * 2); ctx.fillStyle = "#ffffff"; ctx.fillRect(0, h.y - w * 0.45, SW, w * 0.9); }
+      else { const k = 1 - Math.max(0, h.t - 64) / 8, w = 8 * k; for (let i = 0; i < 9; i++) glow(i * 32, h.y, 24, "#ff3a5a", 0.8 * k); ctx.fillStyle = "#ff5a7a"; ctx.fillRect(0, h.y - w, SW, w * 2); ctx.fillStyle = "#ffffff"; ctx.fillRect(0, h.y - w * 0.45, SW, w * 0.9); if (curDef.final) ico("i_redpen", clamp((h.t - 46) / 8, 0, 1) * (SW - 60) + 24, h.y - 3, 22, 1, 0.12); }
     } else if (h.type === "rockwarn" && h.t > 0) { const k = h.t / 38; disc(x, fl - 1, 4 + k * 6, 1 + k * 1.4); ctx.fillStyle = rgba("#150d30", 0.3 + k * 0.4); ctx.fill(); if ((frame >> 2) % 2) { poly([[x - 4, 6], [x + 4, 6], [x, 12]]); paint("#ffe14a", 1); } }
   }
 }
@@ -280,6 +284,7 @@ function drawParts() {
     else if (q.dust) { ctx.globalAlpha = 0.5 * k; disc(x, y, (1.4 + (1 - k) * 3.2) * (q.big || 1)); ctx.fillStyle = q.color; ctx.fill(); ctx.globalAlpha = 1; }
     else if (q.spark) { star(x, y, 2 + (1 - k) * 7, 1.4 * k + 0.2, 4, 0.4); ctx.fillStyle = q.color; ctx.fill(); glow(x, y, 10, q.color, k * 0.8); }
     else if (q.chunk) { at(x, y, q.life * 0.3, () => { ctx.fillStyle = q.color; poly([[-q.size, -q.size * 0.6], [q.size * 0.7, -q.size], [q.size, q.size * 0.5], [-q.size * 0.5, q.size]]); paint(q.color, 0.8); }); }
+    else if (q.px) { ctx.globalAlpha = k; ctx.fillStyle = q.color; ctx.fillRect(x - q.size, y - q.size, q.size * 2, q.size * 2); ctx.globalAlpha = 1; }
     else { ctx.globalAlpha = Math.min(1, k * 2); disc(x, y, q.size * (0.4 + k * 0.6)); ctx.fillStyle = q.color; ctx.fill(); ctx.globalAlpha = 1; }
   }
 }
@@ -311,7 +316,7 @@ function drawWorld() {
   for (const s of signs) { const x = s.x + 8 - cam.x; if (x < -20 || x > SW + 20) continue; glow(x, s.y - 2, 15, "#7af4ff", 0.35 + 0.15 * Math.sin(frame * 0.08)); ico("i_sign", x, s.y + 2.4, 28); }
   for (const k of pickups) drawPickup(k);
   for (const e of enemies) { if (e.type === "lava" && e.y >= e.y0) continue; const x = e.x + e.w / 2 - cam.x; if (x > -40 && x < SW + 40) drawEnemyArt(e, x, e.type === "diver" && !e.mode ? e.y0 + 14 : e.y + e.h, 1); }
-  drawBoss(); drawPlayer(); drawHazards(); drawProjectiles(); drawParts(); drawZoneFront(); drawAmbient(th, cam.x + bgShift, true);
+  breathBack(); drawBoss(); drawPlayer(); drawHazards(); drawProjectiles(); breathFront(); drawParts(); drawZoneFront(); drawAmbient(th, cam.x + bgShift, true);
   if (th.water) { ctx.fillStyle = "rgba(40,150,220,0.13)"; ctx.fillRect(0, 0, SW, SH); }
   if (th.dark) drawDarkness();
   ctx.drawImage(vign, 0, 0, SW, SH);
@@ -335,7 +340,7 @@ function drawDarkness() {
 
 /* ============ 얼굴 클로즈업 ============ */
 function drawCut(c) {
-  const a = c.max - c.t, k = ease(clamp(a / 9, 0, 1)) * ease(clamp(c.t / 8, 0, 1)), aw = c.kind === "awake", C = aw ? AWAKE : heroCol(c.weapon || player && player.weapon || "buster"), P = { charge: 30, cut: 1, awake: aw ? 1 : 0 };
+  const a = c.max - c.t, k = ease(clamp(a / 9, 0, 1)) * ease(clamp(c.t / 8, 0, 1)), aw = c.kind === "breath", C = aw ? AWAKE : heroCol(c.weapon || player && player.weapon || "buster"), P = { charge: 30, cut: 1, awake: aw ? 1 : 0 };
   ctx.fillStyle = `rgba(6,3,20,${0.62 * k})`; ctx.fillRect(0, 0, SW, SH);
   const band = (y, H, col, fn) => {
     const h = H * k / 2; ctx.save(); poly([[-4, y - h + 9], [SW + 4, y - h - 9], [SW + 4, y + h - 9], [-4, y + h + 9]]); ctx.fillStyle = dark(col, 0.72); ctx.fill(); ctx.save(); ctx.clip(); glow(128, y, 150, col, 0.65);
@@ -345,12 +350,12 @@ function drawCut(c) {
   const slide = (1 - ease(clamp(a / 13, 0, 1))) * 150;
   if (c.kind === "vs") {
     band(66, 84, HERO.col, () => drawFace(74 - slide + a * 0.12, 150, 128) || at(88 - slide + a * 0.12, 72, -0.04, () => heroHead(C, null, 700, P), 9));
-    band(156, 84, curDef.col, () => { if (boss && boss.phase === 2) drawBossArt("core", 176 + slide, 176, -1, 2.2, { t: frame }); else { const [dx, , s] = PORT[curDef.art]; drawBossArt(curDef.art, 176 + slide - dx, 156 + 74 * s, -1, s * 2.1, { t: frame, rage: false }); } });
+    band(156, 84, curDef.col, () => { if (boss && boss.phase === 2) drawBossArt("core", 176 + slide, 176, -1, 2.2, { t: frame }); else { const [dx, , s] = PORT[curDef.art]; drawBossArt(curDef.art, 176 + slide - dx, 156 + (curDef.final ? 134 : 74) * s, -1, s * 2.1, { t: frame, rage: false }); } });
     if (a > 9) { const z = 1 + Math.max(0, 16 - a) * 0.12; T("VS", 128, 96, { size: 30 * z, align: "center", color: "#ffd34d", ink: "#7a300c", lw: 0.2 }); }
     if (HERO.nick) T(HERO.nick, 246 + slide, 70, { size: 10, align: "right", color: "#ffd34d" }); T(HERO.name, 246 + slide, 82, { size: 15, align: "right", color: "#ffffff" }); T(curDef.name, 10 - slide, 168, { size: 15, color: "#ffffff" });
   } else {
-    band(108, 104, aw ? "#ffb020" : C[1], () => { if (!drawFace(84 - slide + a * 0.12, 198, 146)) at(118 - slide + a * 0.12, 118, -0.05, () => heroHead(C, null, 700, P), 11.5); });
-    T(aw ? "별빛 각성!" : wpnName(c.weapon), 244 + slide, 140, { size: 20, align: "right", color: aw ? "#ffe14a" : lite(C[1], 0.4), ink: "#3a1470", lw: 0.22 });
+    band(108, 104, aw ? BREATH[HERO.id].C[1] : C[1], () => { if (!drawFace(84 - slide + a * 0.12, 198, 146)) at(118 - slide + a * 0.12, 118, -0.05, () => heroHead(C, null, 700, P), 11.5); });
+    T(aw ? brName(HERO.id, 2) : wpnName(c.weapon), 244 + slide, 140, { size: 20, align: "right", color: aw ? "#ffe14a" : lite(C[1], 0.4), ink: "#3a1470", lw: 0.22 }); if (aw && a > 6) T(BREATH[HERO.id].f[1] + "!", 246 + slide, 116, { size: 23, align: "right", color: "#ffffff", ink: BREATH[HERO.id].C[2], lw: 0.22, max: 150 });
   }
 }
 
@@ -360,7 +365,11 @@ function bar(x, y, w, h, v, max, c, back) {
   if (back > v) { ctx.fillStyle = "#ffffff"; ctx.save(); rrect(x, y, w, h, h / 2); ctx.clip(); ctx.fillRect(x, y, w * back / max, h); ctx.restore(); }
   if (v > 0) { ctx.save(); rrect(x, y, w, h, h / 2); ctx.clip(); ctx.fillStyle = cel([lite(c, 0.5), c, dark(c, 0.3)], 0, y, 0, y + h); ctx.fillRect(x, y, w * v / max, h); ctx.restore(); }
 }
-let hpShow = 28, bShow = 0;
+let hpShow = 28, bShow = 0, btnOn = -1; const btnBr = document.getElementById("t-breath");
+function breathBtn(p) { // 호흡을 쓸 수 있으면 버튼이 빛나요
+  const s = p.star >= 100 ? 2 : p.star >= BR1 ? 1 : 0; if (s !== btnOn) { btnOn = s; btnBr.className = "breath" + (s ? " rdy" : "") + (s > 1 ? " full" : ""); }
+  if (s && !p.br && state === "play") T(s > 1 ? "오의!" : "호흡", 14, 27, { size: 8.4, align: "center", color: s > 1 && (frame >> 3) % 2 ? "#ffffff" : "#ffd34d" });
+}
 function drawHUD() {
   const p = player, C = WEAPONS[p.weapon], hp = Math.max(0, p.hp), low = hp <= maxHp() * 0.3;
   hpShow = hpShow < hp ? hp : lerp(hpShow, hp, 0.08);
@@ -372,10 +381,11 @@ function drawHUD() {
   if (AR.full) { const A = ARMORS[AR.set], k = 1 - p.skCd / A.cd, X = 56, Y = p.weapon !== "buster" ? 28.4 : 22.4, on = p.skCd <= 0; if (on) glow(X, Y, 11, A.col, 0.6 + 0.3 * Math.sin(frame * 0.12)); disc(X, Y, 4.4); paint("rgba(12,6,32,0.85)", 1, "#4a4080"); ctx.beginPath(); ctx.moveTo(X, Y); ctx.arc(X, Y, 3.8, -Math.PI / 2, -Math.PI / 2 + TAU * k); ctx.closePath(); ctx.fillStyle = A.col; ctx.fill(); if (on) T("위+공격", X + 7, Y - 4.4, { size: 8, color: lite(A.col, 0.5) }); }
   ico("i_star", SW - 38, 11.2, 10); T(save.bits, SW - 31, 6.6, { size: 10, color: "#ffe9a8" });
   if (rush >= 0) T(`러시 ${rush + 1}/${ALL.length}  ${fmt(clock)}`, SW / 2, 4, { size: 9, align: "center", color: "#ffd34d" });
-  if (boss && !boss.gone) { const b = boss; bShow = bShow < b.hp ? b.hp : lerp(bShow, b.hp, 0.07); T(b.phase === 2 ? TXT("phase2", FNAME + " · 개기일식") : b.def.name, SW / 2, 198.5, { size: 9, align: "center", color: b.rage ? "#ff8a8a" : "#ffffff" }); bar(48, 211, 160, 6, b.hp, b.max, b.rage ? "#ff3a5a" : b.def.col === "#8a86a4" ? "#b8a0d8" : b.def.col, bShow); }
+  if (boss && !boss.gone) { const b = boss; bShow = bShow < b.hp ? b.hp : lerp(bShow, b.hp, 0.07); T(b.phase === 2 ? TXT("phase2", FNAME + " · 진짜 실력") : b.def.name, SW / 2, 198.5, { size: 9, align: "center", color: b.rage ? "#ff8a8a" : "#ffffff" }); bar(48, 211, 160, 6, b.hp, b.max, b.rage ? "#ff3a5a" : b.def.col === "#8a86a4" ? "#b8a0d8" : b.def.col, bShow); }
   if (weaponMsg > 0) T(wpnName(p.weapon), 30, 34, { size: 10, color: lite(C.O, 0.3), alpha: Math.min(1, weaponMsg / 20) });
   if (toast) T(toast.s, SW / 2, 66 - (toast.t > 100 ? (toast.t - 100) * -0.8 : 0), { size: 13, align: "center", color: toast.c || "#ffffff", alpha: Math.min(1, toast.t / 20), max: SW - 20 });
   if (windOn()) T("◀ 바람 ◀", SW / 2, 30, { size: 9, align: "center", color: "#d8fff0", alpha: 0.6 + 0.4 * Math.sin(frame * 0.2) });
+  drawBreathMsg(); drawQuizBoard(); breathBtn(p);
   if (muted) T("소리 끔", SW - 6, 20, { size: 8, align: "right", color: "#a8a0d8" });
 }
 const fmt = f => { const s = f / 60; return `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`; };

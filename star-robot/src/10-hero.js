@@ -2,8 +2,11 @@
    좌표 원점은 두 발 사이 바닥. 오른쪽을 보는 모습으로 그리고, 왼쪽은 뒤집어요. */
 let CREAM = ["#ffffff", "#e9e6f4", "#a79fcb"], NAVY = ["#4d4691", "#2c2560", "#1a1440"], GOLD = ["#fff2b0", "#ffc93c", "#d98a14"];
 const TH = 7.8, SHN = 8.8, UA = 5.3, FA = 5.6, HS = 0.88; // 허벅지·종아리·위팔·아래팔 길이, 전체 크기
+/* 태권도 선수는 춤도 잘 춰요: 이겼을 때, 그리고 가만히 있을 때 */
+function danceP(t) { const b = t * 0.16, s = Math.sin(b), c = Math.cos(b), k = Math.floor(b / (Math.PI * 4)) % 2, u = Math.abs(s); return k ? { hip: -16 - u * 2, lean: s * 0.22, near: [-6 + s * 2, 0, 0], far: [6 + s * 2, 0, 0], armN: [2.6 + s * 0.5, 0.3], armF: [2.6 - s * 0.5, 0.3], head: -s * 0.25 } : { hip: -17 + u * 1.6, lean: c * 0.12, near: [-4, s > 0 ? -s * 6 : 0, 0], far: [4.6, s < 0 ? s * 6 : 0, 0], armN: [s * 1.5, -1.5], armF: [-s * 1.5, -1.5], head: s * 0.2 }; }
 const POSES = {
   idle(p, t) {
+    if ((p.idleT || 0) > 170 && rigId(p) === "kai") return danceP(t);
     const b = Math.sin(t * 0.045);
     return { hip: -18 + b * 0.25, lean: -0.05, near: [-4, 0, 0], far: [4.4, 0, 0], armN: [-0.42 + b * 0.04, -0.5], armF: [0.5 - b * 0.04, -0.7], head: 0.05 + b * 0.02 + ((p.idleT || 0) > 200 ? Math.sin(p.idleT * 0.03) * 0.12 : 0) };
   },
@@ -20,7 +23,7 @@ const POSES = {
   wall: () => ({ hip: -16.6, lean: -0.14, near: [5, -6, -0.6], far: [4.6, 0.4, -0.5], armN: [-0.45, -0.9], armF: [2.4, -0.2], head: -0.35 }),
   duck: (p, t) => ({ hip: -7.4 + Math.sin(t * 0.06) * 0.15, lean: 0.62, near: [-7, 0, 0.12], far: [6.4, 0, 0], armN: [-0.5, -1], armF: [0.9, -1.1], head: -0.52, k: 0.55 }),
   hurt: (p, t) => ({ hip: -15.2, lean: -0.5, near: [-2.6, 0, 0.1], far: [6.6, -2.2, -0.35], armN: [-1.6 + Math.sin(t) * 0.1, 0.3], armF: [2.3, -0.4], head: 0.4, face: "hurt" }),
-  win: (p, t) => { const b = Math.sin(t * 0.05); return { hip: -17.6 + b * 0.2, lean: -0.08, near: [-4.8, 0, 0], far: [4.6, 0, 0], armN: [-0.75, -1.35], armF: [2.75 + b * 0.05, 0.3], head: -0.12 + b * 0.03, face: "happy" }; },
+  win: (p, t) => { if (rigId(p) === "kai") return danceP(t); const b = Math.sin(t * 0.05); return { hip: -17.6 + b * 0.2, lean: -0.08, near: [-4.8, 0, 0], far: [4.6, 0, 0], armN: [-0.75, -1.35], armF: [2.75 + b * 0.05, 0.3], head: -0.12 + b * 0.03, face: "happy" }; },
   meditate: () => ({ hip: -17.4, lean: 0, near: [-2.6, 0.6, 0.9], far: [2.6, 0.2, 1], armN: [0.35, -0.3], armF: [-0.35, 0.3], head: 0.12, face: "blink" }),
 };
 function heroPoseName(p) {

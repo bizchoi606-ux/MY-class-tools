@@ -47,10 +47,10 @@ const BOSSES = [
     pattern: ["hover", "sonic", "dive", "hover", "sonic", "sonic", "dive"], rage: ["darkRing", "dive", "sonic", "hover", "dive", "darkRing"],
     segs: ["start", "flat", "divers", "pit", "blinks", "steps", "corridor", "check", "vaultD", "wave", "blinks", "tunnel", "golem", "check", "divers", "spikes", "tower", "stars1", "flat2", "room"] },
 ];
-const FINAL = { id: "final", name: "이클립스", kind: "칠흑 황제", art: "emperor", theme: "final", final: true, w: 20, h: 38, col: "#d81e4a",
-  tip: "별빛을 훔친 범인이 기다려요.",
-  pattern: ["wait", "teleport", "spread5", "jump", "dash", "teleport", "starRain"], rage: ["teleport", "spread5", "shock", "teleport", "starRain", "dash", "strike3"],
-  pattern2: ["hover", "laser", "hover", "orbRing", "starRain", "hover", "spiral"], rage2: ["laser", "spiral", "hover", "starRain", "orbRing", "homing", "hover"],
+const FINAL = { id: "final", name: "딩동T", kind: "칠흑의 선생님", art: "emperor", theme: "final", final: true, w: 20, h: 38, col: "#d81e4a",
+  tip: "마지막 시험이 기다려요. 준비됐나요?",
+  pattern: ["wait", "chalk", "jump", "dash", "stamp", "teleport", "check", "books"], rage: ["teleport", "stamp3", "chalk", "dash", "papers", "teleport", "check", "books"],
+  pattern2: ["hover", "quiz", "laser", "hover", "check", "books", "hover", "stamp3"], rage2: ["laser", "spiral", "quiz", "books", "stamp3", "papers", "hover", "check"],
   segs: ["start", "wave", "mover", "beams", "lavapit2", "tunnel", "check", "blinks", "conveyor2", "wallclimb", "golem", "check", "spikes", "crumble", "beams2", "breakwall", "springs2", "check", "golem", "corridor", "flat2", "room"] };
 const ALL = [...BOSSES, FINAL];
 

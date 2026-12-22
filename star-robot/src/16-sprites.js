@@ -25,8 +25,8 @@ function drawSpr(fam, pose, h, o) {
   } else ctx.drawImage(c, ox, oy);
   ctx.restore(); return true;
 }
-const BH = { lion: 57, penguin: 53, fox: 55, octo: 50, bat: 50, eagle: 52, mantis: 56, gorilla: 53, emperor: 66, core: 62 };
-const BRIM = { lion: "#ffcf7a", penguin: "#bfe6ff", fox: "#fff0a0", octo: "#ffb0ec", bat: "#c8a0ff", eagle: "#ffe6b8", mantis: "#d8ff9a", gorilla: "#a8fff0", emperor: "#ff8a9a", core: "#ff7a8a" };
+const BH = { lion: 57, penguin: 53, fox: 55, octo: 50, bat: 50, eagle: 52, mantis: 56, gorilla: 53, emperor: 72, core: 78 };
+const BRIM = { lion: "#ffcf7a", penguin: "#bfe6ff", fox: "#fff0a0", octo: "#ffb0ec", bat: "#c8a0ff", eagle: "#ffe6b8", mantis: "#d8ff9a", gorilla: "#a8fff0", emperor: "#ffd0a0", core: "#ffd88a" };
 function drawBossSpr(kind, A) {
   const f = "b_" + kind; if (!ART[f + "_0"] || !ART[f + "_2"]) return false; const h = BH[kind], t = A.t, w = A.wind, k = A.atk, fill = OV || null, rim = fill ? null : A.rage && (t >> 3) % 2 ? "#ff5a4a" : BRIM[kind];
   if (kind === "core") {

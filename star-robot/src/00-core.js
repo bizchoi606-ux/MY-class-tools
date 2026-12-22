@@ -1,0 +1,115 @@
+/* ============ 기본 설정 ============ */
+const SW = 256, SH = 224, TILE = 16, ROWS = 14, RS = 3;
+let SC = 4;
+const scr = document.getElementById("game");
+const mainCtx = scr.getContext("2d");
+let ctx = mainCtx;
+const FONT = '"Do Hyeon", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif';
+const REDUCED = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const TAU = Math.PI * 2;
+const mk = (w, h) => { const c = document.createElement("canvas"); c.width = Math.ceil(w); c.height = Math.ceil(h); return c; };
+const rnd = (a, b) => a + Math.random() * (b - a);
+const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
+const lerp = (a, b, t) => a + (b - a) * t;
+const ease = t => t * t * (3 - 2 * t);
+const overlap = (a, b) => a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
+function mulberry(a) { return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+function setRes(n) { SC = n; scr.width = SW * n; scr.height = SH * n; }
+setRes(4);
+
+/* 다른 캔버스에 그리기 (배경·타일을 미리 그려 둘 때) */
+function onCanvas(c, scale, fn) { const old = ctx; ctx = c.getContext("2d"); ctx.save(); ctx.scale(scale, scale); fn(); ctx.restore(); ctx = old; }
+
+/* 색 섞기 */
+const hex = c => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16));
+const mixCache = {};
+function mix(a, b, t) {
+  const k = a + b + t; if (mixCache[k]) return mixCache[k];
+  const A = hex(a), B = hex(b);
+  return (mixCache[k] = "#" + A.map((v, i) => Math.round(lerp(v, B[i], t)).toString(16).padStart(2, "0")).join(""));
+}
+const lite = (c, t) => mix(c, "#ffffff", t), dark = (c, t) => mix(c, "#0c0620", t);
+const rgba = (c, a) => { const h = hex(c); return `rgba(${h[0]},${h[1]},${h[2]},${a})`; };
+
+/* 글자는 맨 위에 또렷하게 */
+let texts = [];
+function T(s, x, y, o) { texts.push([String(s), x, y, o || {}]); }
+function flushText() {
+  mainCtx.textBaseline = "top"; mainCtx.lineJoin = "round";
+  const disp = scr.clientWidth / SW || 3;
+  for (const [s, x, y, o] of texts) {
+    let px = Math.max(o.size || 9, 9 / disp) * SC;
+    mainCtx.font = `${px}px ${FONT}`;
+    if (o.max) { const w = mainCtx.measureText(s).width; if (w > o.max * SC) { px *= o.max * SC / w; mainCtx.font = `${px}px ${FONT}`; } }
+    mainCtx.textAlign = o.align || "left";
+    mainCtx.globalAlpha = o.alpha === undefined ? 1 : o.alpha;
+    mainCtx.strokeStyle = o.ink || "#0c0620"; mainCtx.lineWidth = Math.max(2, px * (o.lw || 0.16));
+    mainCtx.strokeText(s, x * SC, y * SC);
+    mainCtx.fillStyle = o.color || "#ffffff"; mainCtx.fillText(s, x * SC, y * SC);
+  }
+  mainCtx.globalAlpha = 1; texts = [];
+}
+
+/* ============ 매끈한 그림 도구 ============
+   모든 캐릭터는 도형(파트)을 겹쳐서 그려요. OV가 정해지면 전부 그 색 실루엣이 돼요 (번쩍임, 도감 그림자). */
+const INK = "#150d30";
+let OV = null, BONES = false, FLAT = false;
+/* 딱 끊어지는 명암 3단: 밝음 / 기본 / 그늘 */
+function cel(c, x0, y0, x1, y1) {
+  if (OV) return OV; if (FLAT) return c[1];
+  const g = ctx.createLinearGradient(x0, y0, x1, y1);
+  g.addColorStop(0, c[0]); g.addColorStop(0.3, c[0]); g.addColorStop(0.34, c[1]);
+  g.addColorStop(0.64, c[1]); g.addColorStop(0.68, c[2]); g.addColorStop(1, c[2]);
+  return g;
+}
+const tri = c => [lite(c, 0.38), c, dark(c, 0.34)];
+function paint(fill, lw, ink) {
+  if (lw !== 0) { ctx.strokeStyle = OV || ink || INK; ctx.lineWidth = (lw || 1.5); ctx.lineJoin = "round"; ctx.lineCap = "round"; ctx.stroke(); }
+  ctx.fillStyle = OV || fill; ctx.fill();
+}
+/* 점들을 지나는 부드러운 닫힌 곡선 */
+function blob(pts, k) {
+  const n = pts.length, s = k === undefined ? 0.17 : k;
+  ctx.beginPath(); ctx.moveTo(pts[0][0], pts[0][1]);
+  for (let i = 0; i < n; i++) {
+    const p0 = pts[(i + n - 1) % n], p1 = pts[i], p2 = pts[(i + 1) % n], p3 = pts[(i + 2) % n];
+    const a = p1[2] ? 0 : s, b = p2[2] ? 0 : s; // 세 번째 값이 1이면 뾰족한 모서리
+    ctx.bezierCurveTo(p1[0] + (p2[0] - p0[0]) * a, p1[1] + (p2[1] - p0[1]) * a, p2[0] - (p3[0] - p1[0]) * b, p2[1] - (p3[1] - p1[1]) * b, p2[0], p2[1]);
+  }
+  ctx.closePath();
+}
+function poly(pts) { ctx.beginPath(); pts.forEach((p, i) => i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1])); ctx.closePath(); }
+function disc(x, y, r, ry) { ctx.beginPath(); ctx.ellipse(x, y, Math.max(0.01, r), Math.max(0.01, ry === undefined ? r : ry), 0, 0, TAU); }
+function rrect(x, y, w, h, r) { ctx.beginPath(); ctx.roundRect ? ctx.roundRect(x, y, w, h, r) : ctx.rect(x, y, w, h); }
+function star(x, y, R, r, n, rot) {
+  ctx.beginPath(); n = n || 5; rot = rot === undefined ? -Math.PI / 2 : rot;
+  for (let i = 0; i < n * 2; i++) { const a = rot + i * Math.PI / n, q = i % 2 ? r : R; ctx.lineTo(x + Math.cos(a) * q, y + Math.sin(a) * q); }
+  ctx.closePath();
+}
+/* 끝으로 갈수록 가늘어지는 팔다리 */
+function limb(x1, y1, x2, y2, w1, w2, fill, lw) {
+  const a = Math.atan2(y2 - y1, x2 - x1);
+  ctx.beginPath(); ctx.arc(x1, y1, w1, a + Math.PI / 2, a - Math.PI / 2); ctx.arc(x2, y2, w2, a - Math.PI / 2, a + Math.PI / 2); ctx.closePath();
+  paint(fill, lw);
+}
+function at(x, y, rot, fn, sx, sy) { ctx.save(); ctx.translate(x, y); if (rot) ctx.rotate(rot); if (sx !== undefined) ctx.scale(sx, sy === undefined ? sx : sy); fn(); ctx.restore(); }
+/* 관절 두 개짜리 팔다리: 끝점을 정하면 무릎/팔꿈치 위치를 계산 */
+function ik(x1, y1, x2, y2, l1, l2, bend) {
+  let dx = x2 - x1, dy = y2 - y1, d = Math.hypot(dx, dy) || 0.001;
+  const m = l1 + l2 - 0.02; if (d > m) { x2 = x1 + dx / d * m; y2 = y1 + dy / d * m; dx = x2 - x1; dy = y2 - y1; d = m; }
+  d = Math.max(d, Math.abs(l1 - l2) + 0.02);
+  const a = Math.atan2(dy, dx), c = clamp((l1 * l1 + d * d - l2 * l2) / (2 * l1 * d), -1, 1);
+  const t = a + Math.acos(c) * bend;
+  return { kx: x1 + Math.cos(t) * l1, ky: y1 + Math.sin(t) * l1, x: x2, y: y2 };
+}
+/* 부드러운 빛 (미리 만들어 두고 겹쳐 그림) */
+const glowCache = {};
+function glow(x, y, r, color, a) {
+  if (OV) return;
+  let c = glowCache[color];
+  if (!c) { c = glowCache[color] = mk(64, 64); const g = c.getContext("2d"), q = g.createRadialGradient(32, 32, 0, 32, 32, 32); q.addColorStop(0, rgba(color, 1)); q.addColorStop(0.35, rgba(color, 0.42)); q.addColorStop(1, rgba(color, 0)); g.fillStyle = q; g.fillRect(0, 0, 64, 64); }
+  const o = ctx.globalCompositeOperation, al = ctx.globalAlpha;
+  ctx.globalCompositeOperation = "lighter"; ctx.globalAlpha = al * (a === undefined ? 1 : a);
+  ctx.drawImage(c, x - r, y - r, r * 2, r * 2);
+  ctx.globalCompositeOperation = o; ctx.globalAlpha = al;
+}

@@ -1,19 +1,21 @@
 /* ============ 타일: 옆 칸을 보고 모서리와 윗면을 다르게 ============ */
-const TS = 4;
+const TS = 4, TXD = { fire: "#1c0612", ice: "#0a1c5c", bolt: "#080a30", wind: "#3a2a4a", water: "#04203c", leaf: "#06180c", rock: "#1e0a14", shadow: "#0e0826", final: "#08020c" };
 const tileMemo = {};
 function tileImg(th, id, kind, mask, v) {
-  const key = id + kind + mask + "_" + v; if (tileMemo[key]) return tileMemo[key];
+  const key = id + kind + mask + "_" + v + (texReady(id) ? "t" : ""); if (tileMemo[key]) return tileMemo[key];
   const c = tileMemo[key] = mk(16 * TS, 22 * TS), [L, M, D] = th.blk, [t1, t2] = th.top, R = mulberry(v * 97 + mask * 13 + 5);
   onCanvas(c, TS, () => {
     ctx.translate(0, 3); // 윗면 장식이 위로 살짝 튀어나와요
     const U = mask & 1, Rt = mask & 2, Dn = mask & 4, Lf = mask & 8; // 옆에 벽이 있으면 켜짐
-    if (kind === "solid" && th.deck) deckTile(th, v, mask);
+    if (kind === "solid" && th.deck && !texReady(id)) deckTile(th, v, mask);
     else if (kind === "solid") {
+      if (texReady(id)) { texTile(id, v % 8, v >> 3); const d = v >> 6; ctx.fillStyle = rgba(TXD[id] || "#0c0620", d ? 0.16 + d * 0.1 : 0.05); ctx.fillRect(0, 0, 16.1, 16.1); } else {
       const g = ctx.createLinearGradient(0, 0, 0, 16); g.addColorStop(0, U ? mix(M, D, 0.45) : M); g.addColorStop(1, mix(M, D, U ? 0.45 : 0.4)); ctx.fillStyle = g; ctx.fillRect(0, 0, 16, 16);
       if (th.style === "rock") { for (let i = 0; i < 3; i++) { const x = R() * 12 + 2, y = R() * 10 + 4, r = 1.6 + R() * 2.4; blob([[x - r, y], [x - r * 0.3, y - r * 0.8], [x + r, y - r * 0.3], [x + r * 0.6, y + r * 0.7], [x - r * 0.6, y + r * 0.6]]); ctx.fillStyle = mix(M, i % 2 ? L : D, 0.3); ctx.fill(); } }
       else if (th.style === "ice") { ctx.fillStyle = rgba(L, 0.3); poly([[2 + v * 3, 0], [7 + v * 3, 0], [v * 3 - 3, 16], [v * 3 - 8, 16]]); ctx.fill(); ctx.fillStyle = rgba("#ffffff", 0.35); poly([[10, 3], [11.4, 3], [6, 13], [4.6, 13]]); ctx.fill(); }
       else if (th.style === "metal") { rrect(1.2, 1.2, 13.6, 13.6, 1.6); ctx.strokeStyle = mix(M, D, 0.6); ctx.lineWidth = 0.8; ctx.stroke(); ctx.strokeStyle = rgba(L, 0.35); ctx.beginPath(); ctx.moveTo(2.6, 2.2); ctx.lineTo(13, 2.2); ctx.stroke(); if (v === 1) { ctx.fillStyle = mix(M, D, 0.65); for (let i = 0; i < 3; i++) { rrect(4, 5 + i * 2.6, 8, 1.2, 0.6); ctx.fill(); } } else if (v === 2) { disc(8, 8, 1.7); ctx.fillStyle = t2; ctx.fill(); disc(7.6, 7.5, 0.6); ctx.fillStyle = "#fff"; ctx.fill(); } else for (const [x, y] of [[3.4, 3.6], [12.6, 3.6], [3.4, 12.6], [12.6, 12.6]]) { disc(x, y, 0.8); ctx.fillStyle = L; ctx.fill(); } }
       else { ctx.strokeStyle = mix(M, D, 0.75); ctx.lineWidth = 0.9; ctx.beginPath(); ctx.moveTo(0, 8); ctx.lineTo(16, 8); ctx.moveTo(5, 0); ctx.lineTo(5, 8); ctx.moveTo(12, 8); ctx.lineTo(12, 16); ctx.stroke(); ctx.fillStyle = rgba(L, U ? 0.12 : 0.28); rrect(6, 1, 9, 2, 1); ctx.fill(); rrect(1, 9.2, 10, 1.6, 0.8); ctx.fill(); if (v) { ctx.fillStyle = rgba(D, 0.35); rrect(v * 3, 11, 5, 3, 1); ctx.fill(); } }
+      }
       if (!Lf) { ctx.fillStyle = rgba(L, 0.55); ctx.fillRect(0.9, 0, 1.1, 16); ctx.fillStyle = INK; ctx.fillRect(0, 0, 0.9, 16); }
       if (!Rt) { ctx.fillStyle = rgba(D, 0.7); ctx.fillRect(13.6, 0, 1.6, 16); ctx.fillStyle = INK; ctx.fillRect(15.1, 0, 0.9, 16); }
       if (!Dn) { ctx.fillStyle = rgba(D, 0.8); ctx.fillRect(0, 13.4, 16, 1.7); ctx.fillStyle = INK; ctx.fillRect(0, 15.1, 16, 0.9); }
@@ -25,7 +27,7 @@ function tileImg(th, id, kind, mask, v) {
       }
     } else if (kind === "plat") { // 통과 발판
       const l = Lf ? 0 : 1, r = Rt ? 16 : 15; ctx.fillStyle = INK; rrect(l - (Lf ? 0 : 1), -1.4, r - l + (Rt ? 0 : 1) + (Lf ? 0 : 1), 8.4, Lf || Rt ? 0 : 3); ctx.fill();
-      ctx.fillStyle = cel([L, M, D], 0, 0, 0, 6); ctx.fillRect(l, -0.4, r - l, 6.4); ctx.fillStyle = t1; ctx.fillRect(l, -0.4, r - l, 1.6); ctx.fillStyle = D; for (let i = 2; i < 15; i += 4) { disc(i + 1.5, 3.8, 0.8); ctx.fill(); }
+      ctx.fillStyle = cel([L, M, D], 0, 0, 0, 6); ctx.fillRect(l, -0.4, r - l, 6.4); if (texReady(id)) { ctx.save(); ctx.beginPath(); ctx.rect(l, -0.4, r - l, 6.4); ctx.clip(); texTile(id, v % 8, v >> 3); ctx.fillStyle = rgba(L, 0.16); ctx.fillRect(0, -1, 16, 8); ctx.restore(); } ctx.fillStyle = t1; ctx.fillRect(l, -0.4, r - l, 1.6); ctx.fillStyle = D; for (let i = 2; i < 15; i += 4) { disc(i + 1.5, 3.8, 0.8); ctx.fill(); }
       if (!Lf || !Rt) { ctx.fillStyle = INK; poly([[Lf ? 9 : 4, 6.8], [Lf ? 13 : 8, 6.8], [Lf ? 13 : 4, 11]]); ctx.fill(); }
     } else if (kind === "spike") { for (let i = 0; i < 3; i++) { poly([[i * 5.33 + 0.3, 16], [i * 5.33 + 2.67, 1.6], [i * 5.33 + 5, 16]]); paint(cel(["#ffffff", "#ccd4ee", "#7e88b8"], i * 5.33 + 1, 0, i * 5.33 + 5, 2), 1.3); } ctx.fillStyle = D; ctx.fillRect(0, 13.6, 16, 2.4); ctx.fillStyle = INK; ctx.fillRect(0, 13, 16, 0.8); }
     else if (kind === "break") { rrect(0.7, 0.7, 14.6, 14.6, 2); paint(cel([lite(L, 0.2), L, M], 2, 0, 12, 16), 1.4); ctx.strokeStyle = INK; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(4, 1); ctx.lineTo(6.4, 5); ctx.lineTo(4.6, 8); ctx.lineTo(8.6, 10.6); ctx.lineTo(7.4, 15); ctx.moveTo(6.4, 5); ctx.lineTo(11, 4); ctx.lineTo(14.6, 6.4); ctx.moveTo(8.6, 10.6); ctx.lineTo(13, 11.6); ctx.stroke(); }
@@ -43,10 +45,10 @@ function drawTiles() {
     const x = tx * TILE - cam.x, y = ty * TILE, v = (tx * 7 + ty * 13) % 4;
     if (c === "#" || c === "<" || c === ">") {
       const m = (S(tx, ty - 1) ? 1 : 0) | (S(tx + 1, ty) ? 2 : 0) | (S(tx, ty + 1) ? 4 : 0) | (S(tx - 1, ty) ? 8 : 0);
-      let vv = v; if (th.deck) { let d = 0; while (d < 5 && S(tx, ty - 1 - d) && ty - 1 - d >= 0) d++; vv = tx % 8 + 8 * (d > 3 ? 2 + d % 2 : d); }
+      let vv = v; if (texReady(id)) { let d = 0; while (d < 3 && ty - 1 - d >= 0 && S(tx, ty - 1 - d)) d++; vv = tx % 8 + 8 * (ty % 8) + 64 * d; } else if (th.deck) { let d = 0; while (d < 5 && S(tx, ty - 1 - d) && ty - 1 - d >= 0) d++; vv = tx % 8 + 8 * (d > 3 ? 2 + d % 2 : d); }
       put(tileImg(th, id, "solid", m, vv), x, y);
       if (c !== "#") { const d = c === ">" ? 1 : -1, o = (frame * 0.8 * d % 8 + 8) % 8; ctx.fillStyle = INK; ctx.fillRect(x, y - 1.6, 16.1, 6.4); ctx.fillStyle = "#4a5078"; ctx.fillRect(x, y - 0.6, 16.1, 4.4); ctx.save(); ctx.beginPath(); ctx.rect(x, y - 0.6, 16.1, 4.4); ctx.clip(); ctx.fillStyle = th.top[0]; for (let i = -8; i < 24; i += 8) { const q = x + i + o; poly(d > 0 ? [[q, y - 0.6], [q + 3, y - 0.6], [q + 5.2, y + 1.6], [q + 3, y + 3.8], [q, y + 3.8], [q + 2.2, y + 1.6]] : [[q + 5.2, y - 0.6], [q + 2.2, y - 0.6], [q, y + 1.6], [q + 2.2, y + 3.8], [q + 5.2, y + 3.8], [q + 3, y + 1.6]]); ctx.fill(); } ctx.restore(); }
-    } else if (c === "=") put(tileImg(th, id, "plat", (tileAt(tx + 1, ty) === "=" || tileAt(tx + 1, ty) === "#" ? 2 : 0) | (tileAt(tx - 1, ty) === "=" || tileAt(tx - 1, ty) === "#" ? 8 : 0), 0), x, y);
+    } else if (c === "=") put(tileImg(th, id, "plat", (tileAt(tx + 1, ty) === "=" || tileAt(tx + 1, ty) === "#" ? 2 : 0) | (tileAt(tx - 1, ty) === "=" || tileAt(tx - 1, ty) === "#" ? 8 : 0), texReady(id) ? tx % 8 + 8 * (ty % 8) : 0), x, y);
     else if (c === "^") put(tileImg(th, id, "spike", 0, 0), x, y);
     else if (c === "B") put(tileImg(th, id, "break", 0, 0), x, y);
     else if (c === "o") { const q = crumbles.find(k => k.tx === tx && k.ty === ty), j = q && q.t ? Math.sin(frame * 1.7) * 0.8 : 0; put(tileImg(th, id, "crumble", 0, 0), x + j, y); }
@@ -73,6 +75,7 @@ function ridge(R, base, amp, jag) { // 512칸마다 이어지는 산등성이
 function fillRidge(f, c0, c1, y1) { ctx.beginPath(); ctx.moveTo(0, SH); for (let x = 0; x <= BGW; x += 2) ctx.lineTo(x, f(x)); ctx.lineTo(BGW, SH); const g = ctx.createLinearGradient(0, y1 || 80, 0, SH); g.addColorStop(0, c0); g.addColorStop(1, c1); ctx.fillStyle = g; ctx.fill(); }
 const rep = (x, fn) => { for (const o of [-BGW, 0, BGW]) { ctx.save(); ctx.translate(x + o, 0); fn(); ctx.restore(); } };
 function makeBg(th, id) {
+  if (sceneReady(id)) { if (!bgMemo[id] || !bgMemo[id].scene) bgMemo[id] = sceneBg(id); return bgMemo[id]; }
   if (bgMemo[id]) return bgMemo[id];
   const R = mulberry(id.charCodeAt(0) * 777 + id.length), lay = [], live = [], [f1, f2, f3] = th.far;
   const sky = mk(SW * 3, SH * 3);
@@ -135,7 +138,7 @@ function makeBg(th, id) {
 }
 const vign = mk(SW, SH); { const g = vign.getContext("2d"), q = g.createRadialGradient(128, 108, 90, 128, 112, 190); q.addColorStop(0, "rgba(12,6,32,0)"); q.addColorStop(1, "rgba(12,6,32,0.55)"); g.fillStyle = q; g.fillRect(0, 0, SW, SH); }
 function drawBackdrop(th, id, camx) {
-  const b = makeBg(th, id); ctx.drawImage(b.sky, 0, 0, SW, SH);
+  const b = makeBg(th, id); if (b.scene) { drawScene(b, camx); return; } ctx.drawImage(b.sky, 0, 0, SW, SH);
   for (const l of b.lay) { const drift = th.bg === "clouds" ? frame * l.sp * 0.6 : 0, o = ((camx * l.sp + drift) % BGW + BGW) % BGW; ctx.drawImage(l.c, -o, 0, BGW, SH); if (o > BGW - SW) ctx.drawImage(l.c, BGW - o, 0, BGW, SH); }
   for (const l of b.live) { let x = ((l.x - camx * l.sp) % BGW + BGW) % BGW; if (x > SW + 60) x -= BGW; if (x > -60) drawLive(l, x); }
 }
@@ -167,7 +170,7 @@ function drawPlayer() {
     else { glow(x, y - 12, 40 * (1 - (st - 34) / 30), "#fff3bd", 1); drawHero(p, x, y, 1, st < 44 && (st >> 1) % 2); }
     return;
   }
-  for (const g of ghosts) { const q = { face: g.face, pose: g.pose, phase: g.phase, weapon: g.weapon, bl: g.bl, scarf: null, charge: 0, shootAnim: 0 }; ctx.save(); ctx.globalAlpha = g.life / 34; const o = OV; OV = p.awake > 0 ? "#ffd23a" : WEAPONS[g.weapon].O; ctx.translate(g.x - cam.x, g.y); ctx.scale(g.face, 1); heroBody(q, heroCol(g.weapon), frame); OV = o; ctx.restore(); }
+  for (const g of ghosts) { const q = { onGround: false, face: g.face, pose: g.pose, phase: g.phase, weapon: g.weapon, bl: g.bl, scarf: null, charge: 0, shootAnim: 0 }; ctx.save(); ctx.globalAlpha = g.life / 34; const o = OV; OV = p.awake > 0 ? "#ffd23a" : AR.leg && ARMORS[AR.set] ? { meteor: "#3a9aff", aurora: "#ff9af0", nova: "#ff7a2a" }[AR.set] : WEAPONS[g.weapon].O; ctx.translate(g.x - cam.x, g.y); ctx.scale(g.face, 1); heroBody(q, heroCol(g.weapon), frame); OV = o; ctx.restore(); }
   if (pw("aurora", "body") && p.shCd <= 0) { const a = ctx.globalAlpha; ctx.globalAlpha = 0.3 + 0.12 * Math.sin(frame * 0.1); ctx.strokeStyle = "#ffb0f4"; ctx.lineWidth = 1.2; disc(x, y - p.h * 0.62, 17, p.h * 0.62 + 6); ctx.stroke(); ctx.globalAlpha = a; }
   if (p.inv > 0 && p.stun <= 0 && !p.met && (frame >> 2) % 2) ctx.globalAlpha = 0.35;
   p.win = !!(boss && boss.dead && boss.deadT > 90);
@@ -191,7 +194,7 @@ function drawProjectiles() {
   for (const b of pBullets) {
     const x = b.x - cam.x + b.w / 2, y = b.y + b.h / 2, d = b.vx < 0 ? -1 : 1, t = frame;
     switch (b.kind) {
-      case "meteor": case "wisp": case "aurora": case "comet": case "quake": case "nova": drawArmorShot(b, x, y, d, t); break;
+      case "meteor": case "wisp": case "aurora": case "comet": case "quake": case "nova": case "slug": case "needle": case "flare": case "ram": drawArmorShot(b, x, y, d, t); break;
       case "pellet": glow(x, y, 9, "#ffb52e", 0.8); blob([[x + d * 5, y], [x + d, y - 2.6], [x - d * 6, y, 1], [x + d, y + 2.6]]); paint("#ffd34d", 0.9, "#c4460c"); disc(x + d * 1.4, y, 1.6, 1.2); paint("#ffffff", 0); break;
       case "mid": glow(x, y, 16, "#ff8a2a", 0.9); blob([[x + d * 7, y], [x + d, y - 4.8], [x - d * 9, y - 2, 1], [x - d * 5, y], [x - d * 9, y + 2, 1], [x + d, y + 4.8]]); paint("#ffb52e", 1.1, "#c4460c"); disc(x + d * 1.6, y, 2.9, 2.6); paint("#ffffff", 0); break;
       case "charged": { glow(x, y, 32, "#ff8a2a", 0.95); const w = Math.sin(t * 0.8) * 1.4; blob([[x + d * 12, y], [x + d * 4, y - 9.4], [x - d * 7, y - 7 + w, 1], [x - d * 4, y - 3], [x - d * 17, y - w, 1], [x - d * 4, y + 3], [x - d * 7, y + 7 - w, 1], [x + d * 4, y + 9.4]]); paint("#ff8a2a", 1.4, "#a8300c"); disc(x + d * 3, y, 7.4, 7); paint("#ffd34d", 0); star(x + d * 3.4, y, 6, 2.8, 5, t * 0.35 * d); paint("#ffffff", 0); break; }

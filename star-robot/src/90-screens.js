@@ -177,7 +177,7 @@ function drawSelect() {
     if (sel) glow(c.x + 29, y + 34, 56, b.col, 0.7);
     rrect(c.x, y, 58, 73, 6); ctx.fillStyle = "#150d30"; ctx.fill();
     ctx.save(); rrect(c.x + 1.6, y + 1.6, 54.8, 50, 4.6); ctx.clip();
-    ctx.drawImage(makeBg(th, b.theme).sky, 0, 60, 640, 480, c.x, y, 60, 54); for (const l of makeBg(th, b.theme).lay) ctx.drawImage(l.c, ((frame * l.sp * 0.6) | 0) % 500, 90, 420, 340, c.x, y, 62, 54);
+    const bg = makeBg(th, b.theme); if (bg.scene) { const l = bg.lay[0]; ctx.drawImage(l.c, (((frame * 0.12) | 0) + 120) % (l.w - 200) * 2, 70, 380, 342, c.x, y, 60, 54); } else ctx.drawImage(bg.sky, 0, 60, 640, 480, c.x, y, 60, 54); if (!bg.scene) for (const l of makeBg(th, b.theme).lay) ctx.drawImage(l.c, ((frame * l.sp * 0.6) | 0) % 500, 90, 420, 340, c.x, y, 62, 54);
     const [dx, dy, s] = PORT[b.art]; drawBossArt(b.art, c.x + 29 + dx, y + dy, i % 4 < 2 ? 1 : -1, s, { t: frame + i * 40, wind: sel ? 0.4 + 0.4 * Math.sin(frame * 0.06) : 0 }); if (done && !sel) { ctx.fillStyle = "rgba(20,12,56,0.55)"; ctx.fillRect(c.x, y, 60, 60); } ctx.restore();
     rrect(c.x, y, 58, 73, 6); ctx.strokeStyle = sel ? ((frame >> 3) % 2 ? "#ffffff" : "#ffd34d") : done ? "#4fe07a" : "#6a5ab0"; ctx.lineWidth = sel ? 2 : 1.1; ctx.stroke();
     if (save.rank[b.id]) T(save.rank[b.id], c.x + 9, y + 2.5, { size: 15, align: "center", color: RANKC[save.rank[b.id]], ink: "#2a1048" }); T(b.name, c.x + 29, y + 51.5, { size: 11, align: "center", color: "#ffffff" }); T(done ? "클리어 ★" : b.kind, c.x + 29, y + 62, { size: 8.5, align: "center", color: done ? "#6aff9a" : "#b8acd8" });
@@ -202,7 +202,7 @@ function drawShop() {
 function drawIntro() {
   const d = curDef, th = THEMES[d.theme]; ctx.fillStyle = "#08041a"; ctx.fillRect(0, 0, SW, SH);
   const k = ease(Math.min(1, st / 22)), H = 116 * k, y0 = 104 - H / 2;
-  ctx.save(); poly([[0, y0 + 12], [SW, y0 - 8], [SW, y0 + H - 6], [0, y0 + H + 12]]); ctx.clip(); const b = makeBg(th, d.theme); ctx.drawImage(b.sky, 0, 20, SW, 190); for (const l of b.lay) ctx.drawImage(l.c, -((st * l.sp * 5) % 250), 20, BGW, 170); for (const l of b.live) { ctx.save(); ctx.translate(-((st * l.sp * 5) % 250) + l.x, 20); ctx.scale(1, 170 / 224); drawLive(l, 0); ctx.restore(); }
+  ctx.save(); poly([[0, y0 + 12], [SW, y0 - 8], [SW, y0 + H - 6], [0, y0 + H + 12]]); ctx.clip(); const b = makeBg(th, d.theme); if (b.scene) { ctx.save(); ctx.translate(0, 14); ctx.scale(1, 0.88); drawScene(b, st * 9 + 260); ctx.restore(); } else ctx.drawImage(b.sky, 0, 20, SW, 190); if (!b.scene) for (const l of b.lay) ctx.drawImage(l.c, -((st * l.sp * 5) % 250), 20, BGW, 170); for (const l of b.live) { ctx.save(); ctx.translate(-((st * l.sp * 5) % 250) + l.x, 20); ctx.scale(1, 170 / 224); drawLive(l, 0); ctx.restore(); }
   for (let i = 0; i < 12; i++) { ctx.fillStyle = "rgba(255,255,255,0.13)"; ctx.fillRect(((i * 71 - st * 9) % 330 + 330) % 330 - 60, 50 + (i * 37) % 110, 60, 1.2); }
   const x = lerp(330, 128, ease(clamp((st - 14) / 22, 0, 1))), A = { t: frame, wind: st > 58 && st < 90 ? Math.min(1, (st - 58) / 14) : 0, atk: st >= 90 && st < 125 ? 1 - (st - 90) / 35 : 0 };
   if (st > 40) glow(x, 100, 100, d.col, 0.6); drawBossArt(d.art, x, 168, -1, d.final ? 2.1 : 2.3, A, st > 38 && st < 44 ? "#ffffff" : null); ctx.restore();

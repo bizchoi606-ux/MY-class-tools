@@ -90,7 +90,7 @@ function startStage(def) {
 function newPlayer(x, y) {
   return { x, y, w: 12, h: 21, vx: 0, vy: 0, face: 1, onGround: false, hp: maxHp(), inv: 0, stun: 0, charge: 0,
     shootAnim: 0, weapon: "buster", carry: 0, mover: null, lock: 0, runT: 0, landT: 0, muzzle: 0, win: false,
-    coyote: 0, buf: 0, dash: 0, dashCd: 0, dashJump: false, airDash: airDashes(), duck: false, met: 0, skCd: 0, shCd: 0, glide: 0, airJump: 1, wall: 0, wallLock: 0, squash: 0, phase: 0, awake: 0, star: 0, idleT: 0, skid: 0, safe: { x, y } };
+    coyote: 0, buf: 0, dash: 0, dashCd: 0, dashJump: false, airDash: airDashes(), duck: false, met: 0, skCd: 0, shCd: 0, glide: 0, airJump: airJumps(), wall: 0, wallLock: 0, squash: 0, phase: 0, awake: 0, star: 0, idleT: 0, skid: 0, safe: { x, y } };
 }
 
 /* ============ 충돌 ============ */
@@ -153,6 +153,7 @@ function hurtPlayer(dmg, fromX, force) {
   const p = player;
   if ((p.inv > 0 && !force) || state !== "play" || god) return false;
   if (pw("aurora", "body") && p.shCd <= 0) { p.shCd = 480; p.inv = 60; sfx.ding(); sfx.bubble(); shockRing(p.x + 6, p.y + 10, "#ff9af0", 34); burst(p.x + 6, p.y + 10, "#ffd0f8", 14, 2.4); say("보호막!", "#ffb0f4"); return false; }
+  if (p.dash > 0 && !p.met && AR.leg) return false; // 다리 파츠: 대시하는 동안은 안 다쳐요
   dmg = Math.max(1, Math.round(dmg * (pw("meteor", "body") ? 0.5 : 1) * diff().dmg * (has("armor") ? 0.7 : 1) * (p.awake > 0 ? 0.5 : 1)));
   p.hp -= dmg; p.inv = 90; p.stun = 18; p.charge = 0; p.dash = 0; setH(p, 21);
   p.vx = (p.x + p.w / 2 < fromX ? -1 : 1) * 1.1; p.vy = Math.min(p.vy, -1.8);
@@ -229,7 +230,7 @@ function updatePlayer() {
   if (p.wallLock > 0) p.wallLock--;
   p.buf = edge("jump") && ctrl ? 8 : p.buf > 0 ? p.buf - 1 : 0; // 점프를 조금 일찍 눌러도 기억해 줘요
   let dir = ctrl ? (keys.right ? 1 : 0) - (keys.left ? 1 : 0) : 0; if (p.cart) { dir = 1; p.stun = 0; } if (p.float && ctrl && keys.jump) p.vy = Math.max(p.vy - 0.3, -2.5);
-  if (p.onGround) { p.coyote = 7; p.airDash = airDashes(); p.glide = 0; p.airJump = 1; p.dashJump = false; p.wall = 0; }
+  if (p.onGround) { p.coyote = 7; p.airDash = airDashes(); p.glide = 0; p.airJump = airJumps(); p.dashJump = false; p.wall = 0; }
 
   if (ctrl) {
     // 대시
@@ -238,7 +239,7 @@ function updatePlayer() {
     const slideKey = keys.down && edge("jump") && p.onGround && !dropping;
     if ((edge("dash") || slideKey) && !p.cart && p.dash <= 0 && p.dashCd <= 0 && (p.onGround || p.airDash > 0)) {
       if (dir) p.face = dir; if (p.wall && !p.onGround) p.face = -p.face;
-      p.dash = DASHT; p.dashCd = 26; p.wall = 0; p.buf = 0; if (!p.onGround) { p.airDash--; p.vy = 0; }
+      p.dash = DASHT; p.dashCd = 26; p.wall = 0; p.buf = 0; if (!p.onGround) { p.airDash--; p.vy = 0; } ramStart(p);
       sfx.dash(); p.squash = 0.14; dust(p.x + 6, p.y + p.h, -p.face); dust(p.x + 6, p.y + p.h, -p.face * 2); shockRing(p.x + 6 - p.face * 6, p.y + 12, "#ffffff", 14);
     }
     if (dir && p.dash <= 0 && p.wallLock <= 0) p.face = dir;
@@ -247,8 +248,8 @@ function updatePlayer() {
       if (p.coyote > 0 && (p.dash <= 0 || canStand(p))) {
         p.vy = JV; p.buf = 0; p.coyote = 0; p.dashJump = p.dash > 0; p.dash = 0; setH(p, 21); p.squash = -0.16; sfx.jump(); dust(p.x + 6, p.y + p.h, -1); dust(p.x + 6, p.y + p.h, 1);
       } else if (p.wall && !p.onGround) {
-        p.vy = JV * 0.94; p.face = -p.wall; p.vx = -p.wall * 2; p.wallLock = 10; p.buf = 0; p.dashJump = !!keys.dash; p.squash = -0.14; sfx.kick(); puff(p.x + (p.wall > 0 ? p.w : 0), p.y + 16); p.wall = 0; p.airJump = 1; stat("kick");
-      } else if (has("double") && p.airJump > 0 && !p.onGround && p.coyote <= 0) {
+        p.vy = JV * 0.94; p.face = -p.wall; p.vx = -p.wall * 2; p.wallLock = 10; p.buf = 0; p.dashJump = !!keys.dash; p.squash = -0.14; sfx.kick(); puff(p.x + (p.wall > 0 ? p.w : 0), p.y + 16); p.wall = 0; p.airJump = airJumps(); stat("kick");
+      } else if (p.airJump > 0 && !p.onGround && p.coyote <= 0) {
         p.airJump--; p.vy = JV * 0.9; p.buf = 0; p.dash = 0; setH(p, 21); p.squash = -0.18; sfx.jump(); shockRing(p.x + 6, p.y + 20, "#ffd34d", 16); burst(p.x + 6, p.y + 20, "#ffd34d", 8, 1.4);
       }
     }
@@ -266,7 +267,7 @@ function updatePlayer() {
     if (p.dash <= 0 && !canStand(p)) { p.dash = 1; if (dir) p.face = dir; } // 좁은 굴 안에서는 계속 미끄러져요
     if (p.dash <= 0) setH(p, 21);
   } else if (p.stun <= 0 && p.wallLock <= 0) {
-    const max = p.dashJump ? DASHV * 0.86 : p.awake > 0 ? RUN * 1.18 : RUN, target = dir * max;
+    const max = p.dashJump ? DASHV * 0.86 : p.awake > 0 ? RUN * 1.18 : RUN * (pw("aurora", "leg") ? 1.14 : 1), target = dir * max;
     const acc = th.ice && p.onGround ? 0.05 : p.onGround ? 0.42 : 0.24;
     p.vx += (target - p.vx) * acc; if (Math.abs(p.vx) < 0.05 && !dir) p.vx = 0;
     if (p.dashJump && frame % 4 === 0) ghosts.push(ghostOf(p));
@@ -279,7 +280,8 @@ function updatePlayer() {
     if (edge("prev")) cycleWeapon(-1);
     if (AR.full && keys.up && edge("shoot") && p.skCd <= 0) { armorSkill(); prevKeys.shoot = true; delete tapped.shoot; }
     if (p.weapon === "buster") {
-      if (edge("shoot") && pBullets.filter(b => b.kind === "pellet").length < 4) {
+      if (edge("shoot") && AR.arm && ARMORS[AR.set]) armorShot(gunPos());
+      else if (edge("shoot") && pBullets.filter(b => b.kind === "pellet").length < 4) {
         const q = gunPos(); pb({ kind: "pellet", wk: "buster", x: q.x - 4, y: q.y - 3, w: 8, h: 6, vx: q.f * 5.6, dmg: 1, life: 70 });
         p.shootAnim = 16; p.muzzle = 5; sfx.shoot();
       }
@@ -320,7 +322,7 @@ function updatePlayer() {
   p.vx = p.hitWall && p.wallLock <= 0 ? 0 : savedVx; if (p.met >= 15 && p.onGround) meteorLand(p);
   p.carry = 0; p.mover = null;
   for (const m of movers) if (p.vy >= 0 && p.x + p.w > m.x + 1 && p.x < m.x + m.w - 1 && p.y + p.h >= m.y && prevBottom <= m.y + 3) { p.y = m.y - p.h; p.vy = 0; p.onGround = true; p.mover = m; p.carry = m.dx; }
-  for (const s of springs) { if (s.t > 0) s.t--; if (p.vy > 0.5 && p.x + p.w > s.x + 1 && p.x < s.x + 15 && p.y + p.h >= s.y && prevBottom <= s.y + 6) { p.y = s.y - p.h; p.vy = -8.2; p.springT = 26; p.onGround = false; s.t = 14; sfx.spring(); p.airDash = airDashes(); p.glide = 0; p.airJump = 1; p.squash = -0.22; } }
+  for (const s of springs) { if (s.t > 0) s.t--; if (p.vy > 0.5 && p.x + p.w > s.x + 1 && p.x < s.x + 15 && p.y + p.h >= s.y && prevBottom <= s.y + 6) { p.y = s.y - p.h; p.vy = -8.2; p.springT = 26; p.onGround = false; s.t = 14; sfx.spring(); p.airDash = airDashes(); p.glide = 0; p.airJump = airJumps(); p.squash = -0.22; } }
   // 벽 타기
   p.wall = 0;
   if (!p.onGround && ctrl && dir && !p.cart && !p.float && p.dash <= 0 && p.vy > -1.5 && p.wallLock <= 0) {
@@ -560,7 +562,7 @@ function updateBullets() {
       case "leafOrbit": b.a += 0.13; b.x = p.x + p.w / 2 + Math.cos(b.a) * 22 - 5; b.y = p.y + p.h - 12 + Math.sin(b.a) * 22 - 5; if (b.life % 30 === 0) b.hits = new Set(); break;
       case "tornado": b.vy -= 0.03; b.x += b.vx; b.y += b.vy; if (b.t % 20 === 0) b.hits = new Set(); break;
       case "ring": b.x += b.vx; if (b.h < 32) { b.h += 0.7; b.y -= 0.35; } break;
-      case "aurora": case "quake": b.x += b.vx; break; case "nova": break; case "comet": b.x = p.x - 9; b.y = p.y; if (!p.met) b.dead = true; break;
+      case "aurora": case "quake": b.x += b.vx; break; case "nova": break; case "ram": b.x = p.x - 7 + p.face * 9; b.y = p.y + p.h - 20; if (p.dash <= 0) b.dead = true; break; case "comet": b.x = p.x - 9; b.y = p.y; if (!p.met) b.dead = true; break;
       default: if (b.kind === "wisp" && b.t > 8) steerWisp(b); if (b.grav) b.vy += b.grav; b.x += b.vx; b.y += b.vy;
     }
     const cx = b.x + b.w / 2, cy = b.y + b.h / 2, tx = Math.floor(cx / TILE), ty = Math.floor(cy / TILE);

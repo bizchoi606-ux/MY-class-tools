@@ -7,7 +7,7 @@ const GPAL = {
 const gearOf = p => p.wear || AR;
 /* 파츠가 있으면 그 파츠를 그리는 동안만 색을 바꿔요 */
 function inGear(k, p, fn) { const g = gearOf(p), P = g[k] && GPAL[g.set]; if (!P) return fn(null); const a = CREAM, b = NAVY, c = GOLD; CREAM = P.c; NAVY = P.n; GOLD = P.g; fn(g.set, P); CREAM = a; NAVY = b; GOLD = c; }
-const heroHead = (C, face, t, p) => inGear("head", p, (s, P) => {
+const heroHeadV = (C, face, t, p) => inGear("head", p, (s, P) => {
   if (s === "nova") { if (!OV) glow(-2, -4, 17, "#ffd34d", 0.7); for (let i = 0; i < 9; i++) at(-2.4, -2.4, -2.9 + i * 0.36 + Math.sin(t * 0.03) * 0.05, () => { poly([[7.6, -1.1], [12.4 + (i % 2) * 2.6, 0], [7.6, 1.1]]); paint(cel(P.c, 8, 0, 14, 0), 0.8); }); }
   heroHead0(C, face, t, p); if (!s) return;
   if (s === "aurora") { blob([[1.4, -5.8, 1], [-4.4, -9.4], [-4.6, -14.4], [-0.6, -18.6, 1], [-1.8, -13.8], [0.8, -10.2], [4.6, -10], [7.4, -14.4], [6.8, -18, 1], [10.4, -13], [8.4, -8], [4.8, -5.2, 1]]); paint(cel(["#ffffff", P.g[0], P.g[1]], 3, -18, 2, -5), 1.2); }

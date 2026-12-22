@@ -167,7 +167,7 @@ function heroLeg0(hx, hy, f, C, near, p, gs, gP) {
   return k;
 }
 /* p: 상태, C: [밝음, 기본, 그늘] 무기 색 */
-function heroBody(p, C, t) {
+function heroBodyV(p, C, t) {
   ctx.save(); ctx.scale(HS, HS);
   const q = blendPose(p, POSES[heroPoseName(p)](p, t)), st = heroPoseName(p), free = st !== "hurt" && st !== "win";
   const shoot = p.shootAnim > 0 || p.charge > 24, gun = shoot || q.gunShow, kick = p.muzzle > 0 && free ? p.muzzle * 0.16 : 0;
@@ -199,7 +199,7 @@ function heroBody(p, C, t) {
   }));
   drawScarf(p, C, 0, 1.75, true);
   at(neck[0], neck[1], L * 0.6, () => { blob([[-5, 0.4], [-3, -2.4], [1.6, -2.8], [4.8, -1.2], [5, 1.2], [2.4, 3.4], [-1.4, 3.8], [-4.4, 2.6]]); paint(cel(C, 1.4, -2.8, -1, 3.4), 1.35); seam([[-4, 1.4], [-0.6, 2], [4, -0.4]], dark(C[2], 0.2), 0.6); seam([[-3.6, -0.4], [-0.4, 0.3], [3.4, -1.5]], C[2], 0.5); });
-  const hd = q.head + L * 0.25; at(neck[0] + 0.5 + sn * 2.6, neck[1] - 5.1 + (1 - cs) * 1.6, hd, () => heroHead(C, q.face, t, p), 0.73);
+  const hd = q.head + L * 0.25; at(neck[0] + 0.5 + sn * 2.6, neck[1] - 5.1 + (1 - cs) * 1.6, hd, () => heroHeadV(C, q.face, t, p), 0.73);
   const armN = shoot && free ? gA : q.armN; heroArm(sN[0] - kick, sN[1], armN[0], armN[1], C, true, gun && st !== "hurt", p, t);
   if (BONES) {
     ctx.strokeStyle = "#ff3d7f"; ctx.lineWidth = 0.6; ctx.fillStyle = "#fff"; const J = [];
@@ -217,6 +217,7 @@ function drawHero(p, x, y, scale, white) {
   const t = p.t === undefined ? frame : p.t, ch = p.charge || 0;
   if (ch > 24 && (t >> (ch >= CH_BIG ? 1 : 2)) % 2) C = ch >= CH_BIG ? ["#ffffff", "#fff3bd", "#ffc93c"] : ["#ffffff", C[0], C[1]];
   const sq = p.squash || 0;
+  if (scale <= 1.6 && rigReady()) { const o = OV; if (white) OV = "#ffffff"; rigOutlined(p, C, t, x, y, (p.face || 1) * scale * (1 + sq), scale * (1 - sq)); OV = o; return; }
   ctx.save(); ctx.translate(x, y); ctx.scale((p.face || 1) * scale * (1 + sq), scale * (1 - sq));
   const old = OV; if (white) OV = "#ffffff";
   heroBody(p, C, t); OV = old; ctx.restore();

@@ -106,7 +106,7 @@ const openSkin = s => !s.need || !!save.ach[s.need];
 function wearSkin(s) { CREAM = s.b; NAVY = s.n; WEAPONS.buster.O = s.O; WEAPONS.buster.o = s.o; WEAPONS.buster.C = null; }
 const mySkin = () => SKINS.find(s => s.id === save.skin && openSkin(s)) || SKINS[0];
 const hsl = (h, s, l) => "#" + [0, 8, 4].map(n => { const k = (n + h / 30) % 12, a = s * Math.min(l, 1 - l); return Math.round(255 * (l - a * Math.max(-1, Math.min(k - 3, 9 - k, 1)))).toString(16).padStart(2, "0"); }).join(""), rainbow = h => [hsl(h, 1, 0.8), hsl(h, 0.95, 0.62), hsl((h + 50) % 360, 0.8, 0.42)];
-function tickSkin() { const s = mySkin(); if (s.rb && frame % 4 === 0) { const h = frame % 360; WEAPONS.buster.C = rainbow(h); } }
+function tickSkin() { const s = mySkin(); if (s.rb && frame % 4 === 0) { const h = ((frame % 360) / 30 | 0) * 30; WEAPONS.buster.C = rainbow(h); } }
 wearSkin(mySkin());
 let deco = 0, achPage = 0;
 function updateDeco(t) {
@@ -117,7 +117,7 @@ function updateDeco(t) {
 let selSkin = 0;
 function drawDeco() {
   space(0.2); ["꾸미기", "도전 과제"].forEach((n, i) => { panel(8 + i * 122, 5, 118, 18, deco === i); T(n + (i ? ` ${Object.keys(save.ach).length}/${ACH.length}` : ""), 67 + i * 122, 8, { size: 11.5, align: "center", color: deco === i ? "#ffd34d" : "#b8acd8" }); });
-  if (deco === 0) { SKINS.forEach((s, i) => { const x = 8 + (i % 5) * 49, y = 30 + (i / 5 | 0) * 80, on = openSkin(s), me = mySkin() === s; panel(x, y, 45, 60, selSkin === i, me ? "#6aff9a" : "#ffd34d"); wearSkin(s); if (s.rb) WEAPONS.buster.C = rainbow(frame % 360); const o = OV; if (!on) OV = "#3a2f80"; show("skin" + i, x + 21, y + 53, 1.4, { pose: selSkin === i ? "run" : "idle", weapon: "buster", wear: NOGEAR }, selSkin === i ? 1.3 : 0.2, 0); OV = o; T(on ? s.name : "🔒", x + 22.5, y + 62, { size: 10, align: "center", color: me ? "#6aff9a" : "#ffffff", max: 46 }); }); wearSkin(mySkin()); T(tch() ? "눌러서 갈아입기" : "X: 갈아입기 · S: 도전 과제", SW / 2, 192, { size: 9.5, align: "center", color: "#fff3bd" }); }
+  if (deco === 0) { SKINS.forEach((s, i) => { const x = 8 + (i % 5) * 49, y = 30 + (i / 5 | 0) * 80, on = openSkin(s), me = mySkin() === s; panel(x, y, 45, 60, selSkin === i, me ? "#6aff9a" : "#ffd34d"); wearSkin(s); if (s.rb) WEAPONS.buster.C = rainbow(((frame % 360) / 30 | 0) * 30); const o = OV; if (!on) OV = "#3a2f80"; ctx.save(); rrect(x + 1, y + 1, 43, 58, 4); ctx.clip(); show("skin" + i, x + 21, y + 53, 1.4, { pose: selSkin === i ? "run" : "idle", weapon: "buster", wear: NOGEAR }, selSkin === i ? 1.3 : 0.2, 0); ctx.restore(); OV = o; T(on ? s.name : "🔒", x + 22.5, y + 62, { size: 10, align: "center", color: me ? "#6aff9a" : "#ffffff", max: 46 }); }); wearSkin(mySkin()); T(tch() ? "눌러서 갈아입기" : "X: 갈아입기 · S: 도전 과제", SW / 2, 192, { size: 9.5, align: "center", color: "#fff3bd" }); }
   else { ACH.slice(achPage * 9, achPage * 9 + 9).forEach((a, i) => { const y = 28 + i * 18.6, d = save.ach[a[0]]; panel(8, y, SW - 16, 17, false); star(20, y + 8.6, 5.4, 2.6); paint(d ? GOLD[1] : "#4a3f80", 1.1); T(a[1], 32, y + 3, { size: 10.5, color: d ? "#ffd34d" : "#8a7ec0" }); T(a[2], SW - 14, y + 4, { size: 9, align: "right", color: d ? "#ffffff" : "#8a7ec0", max: 134 }); }); T(`${achPage + 1}/2 · 눌러서 넘기기`, SW / 2, 196, { size: 9, align: "center", color: "#b8acd8" }); }
   T("◀ 돌아가기", 8, 209, { size: 10, color: "#ffd34d" });
 }

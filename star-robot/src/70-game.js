@@ -538,7 +538,7 @@ function damageBoss(b, u) {
     b.hp = 0; eBullets = []; hazards = []; player.charge = 0; player.lock = 9999; b.wind = 0; b.act = null; b.spiral = 0;
     if (b.def.final && b.phase === 1) {
       Object.assign(b, { phase: 2, fly: true, x: b.x + b.w / 2 - 18, y: b.y - 10, w: 36, h: 36, intro: true, roar: 0, rage: false, pattern: b.def.pattern2, pi: 0, ty: 84, spd: 0.05, inv: 0, cool: 0, vis: true, vx: 0, vy: 0, tele: 0, dashing: false });
-      b.tx = b.x; rings(b.x + 18, b.y + 18, "#ff3a5a"); boom(b.x + 18, b.y + 18, 3); shake = 22; sfx.boom(); hitStop(14); say("개기일식!", "#ff5a7a");
+      b.tx = b.x; rings(b.x + 18, b.y + 18, "#ff3a5a"); boom(b.x + 18, b.y + 18, 3); shake = 22; sfx.boom(); hitStop(14); say(TXT("wake", "개기일식!"), "#ff5a7a");
     } else { b.dead = true; Music.stop(); hitStop(16); shake = 12; slow = 80; flash = 0.8; sfx.mega(); run.last = u.el || u.wk; focus = { x: b.x + b.w / 2, y: b.y + b.h / 2, t: 110 }; if (rush < 0) bossAch(b, u); }
   }
   return "hit";

@@ -9,10 +9,10 @@ const TALK = { // b 보스, h 우리 편
   leaf: [["b", "숲에 든 자, 발소리가 너무 크구나."], ["h", "미안! 그래도 별빛은 꼭 필요해."], ["b", "그렇다면 내 두 칼을 넘어 보아라."]],
   rock: [["b", "우호! 별 반짝반짝, 고르락 거!"], ["h", "예쁘지? 하늘에 있으면 더 예뻐."], ["b", "우우… 그래도 싸운다! 쿵쿵!"]],
   shadow: [["b", "어둠은 편안하단다. 너도 불을 끄렴."], ["h", "어두워도 괜찮아. 내가 빛나면 되니까."], ["b", "그 빛, 얼마나 버티는지 보자꾸나."]],
-  final: [["b", "여기까지 온 꼬마 별은 네가 처음이다."], ["h", "이클립스! 왜 별빛을 훔친 거야?"], ["b", "아무도 밤하늘의 나를 봐 주지 않았으니까!"], ["h", "그럼 이제 내가 똑똑히 봐 줄게. 덤벼!"]],
+  final: [["b", "여기까지 온 꼬마 별은 네가 처음이다."], ["h", FNAME + "! 왜 별빛을 훔친 거야?"], ["b", "아무도 밤하늘의 나를 봐 주지 않았으니까!"], ["h", "그럼 이제 내가 똑똑히 봐 줄게. 덤벼!"]],
   final2: [["b", "모든 빛을… 삼켜 버리겠다!"], ["h", "여덟 별빛아, 나한테 힘을 빌려줘!"]],
 };
-function startTalk(id) { if (rush >= 0 || talkSeen.has(id) || !TALK[id]) return; talkSeen.add(id); talk = { L: TALK[id], i: 0, n: 0, t: 0, id }; Music.duck(0.45); }
+function startTalk(id) { if (rush >= 0 || talkSeen.has(id) || !TALK[id]) return; const Q = CAST && CAST.talk, L = !Q ? TALK[id] : id === "final" ? [...Q[HERO.id], ...Q.all] : Q[id] || TALK[id]; talkSeen.add(id); talk = { L, i: 0, n: 0, t: 0, id }; Music.duck(0.45); }
 function updateTalk(t) {
   const k = talk, s = k.L[k.i][1]; k.t++; if (k.n < s.length && k.t % 2 === 0) { k.n++; if (k.n % 2 && s[k.n - 1] !== " ") sfx.talk(); }
   if (edge("start")) { talk = null; Music.duck(1); return; }
@@ -25,12 +25,12 @@ function drawTalk() {
   const y = 26 - (1 - e) * 80, col = B ? curDef.col : HERO.col; rrect(8, y, SW - 16, 62, 8); ctx.fillStyle = "rgba(20,12,52,0.95)"; ctx.fill(); ctx.strokeStyle = col; ctx.lineWidth = 1.8; ctx.stroke();
   const px = B ? SW - 58 : 14; ctx.save(); rrect(px, y + 6, 44, 50, 6); ctx.fillStyle = dark(col, 0.65); ctx.fill(); ctx.clip(); glow(px + 22, y + 30, 40, col, 0.6);
   const speak = k.n < s.length && (frame >> 2) % 2 ? 1 : 0; if (B) { if (boss && boss.phase === 2) drawBossArt("core", px + 22, y + 53, 1, 1, { t: frame }); else { const [dx, dy, q] = PORT[curDef.art]; drawBossArt(curDef.art, px + 22 - dx * 0.8, y + dy * 0.98 + 2 - speak, -1, q, { t: frame, rage: false }); } } else if (!drawFace(px + 22, y + 82 - speak, 74)) at(px + 21, y + 41 - speak, 0, () => heroHead(heroCol("buster"), null, frame, player), 3); ctx.restore(); rrect(px, y + 6, 44, 50, 6); ctx.strokeStyle = col; ctx.lineWidth = 1.2; ctx.stroke();
-  const tx = B ? 18 : 66; T(B ? curDef.name : HERO.name, tx, y + 7, { size: 11, color: lite(col, 0.45) }); let left = k.n; wrap(s, 17).forEach((l, i) => { T(l.slice(0, Math.max(0, left)), tx, y + 23 + i * 14, { size: 11.5, max: 174 }); left -= l.length + 1; });
+  const tx = B ? 18 : 66; T(B ? curDef.name : HERO.nick ? `${HERO.nick} ${HERO.name}` : HERO.name, tx, y + 7, { size: 11, color: lite(col, 0.45) }); let left = k.n; wrap(s, 17).forEach((l, i) => { T(l.slice(0, Math.max(0, left)), tx, y + 23 + i * 14, { size: 11.5, max: 174 }); left -= l.length + 1; });
   if (k.n >= s.length && (frame >> 4) % 2) T("▼", B ? SW - 68 : SW - 20, y + 47, { size: 9, align: "center", color: "#ffd34d" });
 }
 
 /* ============ 이야기(오프닝) ============ */
-const STORY = ["밤마다 별들이 반짝이던 작은 마을이 있었어요.", "그런데 어느 밤, 칠흑 황제 이클립스가 나타나…", "하늘의 별빛을 몽땅 빼앗아 갔어요!", "그때, 별똥별 일곱 개가 고물 창고에 떨어졌고", "일곱 로봇이 눈을 떴어요. 이름은 식세븐즈!", "일식을 막고 별빛을 되찾으러, 출동이다!"];
+const STORY = ["밤마다 별들이 반짝이던 작은 마을이 있었어요.", `그런데 어느 밤, ${FINAL.kind} ${FNAME}가 나타나…`, "하늘의 별빛을 몽땅 빼앗아 갔어요!", "그때, 별똥별 일곱 개가 고물 창고에 떨어졌고", "일곱 로봇이 눈을 떴어요. 이름은 식세븐즈!", "일식을 막고 별빛을 되찾으러, 출동이다!"];
 const SCN = 230; let storyNext = null;
 function openStory(next) { storyNext = next; state = "story"; st = 0; Music.play("story"); }
 function updateStory(t) {
@@ -79,10 +79,10 @@ function drawResult() {
 
 /* ============ 도전 과제와 꾸미기 ============ */
 const ACH = [
-  ["practice", "준비 완료", "연습장을 끝까지 통과"], ["first", "첫 별빛", "보스 한 명 이기기"], ["all8", "여덟 별빛", "8보스 모두 이기기"], ["final", "아침이 온다", "이클립스 이기기"],
+  ["practice", "준비 완료", "연습장을 끝까지 통과"], ["first", "첫 별빛", "보스 한 명 이기기"], ["all8", "여덟 별빛", "8보스 모두 이기기"], ["final", "아침이 온다", FNAME + " 이기기"],
   ["s1", "빛나는 실력", "S등급 받기"], ["sall", "밤하늘의 전설", "모든 스테이지 S등급"], ["nohit", "바람처럼", "보스전에서 한 번도 안 맞기"], ["weak", "약점 박사", "약점 무기로 마무리"],
   ["buster", "기본이 최고", "기본 무기만으로 보스 이기기"], ["zones", "모험왕", "특별 장면 9개 모두 통과"], ["seed3", "씨앗 농부", "별씨앗 3개 모으기"], ["seed9", "별씨앗 정원", "별씨앗 9개 모으기"],
-  ["kick", "벽차기 선수", "벽차기 100번"], ["kill", "졸개 청소부", "졸개 200마리 물리치기"], ["bit", "별부자", "별조각 1000개 모으기"], ["rush", "아홉 번의 승부", "보스 러시 완주"], ["hard", "진짜 영웅", "어려움에서 이클립스 이기기"], ["armor1", "새 갑옷", "아머 하나 완성하기"],
+  ["kick", "벽차기 선수", "벽차기 100번"], ["kill", "졸개 청소부", "졸개 200마리 물리치기"], ["bit", "별부자", "별조각 1000개 모으기"], ["rush", "아홉 번의 승부", "보스 러시 완주"], ["hard", "진짜 영웅", `어려움에서 ${FNAME} 이기기`], ["armor1", "새 갑옷", "아머 하나 완성하기"],
 ];
 function ach(id) { if (save.ach[id]) return; const a = ACH.find(q => q[0] === id); if (!a) return; save.ach[id] = 1; writeSave(); achQ.push(a); }
 let achQ = [], achT = 0;

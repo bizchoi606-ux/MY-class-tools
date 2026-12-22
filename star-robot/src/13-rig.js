@@ -70,7 +70,7 @@ function rigArm(p, C, sx, sy, up, el, near, gun, mode, t, aim) {
 function aimPose(H, p, st) {
   const k = p.shootAnim > 0 ? clamp(1 - p.shootAnim / (H.id === "kang" ? 12 : 14), 0, 1) : -1, e = ease(clamp(k * 2.4, 0, 1)), c = p.combo || 0;
   switch (H.id) {
-    case "jin": return k < 0 ? [[2.5, -1], [0.7, -0.9], -0.9] : c % 3 === 1 ? [[lerp(-0.3, 2.5, e), -0.35], [-0.5, -0.8], lerp(0.7, -0.5, e)] : [[lerp(2.9, 0.35, e), -0.3], [-0.6, -0.7], lerp(-1, 0.45, e)];
+    case "jin": if (H.kick && k >= 0 && c % 3 === 2) return [[lerp(1.2, -0.9, e), -0.7], [lerp(0.6, 1.5, e), -0.6], 0.4]; return k < 0 ? [[2.5, -1], [0.7, -0.9], -0.9] : c % 3 === 1 ? [[lerp(-0.3, 2.5, e), -0.35], [-0.5, -0.8], lerp(0.7, -0.5, e)] : [[lerp(2.9, 0.35, e), -0.3], [-0.6, -0.7], lerp(-1, 0.45, e)];
     case "haru": return [keys.up && p === player ? [2.3, 0] : [1.45, 0.05], p.shootAnim > 11 ? [-0.2, -2] : [1.1, -1.7]];
     case "rumi": return k < 0 ? [[2.6, -0.5], [0.8, -0.9]] : [[lerp(2.7, 1.2, e), -0.25], [-0.5, -0.8]];
     case "kang": return k < 0 ? [[-1.1, -1.7], [1.2, -0.9]] : c % 2 ? [[-0.4, -1.9], [lerp(0.4, 1.62, e), lerp(-1.4, 0, e)]] : [[lerp(-0.4, 1.55, e), lerp(-1.6, 0.02, e)], [0.3, -2]];
@@ -101,7 +101,7 @@ function rigBody(p, C, t) {
   const gA = shoot && free ? aimPose(H, p, st) : null, aF = gA && gA[1] && !["run", "dash", "wall"].includes(st) || gA && gA[1] && H.id === "kang" ? gA[1] : q.armF; p.heldA = ["idle", "duck", "land"].includes(st) ? 0.85 + Math.sin(t * 0.045) * 0.03 : st === "win" ? -1.35 : 2.7;
   rigArm(p, Cb, sF[0], sF[1], aF[0], aF[1], false, false, mode, t);
   const flat = p.onGround !== false && ["idle", "run", "duck", "dash", "land", "skid"].includes(st); if (flat) { ctx.save(); ctx.beginPath(); ctx.rect(-60, -90, 120, 90.8); ctx.clip(); }
-  rigLeg(p, Cb, hx + 1.6 * cs, hy, q.far, false, mode); disc(hx, hy - 0.4, 2.7, 2.2); paint(OV || "#241c40", 0.8); rigLeg(p, Cb, hx - 1.2 * cs, hy + 0.2, q.near, true, mode); if (flat) ctx.restore();
+  rigLeg(p, Cb, hx + 1.6 * cs, hy, q.far, false, mode); disc(hx, hy - 0.4, 2.7, 2.2); paint(OV || "#241c40", 0.8); { const kk = H.kick && p.shootAnim > 0 && free && st !== "wall" && (p.combo || 0) % 3 === 2 ? ease(clamp((14 - p.shootAnim) / 5, 0, 1)) * (p.shootAnim < 3 ? p.shootAnim / 3 : 1) : 0; rigLeg(p, Cb, hx - 1.2 * cs, hy + 0.2, kk ? [lerp(q.near[0], 15.4, kk), lerp(q.near[1], -17, kk), lerp(q.near[2] || 0, -1.35, kk)] : q.near, true, mode); } if (flat) ctx.restore();
   rigPut(bs, "body", hx, hy + 0.6, L, Cb, mode);
   if (!OV && !own) { const c = loc(...({ meteor: [1, -5.6], aurora: [1.4, -8.4], nova: [2.4, -7] })[bs]); glow(c[0], c[1], 6 + Math.sin(t * 0.08) * 1.4 + (ch > 24 ? 4 : 0), { meteor: "#4fe0ff", aurora: "#ff7ad8", nova: "#ff8a2a" }[bs], 0.55); }
   if (SC_) drawScarf(p, SC_, 0, sw, true);

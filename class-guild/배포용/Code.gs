@@ -353,10 +353,24 @@ function heads_() {
 /* 경험치는 개인 성장과 학급 보스 공격에 함께 쓰입니다. 빼앗는 기능은 두지 않습니다. */
 function grant_(s, xp, gold, stat, text) {
   s.경험치 += xp; s.골드 += gold;
+  var w = week_(s); w.n += xp; s.업적.w = w;
   if (stat) s.능력치[stat] = (s.능력치[stat] || 0) + xp;
   touch_('모험가');
   add_('기록', { ID: uid_(), 시각: now_(), 번호: s.번호, 내용: text, 경험치: xp, 골드: gold, 능력: stat || '', 취소: false });
   hit_(xp);
+}
+/* 주간 경험치: k 이번 주 월요일, n 이번 주, p 지난주, q 지지난주 */
+function week_(s) {
+  var w = s.업적.w || {}, now = monday_(today_()), gap = w.k ? Math.round(days_(w.k, now) / 7) : 9;
+  if (gap === 0) return w;
+  return { k: now, n: 0, p: gap === 1 ? w.n : 0, q: gap === 1 ? w.p : gap === 2 ? w.n : 0 };
+}
+/* 이번 주 빛나는 모험가: 친구가 아니라 자기의 지지난주와 견주어 지난주에 많이 자란 세 명(같으면 다섯 명까지). 번호순으로 돌려주어 순위를 만들지 않습니다. */
+function stars_(stu) {
+  if (get_('빛나는사용', 'O') !== 'O') return [];
+  var all = stu.filter(function (s) { return s.별명; }).map(function (s) { var w = week_(s); return { s: s, p: w.p, q: w.q, up: w.p - w.q }; })
+    .filter(function (x) { return x.p >= 30 && x.up > 0; }).sort(function (a, b) { return b.up - a.up; });
+  return all.filter(function (x, i) { return i < 3 || (i < 5 && x.up === all[2].up); }).sort(function (a, b) { return a.s.번호 - b.s.번호; });
 }
 function activeBoss_() { return rows_('보스').filter(function (b) { return b.상태 === '전투'; })[0] || null; }
 function hit_(power) {
@@ -405,6 +419,9 @@ function state_(who) {
     quests: rows_('신청').filter(function (r) { return r.상태 === '승인' && r.시각.slice(0, 10) >= mon; }).length };
   var fresh = rows_('배움').filter(function (r) { return r.상태 === '확인' && r.시각.slice(0, 10) >= mon; });
   out.guild.learn = fresh.length; out.guild.cheer = fresh.reduce(function (a, r) { return a + Object.keys(r.응원).length; }, 0);
+
+  out.starOn = get_('빛나는사용', 'O') === 'O';
+  out.stars = stars_(stu).map(function (x) { return T ? { no: x.s.번호, p: x.p, q: x.q } : { by: face_(x.s), mine: x.s.번호 === who }; });
 
   var nick = {}; rows_('모험가').forEach(function (s) { nick[s.번호] = s; });
   var learn = function (r) {
@@ -672,6 +689,8 @@ var ACTIONS = {
     var s = student_(r.번호), b = activeBoss_();
     s.경험치 = Math.max(0, s.경험치 - r.경험치); s.골드 = Math.max(0, s.골드 - r.골드); s.확인 = Math.min(s.확인, s.경험치);
     if (r.능력) s.능력치[r.능력] = Math.max(0, (s.능력치[r.능력] || 0) - r.경험치);
+    var wk = week_(s), day = r.시각.slice(0, 10), slot = day >= wk.k ? 'n' : day >= shift_(wk.k, -7) ? 'p' : day >= shift_(wk.k, -14) ? 'q' : '';
+    if (slot) { wk[slot] = Math.max(0, wk[slot] - r.경험치); s.업적.w = wk; }
     if (b) { b.남은체력 = Math.min(b.체력, b.남은체력 + r.경험치); touch_('보스'); }
     else set_('모은힘', Math.max(0, Number(get_('모은힘', 0)) - r.경험치));
     r.취소 = true; touch_('기록'); touch_('모험가');
@@ -749,6 +768,7 @@ var ACTIONS = {
     if (d.invest) quoteSheet_();       // 시트를 먼저 만들고 저장하므로 맨 앞에 둠
     if (d.invest !== undefined) set_('투자사용', d.invest ? 'O' : 'X');
     if (d.investMax !== undefined) set_('투자한도', int_(d.investMax, 10, 9999));
+    if (d.starOn !== undefined) set_('빛나는사용', d.starOn ? 'O' : 'X');
     if (d.ddayName !== undefined) set_('디데이이름', clip_(d.ddayName, 20));
     if (d.ddayDate !== undefined) set_('디데이날짜', isDay_(d.ddayDate) ? d.ddayDate : '');
     if (d.roles) set_('역할표', JSON.stringify(d.roles.slice(0, 40).map(function (x) { return [clip_(x[0], 20), clip_(x[1], 60)]; }).filter(function (x) { return x[0]; })));

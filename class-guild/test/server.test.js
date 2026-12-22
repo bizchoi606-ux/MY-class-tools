@@ -168,5 +168,19 @@ test('자료실, 디데이, 역할 설명, 우리 반 현황', () => {
   assert.strictEqual(G.g.mem.sheets['모험가'][0][19], '업적'); assert(!JSON.stringify(s.mates).includes('업적'));
 });
 
+test('빛나는 모험가: 자기의 지난 기록과 견주고 숫자와 순위를 보내지 않는다', () => {
+  const G = fresh(), a = login(G, 1), t = teacher(G); make(G, a, '하늘'); make(G, login(G, 2), '바다'); make(G, login(G, 3), '구름');
+  const now = G.monday_(G.today_()), put = (no, w) => { G.reset(); G.find_('모험가', no).업적.w = w; G.touch_('모험가'); G.flush_(); }, view = k => G.call(k, 'state').data.state.stars;
+  assert.deepStrictEqual(view(a), []);
+  put(1, { k: now, n: 0, p: 200, q: 200 }); put(2, { k: G.shift_(now, -7), n: 60, p: 10, q: 0 }); put(3, { k: now, n: 0, p: 20, q: 0 });
+  let s = view(a); assert.deepStrictEqual(s.map(x => x.by.nick), ['바다']); assert.strictEqual(s[0].mine, false); assert.deepStrictEqual(Object.keys(s[0].by).sort(), ['gear', 'job', 'look', 'nick', 'role']); assert.deepStrictEqual(Object.keys(s[0]).sort(), ['by', 'mine']);
+  assert.deepStrictEqual(view(t), [{ no: 2, p: 60, q: 10 }]);
+  put(1, { k: now, n: 0, p: 90, q: 10 }); assert.deepStrictEqual(view(t).map(x => x.no), [1, 2]);
+  put(2, { k: G.shift_(now, -14), n: 60, p: 10, q: 0 }); assert.deepStrictEqual(view(t).map(x => x.no), [1]);
+  G.call(t, 'gift', { nos: [2], xp: 50, gold: 0 }); G.reset(); assert.deepStrictEqual(G.find_('모험가', 2).업적.w, { k: now, n: 50, p: 0, q: 60 });
+  G.call(t, 'undo', { id: G.rows_('기록').slice(-1)[0].ID }); G.reset(); assert.strictEqual(G.find_('모험가', 2).업적.w.n, 0);
+  G.call(t, 'settings', { starOn: false }); assert.deepStrictEqual(view(a), []);
+});
+
 let bad = 0; for (const [n, f] of T) { try { f(); console.log('통과  ' + n); } catch (e) { bad++; console.log('실패  ' + n + '\n' + e.stack); } }
 console.log(`${T.length - bad}/${T.length}`); process.exit(bad ? 1 : 0);

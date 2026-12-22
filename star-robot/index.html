@@ -1627,7 +1627,7 @@ function drawCrewShot(b, x, y, d, t) {
     case "jab": { const k = b.t / 9, E = elC(b.el, "#fff6d8", "#ffb04a", "#c4240c"); glow(x, y, 15, E[1], 0.8 * (1 - k)); ctx.globalAlpha = 1 - k * 0.7; blob([[x + d * 9, y], [x + d * 3, y - 8], [x - d * 10, y - 6, 1], [x - d * 3, y], [x - d * 10, y + 6, 1], [x + d * 3, y + 8]]); paint(E[1], 0.9, E[2]); disc(x + d * 3, y, 4, 4.6); ctx.fillStyle = E[0]; ctx.fill(); ctx.globalAlpha = 1; break; }
     case "kick": if (b.c === 3) drawSlashArc(player.x + player.w / 2 - cam.x + b.f * 3, player.y + player.h - 17, b.f, b.t / 14, 1, 1.12, b.el || KICKC); else { const k = b.t / 11, E = b.el ? elC(b.el) : KICKC, X = player.x + 6 - cam.x + b.f * 24, Y = player.y + 8; ctx.globalAlpha = 1 - k * 0.8; blob([[X + b.f * 12, Y], [X + b.f * 2, Y - 8], [X - b.f * 16, Y - 4, 1], [X - b.f * 5, Y], [X - b.f * 16, Y + 5, 1], [X + b.f * 2, Y + 8]]); paint(E[1], 0.9, E[2]); disc(X + b.f * 3, Y, 5, 4); ctx.fillStyle = E[0]; ctx.fill(); ctx.globalAlpha = 1; } break;
     case "flail": { const hx = player.x + 6 - cam.x + b.f * 7, hy = player.y + player.h - 16; (b.tr = b.tr || []).push([b.x + b.w / 2, y]); if (b.tr.length > 9) b.tr.shift(); if (b.tr.length > 3) { ctx.globalAlpha = 0.55; brushStroke(b.tr.map(q => [q[0] - cam.x, q[1]]), 13 * b.s, elC(b.el, "#ffffff", "#ff9a6a", "#a82a1a"), 4, true); ctx.globalAlpha = 1; } chain(hx, hy, x, y); if (b.el) glow(x, y, 22 * b.s, WEAPONS[b.el].O, 0.9); ico("i_ball", x, y, 18 * b.s, 1, t * 0.35 * b.f); break; }
-    case "orb": { const E = elC(b.el, "#ffffff", "#8fe4ff", "#3a7af0"); if (t % 2 === 0 && parts.length < 200) parts.push({ x: x + cam.x + rnd(-3, 3), y: y + rnd(-3, 3), vx: 0, vy: 0, life: 24, max: 24, color: b.el ? E[1] : VANGOGH[(t >> 1) % 6], size: 1.6, px: true }); glow(x, y, 15, E[1], 0.9); star(x, y, 6.4, 2.8, 4, t * 0.16); paint(cel(E, x, y - 6, x, y + 6), 1); disc(x, y, 1.9); ctx.fillStyle = "#ffffff"; ctx.fill(); break; }
+    case "orb": { const E = elC(b.el, "#ffffff", "#8fe4ff", "#3a7af0"); if (state === "play" && t % 2 === 0 && parts.length < 200) parts.push({ x: x + cam.x + rnd(-3, 3), y: y + rnd(-3, 3), vx: 0, vy: 0, life: 24, max: 24, color: b.el ? E[1] : VANGOGH[(t >> 1) % 6], size: 1.6, px: true }); glow(x, y, 15, E[1], 0.9); star(x, y, 6.4, 2.8, 4, t * 0.16); paint(cel(E, x, y - 6, x, y + 6), 1); disc(x, y, 1.9); ctx.fillStyle = "#ffffff"; ctx.fill(); break; }
     default: return false;
   }
   if (b.el && !["slash", "blast", "kick"].includes(b.kind)) elSpark(x, y, b.charged || b.mid ? 13 : 7, b.el, t);
@@ -3917,12 +3917,12 @@ function draw() {
 }
 let holdT = 0, last = performance.now(), acc = 0, fpsN = 0, fpsT = 0, cpu = 0;
 function loop(now) {
+  requestAnimationFrame(loop); // 먼저 예약해 두면 그림 하나가 잘못돼도 게임이 멈추지 않아요
   const dt = now - last; last = now; acc += Math.min(100, dt);
   while (acc >= 1000 / 60) { if (!holdT) update(); acc -= 1000 / 60; }
   const t0 = performance.now(); draw(); cpu += performance.now() - t0;
   // 느린 기기에서는 해상도를 조금 낮춰서 부드럽게
   if (dt < 200 && !save.dot) { fpsT += dt; if (++fpsN >= 150) { const a = fpsT / fpsN, c = cpu / fpsN; if (SC > 3 && a > 21) setRes(3); else if (SC > 2 && a > 24 && c > 10) setRes(2); fpsN = fpsT = cpu = 0; } }
-  requestAnimationFrame(loop);
 }
 if (document.fonts && document.fonts.load) document.fonts.load('24px "Do Hyeon"', "가각간갈감갑값갔강같개갯거건걸검것겉게겨격견결겹겼경곁계고곡곤골곱곳공과관광괜교구굴굵권귀귄그근글금급기긴길깃깊까깐깔깜깨꺼꺾께껴꼬꼭꽂꽃꾸꾹꿀꿈꿔꿰뀌뀔끄끈끊끌끔끝끼나낙난날남낫났낮내낸냈냠너넌넓넘넣네노녹놀농높놓누눈눌눕눠뉴느는늘능늬니님닝다닥단닫달답당닿대댄더던덜덟덩데도독돈돌동돼됐되두둘둠둡둥둬뒤뒷드득든들듯등디딩딪따딱딸땅때땡떠떨떴떼또똥뚝뚫뛰띠라락람랑래러런럼럽렀렁렇레렘려력렴렷렸로록론롤롱뢰료루류르륵른를름릎리릭린릴림립릿마막만많말맛망맞매맨머먹먼멀멈멋메멜멧며면명모목몸못몽무묵문물뭇미민밀밑바박반받발밝밟밤방배백버벅번벌범법벗베벽변별볏병보복본볼봄봇봉봐부북분불붓붙브븐블비빌빛빠빡빨빼빽뻐뻥뼈뾰뿐쁘사산살삼샀상새색생서석섞선설섬섭성세셀셋소속손솟쇠수숙순술숨숫숲숴쉬쉴쉿슐슛스슨슬슴습승시식신실싫심싸쌍쌓쌘써쏘쓰쓸씨씩씬아악안않알암압앗았앙앞애액야약양어억언얹얻얼엄업없었에엣여연열엽영옆예오온올옮옷와완왔왕왜왼요용우운울움웅워원위윗유으은을음응의이인일임입있잎자작잘잠잡장저적전절점정제져졌조족졸좀좁종좌주준줄중줘쥐즈지직진질짐집짓짜짝짧째쩍쪽쫙쯤찌찍차착찮참창찾처천철첫청체쳐쳤초총최추축출춤충춰츠치친칠침카칸칼캄캐캔캡커컨켜켬코쾅쿵크큰클큼키타탄탈탑탕태터턱털테텐토톡통퇴투툼튀트특튼틀티파판팔팡패퍼펑페펜펭펴편평포폭폰폴표푸풀품풍프플피픽필하한할함합해햇했행향허험헤헬혀형혜호혼홉화확활황회획횟효후훔훨휘휙휴흉흑흔흘흡흥흰히힌힘").catch(() => {});
 

@@ -303,12 +303,12 @@ function draw() {
 }
 let holdT = 0, last = performance.now(), acc = 0, fpsN = 0, fpsT = 0, cpu = 0;
 function loop(now) {
+  requestAnimationFrame(loop); // 먼저 예약해 두면 그림 하나가 잘못돼도 게임이 멈추지 않아요
   const dt = now - last; last = now; acc += Math.min(100, dt);
   while (acc >= 1000 / 60) { if (!holdT) update(); acc -= 1000 / 60; }
   const t0 = performance.now(); draw(); cpu += performance.now() - t0;
   // 느린 기기에서는 해상도를 조금 낮춰서 부드럽게
   if (dt < 200 && !save.dot) { fpsT += dt; if (++fpsN >= 150) { const a = fpsT / fpsN, c = cpu / fpsN; if (SC > 3 && a > 21) setRes(3); else if (SC > 2 && a > 24 && c > 10) setRes(2); fpsN = fpsT = cpu = 0; } }
-  requestAnimationFrame(loop);
 }
 if (document.fonts && document.fonts.load) document.fonts.load('24px "Do Hyeon"', /*GLYPHS*/"가"/*GLYPHS*/).catch(() => {});
 

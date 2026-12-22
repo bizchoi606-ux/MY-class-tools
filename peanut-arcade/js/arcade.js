@@ -1,7 +1,7 @@
 "use strict";
 /* ───── 고전 아케이드 ───── */
 
-game({id: "surf", kind: 2, name: "파도 달리기", how: "바위와 상어를 뛰어넘어요. 공중에서 한 번 더 누르면 두 번 뛰어요. 갈매기 밑으로는 그냥 지나가요.", keys: "스페이스", fmt: v => v + "m",
+game({id: "surf", kind: 5, name: "파도 달리기", how: "바위와 상어를 뛰어넘어요. 공중에서 한 번 더 누르면 두 번 뛰어요. 갈매기 밑으로는 그냥 지나가요.", keys: "스페이스", fmt: v => v + "m",
   size: (w, h) => h > w ? [360, 440] : [560, 320],
   icon(c) { box(c, 0, 0, 96, 56, "#9be7ea"); sea(c, 96, 56, 42, 0, 5); board(c, 26, 26, 24, -.1); spr(c, "rock", 60, 38, 18); spr(c, "nut", 44, 12, 12); spr(c, "nut", 60, 9, 12); spr(c, "gull", 84, 16, 18); },
   start(A) {
@@ -29,7 +29,7 @@ game({id: "surf", kind: 2, name: "파도 달리기", how: "바위와 상어를 �
   }});
 function board(c, x, y, s, r) { c.save(); c.translate(x, y); c.rotate(r || 0); spr(c, "cap", 0, -s * .06, s); const w = s * .62; c.fillStyle = INK; c.fillRect(-w - 1, s * .38, w * 2 + 2, s * .19); c.fillStyle = "#ffd23f"; c.fillRect(-w + 1.5, s * .38 + 2, w * 2 - 3, s * .19 - 4); c.restore(); }
 
-game({id: "ice", kind: 2, name: "빙산 깨기", how: "막대를 움직여 공을 튕겨요. ‘길’을 받으면 막대가 길어지고 ‘공’을 받으면 공이 늘어나요. 목숨은 3개예요.", keys: "← → 와 스페이스",
+game({id: "ice", kind: 5, name: "빙산 깨기", how: "막대를 움직여 공을 튕겨요. ‘길’을 받으면 막대가 길어지고 ‘공’을 받으면 공이 늘어나요. 목숨은 3개예요.", keys: "← → 와 스페이스",
   icon(c) { box(c, 0, 0, 96, 56, "#1c4fa0"); for (let r = 0; r < 3; r++) for (let k = 0; k < 7; k++) if (!(r === 2 && (k === 3 || k === 4))) box(c, 6 + k * 12, 5 + r * 8, 11, 7, ["#fff", "#9be7ea", "#25c9ba"][r], 1); disc(c, 52, 34, 4, "#ffd23f", 1.5); box(c, 32, 46, 30, 6, "#ff5a4e", 2); },
   start(A) {
     const K = 8, bw = 42, bh = 20, x0 = 12, Y = A.H - 44; let lv = 1, life = 3, score = 0, px = A.W / 2, tx = px, wide = 0, balls, br, items = [], dir = {}, stuck = true, t = 0, done = false; const col = ["", "#9be7ea", "#ffffff", "#ff9ec1"];
@@ -63,7 +63,7 @@ game({id: "ice", kind: 2, name: "빙산 깨기", how: "막대를 움직여 공�
     };
   }});
 
-game({id: "snake", kind: 2, name: "바다뱀", how: "화면을 밀어서 방향을 바꿔요. 물고기를 먹으면 길어져요. 벽이나 몸에 닿으면 끝나요.", keys: "방향키", fmt: v => v + "점",
+game({id: "snake", kind: 5, name: "바다뱀", how: "화면을 밀어서 방향을 바꿔요. 물고기를 먹으면 길어져요. 벽이나 몸에 닿으면 끝나요.", keys: "방향키", fmt: v => v + "점",
   size: () => [360, 432],
   icon(c) { box(c, 0, 0, 96, 56, "#25a9b8"); [[10, 38], [20, 38], [30, 38], [40, 38], [40, 28], [40, 18], [50, 18], [60, 18]].forEach(([x, y], i) => box(c, x, y, 11, 11, i % 2 ? "#ffd23f" : "#ffe884", 1.5)); box(c, 64, 21, 2, 2, INK); box(c, 64, 25, 2, 2, INK); spr(c, "fish", 82, 24, 17, {flip: true}); },
   start(A) {

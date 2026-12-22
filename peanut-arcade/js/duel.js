@@ -9,7 +9,7 @@ const half = (A, x, y) => A.port ? (y > A.H / 2 ? 0 : 1) : (x < A.W / 2 ? 0 : 1)
 function seat(A, c, p, f) { c.save(); if (A.port) { c.translate(A.W / 2, p ? A.H / 4 : A.H * .75); if (p && A.vs !== "bot") c.rotate(Math.PI); f(A.W, A.H / 2); } else { c.translate(p ? A.W * .75 : A.W / 4, A.H / 2); f(A.W / 2, A.H); } c.restore(); }
 const pips = (c, n, max, x, y) => { for (let i = 0; i < max; i++) box(c, x - max * 11 + i * 22 + 2, y, 18, 14, i < n ? "#ffd23f" : "rgba(42,27,46,.25)", 3); };
 
-game({id: "tug", kind: 3, duo: true, name: "줄다리기", how: "자기 쪽을 빠르게 두드려 줄을 당겨요. 두 판을 먼저 이기면 승리!", keys: "땅콩 A · 문어 L", size: DUO,
+game({id: "tug", kind: 6, duo: true, name: "줄다리기", how: "자기 쪽을 빠르게 두드려 줄을 당겨요. 두 판을 먼저 이기면 승리!", keys: "땅콩 A · 문어 L", size: DUO,
   icon(c) { box(c, 0, 0, 48, 56, TEAM[0]); box(c, 48, 0, 48, 56, TEAM[1]); box(c, 8, 29, 80, 4, "#f9dca2", 1); box(c, 40, 23, 6, 16, "#ffd23f", 1.5); spr(c, "cap", 18, 27, 30); spr(c, "octo", 78, 27, 30); },
   start(A) {
     let pos = 0, win = [0, 0], st = "ready", t = 0, T = 0, bump = [0, 0], ai = .2, done = false, last = 0; const need = .042;
@@ -29,7 +29,7 @@ game({id: "tug", kind: 3, duo: true, name: "줄다리기", how: "자기 쪽을 �
     };
   }});
 
-game({id: "grab", kind: 3, duo: true, name: "땅콩 먼저 집기", how: "그림이 바뀌다가 땅콩이 나오면 먼저 눌러요. 땅콩이 아닐 때 누르면 상대가 1점! 5점이면 승리.", keys: "땅콩 A · 문어 L", size: DUO,
+game({id: "grab", kind: 6, duo: true, name: "땅콩 먼저 집기", how: "그림이 바뀌다가 땅콩이 나오면 먼저 눌러요. 땅콩이 아닐 때 누르면 상대가 1점! 5점이면 승리.", keys: "땅콩 A · 문어 L", size: DUO,
   icon(c) { box(c, 0, 0, 48, 56, TEAM[0]); box(c, 48, 0, 48, 56, TEAM[1]); disc(c, 48, 28, 20, "#fff8e7", 3); spr(c, "nut", 48, 28, 30); spr(c, "cap", 14, 28, 22); spr(c, "octo", 82, 28, 22); },
   start(A) {
     let sc = [0, 0], st = "wait", t = 0, T = 0, it = null, n = 0, target = ri(2, 6), hold = 1.4, msg = ["", ""], ai = 9, done = false; const no = ["coin", "gem", "bomb", "crab", "fish", "box", "star", "heart"];
@@ -50,7 +50,7 @@ game({id: "grab", kind: 3, duo: true, name: "땅콩 먼저 집기", how: "그림
     };
   }});
 
-game({id: "puck", kind: 3, duo: true, name: "조개 하키", how: "자기 채를 끌어서 조개를 상대 골대에 넣어요. 5점이면 승리!", keys: "땅콩 W A S D · 문어 방향키", size: DUO,
+game({id: "puck", kind: 6, duo: true, name: "조개 하키", how: "자기 채를 끌어서 조개를 상대 골대에 넣어요. 5점이면 승리!", keys: "땅콩 W A S D · 문어 방향키", size: DUO,
   icon(c) { box(c, 0, 0, 96, 56, "#c9f3f1"); box(c, 47, 0, 2, 56, "#fff"); box(c, 0, 16, 4, 24, TEAM[0]); box(c, 92, 16, 4, 24, TEAM[1]); disc(c, 20, 34, 9, TEAM[0], 2); disc(c, 76, 20, 9, TEAM[1], 2); disc(c, 20, 34, 3.5, "#fff"); disc(c, 76, 20, 3.5, "#fff"); shell(c, 48, 28, 13, "#ff9a3c"); },
   start(A) {
     /* 경기장은 긴 쪽 u(땅콩 골대 0), 짧은 쪽 v 로 계산하고 화면 방향에 맞춰 옮긴다 */

@@ -1,7 +1,7 @@
 "use strict";
-/* ───── 두뇌 퍼즐 ───── */
+/* ───── 두뇌 회전 (번개 셈, 카드 짝, 등불 끄기는 brain.js) ───── */
 
-game({id: "merge", kind: 1, name: "파도 2048", how: "밀어서 같은 숫자를 합쳐요. 더 움직일 수 없으면 끝나요.", keys: "방향키",
+game({id: "merge", kind: 2, name: "파도 2048", how: "밀어서 같은 숫자를 합쳐요. 더 움직일 수 없으면 끝나요.", keys: "방향키",
   size: () => [360, 420],
   icon(c) { box(c, 0, 0, 96, 56, "#1c4fa0"); [["2", "#fff8e7"], ["8", "#ffd23f"], ["64", "#ff9a3c"], ["2", "#fff8e7"], ["256", "#ff5a4e"], ["8", "#ffd23f"]].forEach(([s, k], i) => { const x = 12 + (i % 3) * 25, y = 4 + (i / 3 | 0) * 25; box(c, x, y, 22, 22, k, 2); txt(c, s, x + 11, y + 12, s.length > 2 ? 9 : 12, INK); }); },
   start(A) {
@@ -31,7 +31,7 @@ game({id: "merge", kind: 1, name: "파도 2048", how: "밀어서 같은 숫자�
     };
   }});
 
-game({id: "signal", kind: 1, name: "등대 신호", how: "불이 켜지는 순서를 외워서 똑같이 눌러요. 한 번 틀리면 끝나요.", keys: "1 2 3 4", fmt: v => v + "단계",
+game({id: "signal", kind: 2, name: "등대 신호", how: "불이 켜지는 순서를 외워서 똑같이 눌러요. 한 번 틀리면 끝나요.", keys: "1 2 3 4", fmt: v => v + "단계",
   icon(c) { box(c, 0, 0, 96, 56, "#2a1b2e"); [["#ff5a4e", "heart"], ["#ffd23f", "star"], ["#25c9ba", "gem"], ["#9a72e0", "nut"]].forEach(([k, n], i) => { box(c, 20 + (i % 2) * 29, 2 + (i >> 1) * 27, 27, 25, i === 1 ? "#fff3b0" : k); spr(c, n, 33 + (i % 2) * 29, 15 + (i >> 1) * 27, 17); }); },
   start(A) {
     const pad = [["#ff5a4e", "heart", 392], ["#e8a91e", "star", 494], ["#1ba89b", "gem", 587], ["#8a63d2", "nut", 784]], z = 162; let seq = [], st = "show", t = -.6, i = 0, lit = -1, off = 0, done = false, wrong = -1;
@@ -54,7 +54,7 @@ game({id: "signal", kind: 1, name: "등대 신호", how: "불이 켜지는 순�
     };
   }});
 
-game({id: "odd", kind: 1, name: "다른 조개 찾기", how: "30초 동안 색이 조금 다른 조개 하나를 찾아요. 틀리면 3초가 줄어요.", keys: "방향키와 스페이스", fmt: v => v + "개",
+game({id: "odd", kind: 2, name: "다른 조개 찾기", how: "30초 동안 색이 조금 다른 조개 하나를 찾아요. 틀리면 3초가 줄어요.", keys: "방향키와 스페이스", fmt: v => v + "개",
   size: () => [360, 430],
   icon(c) { box(c, 0, 0, 96, 56, "#ffe0c2"); for (let i = 0; i < 6; i++) shell(c, 22 + (i % 3) * 26, 15 + (i / 3 | 0) * 26, 22, i === 4 ? "#ffa9a2" : "#ff5a4e"); },
   start(A) {

@@ -1,13 +1,14 @@
 "use strict";
 /* 메뉴와 게임 화면. 주소 끝의 #이름으로 게임을 바로 열 수 있다 (예: #snake) */
 {
-  const menu = $("#menu"), play = $("#play"), stage = $("#stage"), cv = $("#cv"), ctx = cv.getContext("2d"), over = $("#over");
+  const menu = $("#menu"), play = $("#play"), stage = $("#stage"), cv = $("#cv"), ctx = cv.getContext("2d"), over = $("#over"), ui = $("#ui");
   let def = null, g = null, A = null, K = 1, state = "menu", last = 0, raf = 0, endT = 0, result = null, held = new Set();
   const best = d => DB.best[d.id], has = v => typeof v === "number" && isFinite(v);
 
   /* 메뉴 */
   function shelves() {
-    $("#shelves").innerHTML = KINDS.map(([n, c], k) => `<section class="shelf" style="background:${c}"><div><h2>${n}</h2><div class="tiles">${GAMES.filter(d => d.kind === k).map(d => `<a class="tile" href="#${d.id}"><canvas width="288" height="168" data-i="${d.id}" aria-hidden="true"></canvas><div class="t"><h3>${d.name}</h3><p>${d.how}</p><p class="best">${d.duo ? "친구 또는 로봇과" : has(best(d)) ? "최고 " + d.fmt(best(d)) : "아직 기록 없음"}</p></div></a>`).join("")}</div></div></section>`).join(""); icons();
+    $("#shelves").innerHTML = KINDS.map(([n, c], k) => `<section class="shelf" id="k${k}" style="background:${c}"><div><h2>${n}</h2><div class="tiles">${GAMES.filter(d => d.kind === k).map(d => `<a class="tile" href="#${d.id}"><canvas width="288" height="168" data-i="${d.id}" aria-hidden="true"></canvas><div class="t"><h3>${d.name}</h3><p>${d.how}</p><p class="best">${d.duo ? "친구 또는 로봇과" : has(best(d)) ? "최고 " + d.fmt(best(d)) : "아직 기록 없음"}</p></div></a>`).join("")}</div></div></section>`).join(""); icons();
+    $("#jump").innerHTML = KINDS.map(([n], k) => `<button type="button" data-k="${k}">${n}</button>`).join("");
   }
   const icons = () => document.querySelectorAll("canvas[data-i]").forEach(c => { const x = c.getContext("2d"); x.setTransform(3, 0, 0, 3, 0, 0); GAMES.find(d => d.id === c.dataset.i).icon(x); });
   document.fonts.load("16px Gal", "2땅콩").then(icons, () => {}); // 그림 속 숫자는 글꼴이 온 다음 다시 그린다
@@ -24,28 +25,33 @@
   }
 
   /* 게임 화면 */
-  function fit() { if (!A) return; const w = stage.clientWidth, h = stage.clientHeight, s = Math.min(w / A.W, h / A.H), d = Math.min(3, devicePixelRatio || 1); cv.style.width = A.W * s + "px"; cv.style.height = A.H * s + "px"; cv.width = Math.round(A.W * s * d); cv.height = Math.round(A.H * s * d); K = cv.width / A.W; }
+  /* 글쓰기 게임은 위쪽 띠에만 그림을 그린다 */
+  const strip = () => { const w = stage.clientWidth || 360, h = clamp(stage.clientHeight * .24, 56, 170); return [Math.max(200, Math.round(w / h * 120)), 120]; };
+  function fit() { if (!A) return; if (def.write) [A.W, A.H] = strip(); const w = stage.clientWidth, h = def.write ? clamp(stage.clientHeight * .24, 56, 170) : stage.clientHeight, s = Math.min(w / A.W, h / A.H), d = Math.min(3, devicePixelRatio || 1); cv.style.width = A.W * s + "px"; cv.style.height = A.H * s + "px"; cv.width = Math.round(A.W * s * d); cv.height = Math.round(A.H * s * d); K = cv.width / A.W; }
   const hud = (l = "", r = "") => { if ($("#hudL").textContent !== l) $("#hudL").textContent = l; if ($("#hudR").textContent !== r) $("#hudR").textContent = r; };
   function make(vs) {
-    const [W, H] = def.size(stage.clientWidth, stage.clientHeight); fx.clear(); held.clear(); result = null; hud();
-    const me = A = {W, H, vs, port: H > W, hud, end(v, msg) { if (state === "run" && A === me) finish({v, msg}); }, win(p, msg) { if (state === "run" && A === me) finish({p, msg}); }}; fit(); g = def.start(A);
+    const [W, H] = def.write ? strip() : def.size(stage.clientWidth, stage.clientHeight); stage.classList.toggle("write", !!def.write); ui.innerHTML = ""; fx.clear(); held.clear(); result = null; hud();
+    const me = A = {W, H, vs, port: H > W, ui, hud, end(v, msg, text) { if (state === "run" && A === me) finish({v, msg, text}); }, win(p, msg) { if (state === "run" && A === me) finish({p, msg}); }}; fit(); g = def.start(A);
   }
   function finish(r) { result = r; state = "ending"; endT = .9; if (r.p == null) r.nb = record(r.v); }
   function record(v) { if (def.duo || !has(v)) return false; const b = best(def), nb = !has(b) || (def.low ? v < b : v > b); if (nb && (def.low || v > 0)) { DB.best[def.id] = v; save(); return true; } return false; }
   function card(html, wait) { over.innerHTML = `<div class="card${wait ? " wait" : ""}" role="dialog" aria-label="${def.name}">${html}</div>`; over.hidden = false; const c = over.firstChild; const pic = c.querySelector("canvas"); if (pic) pic.getContext("2d").drawImage(SPR[pic.dataset.s], 0, 0); const f = () => { if (!c.isConnected) return; c.classList.remove("wait"); const b = c.querySelector("button"); if (b) b.focus({preventScroll: true}); }; wait ? setTimeout(f, 450) : f(); }
   const btns = again => def.duo ? `<button class="btn main" data-a="friend">${again ? "친구랑 다시" : "친구랑 하기"}</button><button class="btn" data-a="bot">${again ? "로봇이랑 다시" : "로봇이랑 하기"}</button>` : `<button class="btn main" data-a="start">${again ? "다시 하기" : "시작"}</button>`;
-  function intro() { state = "ready"; make("friend"); card(`<h2>${def.name}</h2><p>${def.how}</p>${def.duo ? `<p>땅콩은 ${A.port ? "아래쪽" : "왼쪽"}, 문어는 ${A.port ? "위쪽" : "오른쪽"}이에요.</p>` : ""}<p class="keys">글자판: ${def.keys}</p><div class="row">${btns()}</div>`); }
+  function intro() { state = "ready"; make("friend"); card(`<h2>${def.name}</h2><p>${def.how}</p>${def.duo ? `<p>땅콩은 ${A.port ? "아래쪽" : "왼쪽"}, 문어는 ${A.port ? "위쪽" : "오른쪽"}이에요.</p>` : ""}<p class="keys">글자판: ${def.keys}</p><div class="row">${btns()}${def.write && DRAFT.get(def.id) ? '<button class="btn" data-a="draft">지난 글 보기</button>' : ""}</div>`); }
+  /* 쓴 글은 textarea에 값으로만 넣는다 */
+  const mine = text => { const m = $("#mine"); if (m) m.value = text; }, MINE = '<textarea id="mine" class="mine" readonly aria-label="내가 쓴 글"></textarea>', COPY = '<button class="btn" data-a="copy">글 복사하기</button>';
+  function copy(b) { const m = $("#mine"), say = s => { b.textContent = s; setTimeout(() => b.textContent = "글 복사하기", 1800); }, old = () => { m.focus(); m.select(); let ok = false; try { ok = document.execCommand("copy"); } catch (e) {} say(ok ? "복사했어요" : "글을 길게 눌러 복사해요"); }; try { navigator.clipboard.writeText(m.value).then(() => say("복사했어요"), old); } catch (e) { old(); } }
   function showEnd() {
     state = "over"; const r = result, next = '<button class="btn" data-a="next">다른 게임</button>'; sfx.over();
     if (r.p != null) { const f = r.p ? A.vs === "bot" ? "bot" : "octo" : "cap"; card(`<canvas width="16" height="16" data-s="${f}"></canvas><h2>${r.p ? A.vs === "bot" ? "로봇" : "문어" : "땅콩"} 승리!</h2><p class="big">${r.msg}</p><div class="row">${A.vs === "bot" ? btns(1).replace(/(<button.*?<\/button>)(<button.*?<\/button>)/, "$2$1").replace("친구랑 다시", "친구랑 하기") : btns(1).replace("로봇이랑 다시", "로봇이랑 하기")}${next}</div>`, 1); }
-    else card(`<h2>${def.name}</h2><p class="big">${def.fmt(r.v)}</p>${r.nb ? '<p class="new">최고 기록!</p>' : has(best(def)) ? `<p>최고 기록 ${def.fmt(best(def))}</p>` : ""}${r.msg ? `<p>${r.msg}</p>` : ""}<div class="row">${btns(1)}${next}</div>`, 1);
+    else card(`<h2>${def.name}</h2><p class="big">${def.fmt(r.v)}</p>${r.nb ? '<p class="new">최고 기록!</p>' : has(best(def)) ? `<p>최고 기록 ${def.fmt(best(def))}</p>` : ""}${r.msg ? `<p>${r.msg}</p>` : ""}${r.text ? MINE : ""}<div class="row">${btns(1)}${r.text ? COPY : ""}${next}</div>`, 1); if (r.text) mine(r.text);
   }
-  function begin(vs) { over.hidden = true; make(vs); state = "run"; last = performance.now(); sfx.go(); if (document.activeElement && document.activeElement !== document.body) document.activeElement.blur(); }
+  function begin(vs) { over.hidden = true; make(vs); state = "run"; last = performance.now(); sfx.go(); if (document.activeElement && document.activeElement !== document.body) document.activeElement.blur(); if (g.focus) g.focus(); }
   function pause() { if (state !== "run") return; state = "pause"; held.forEach(k => g.keyup && g.keyup(k)); held.clear(); card(`<h2>잠깐 멈춤</h2><div class="row"><button class="btn main" data-a="resume">계속하기</button><button class="btn" data-a="next">다른 게임</button></div>`); }
-  function resume() { if (state !== "pause") return; over.hidden = true; if (g.resume) g.resume(); state = "run"; last = performance.now(); }
+  function resume() { if (state !== "pause") return; over.hidden = true; if (g.resume) g.resume(); if (g.focus) g.focus(); state = "run"; last = performance.now(); }
   /* 중간에 나가도 그때까지의 점수는 기록으로 남긴다 */
   function bank() { if ((state === "run" || state === "pause") && g && g.bank) record(g.bank()); }
-  function random() { const l = GAMES.filter(d => d !== def && !d.duo); location.hash = pick(l).id; }
+  function random() { const l = GAMES.filter(d => d !== def && !d.duo && !d.write); location.hash = pick(l).id; }
 
   function route() {
     bank(); const d = GAMES.find(d => "#" + d.id === location.hash); cancelAnimationFrame(raf); over.hidden = true;
@@ -61,21 +67,24 @@
 
   /* 조작 */
   const pt = e => { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) / r.width * A.W, (e.clientY - r.top) / r.height * A.H]; };
-  stage.addEventListener("pointerdown", e => { if (state !== "run" || over.contains(e.target)) return; e.preventDefault(); try { stage.setPointerCapture(e.pointerId); } catch (x) {} g.down && g.down(...pt(e), e.pointerId, e); });
+  stage.addEventListener("pointerdown", e => { if (state !== "run" || def.write || over.contains(e.target)) return; e.preventDefault(); try { stage.setPointerCapture(e.pointerId); } catch (x) {} g.down && g.down(...pt(e), e.pointerId, e); });
   stage.addEventListener("pointermove", e => { if (state === "run" && g.move) g.move(...pt(e), e.pointerId); });
   for (const n of ["pointerup", "pointercancel"]) stage.addEventListener(n, e => { if (state === "run" && g.up) g.up(e.pointerId); });
   stage.addEventListener("contextmenu", e => e.preventDefault());
   addEventListener("keydown", e => {
     if (e.ctrlKey || e.metaKey || e.altKey) return; if (e.code === "Escape" && state !== "menu") { state === "run" ? pause() : state === "pause" ? resume() : 0; return; }
-    if (state !== "run" || e.target.closest && e.target.closest(".bar")) return; if (/^(Arrow|Space)/.test(e.code)) e.preventDefault(); if (e.repeat) return; held.add(e.code); g.key && g.key(e.code, e);
+    if (state !== "run" || def.write || e.target.closest && e.target.closest(".bar")) return; if (/^(Arrow|Space)/.test(e.code)) e.preventDefault(); if (e.repeat) return; held.add(e.code); g.key && g.key(e.code, e);
   });
   addEventListener("keyup", e => { if (held.delete(e.code) && g && g.keyup) g.keyup(e.code); });
-  over.addEventListener("click", e => { const b = e.target.closest("[data-a]"); if (!b) return; const a = b.dataset.a; if (a === "next") location.hash = ""; else if (a === "resume") resume(); else begin(a === "bot" ? "bot" : "friend"); });
+  over.addEventListener("click", e => { const b = e.target.closest("[data-a]"); if (!b) return; const a = b.dataset.a; if (a === "next") location.hash = ""; else if (a === "resume") resume(); else if (a === "copy") copy(b); else if (a === "draft") { card(`<h2>지난 글</h2>${MINE}<div class="row">${btns()}${COPY}</div>`); mine(DRAFT.get(def.id)); } else begin(a === "bot" ? "bot" : "friend"); });
   $("#btnPause").onclick = () => state === "pause" ? resume() : pause(); $("#btnAny").onclick = random;
   $("#btnBack").onclick = e => { e.preventDefault(); location.hash = ""; };
-  let sure = 0; $("#btnReset").onclick = e => { const b = e.currentTarget; if (Date.now() - sure < 4000) { DB.best = {}; save(); shelves(); b.textContent = "모두 지웠어요"; sure = 0; } else { sure = Date.now(); b.textContent = "한 번 더 누르면 지워져요"; } setTimeout(() => { if (!sure || Date.now() - sure >= 4000) { sure = 0; b.textContent = "내 기록 모두 지우기"; } }, 4100); };
+  let sure = 0; $("#btnReset").onclick = e => { const b = e.currentTarget; if (Date.now() - sure < 4000) { DB.best = {}; save(); DRAFT.clear(); shelves(); b.textContent = "모두 지웠어요"; sure = 0; } else { sure = Date.now(); b.textContent = "한 번 더 누르면 지워져요"; } setTimeout(() => { if (!sure || Date.now() - sure >= 4000) { sure = 0; b.textContent = "내 기록 모두 지우기"; } }, 4100); };
   const sound = () => document.querySelectorAll(".snd").forEach(b => { b.textContent = DB.sound ? "소리 끄기" : "소리 켜기"; b.setAttribute("aria-pressed", DB.sound); }); sound();
   document.querySelectorAll(".snd").forEach(b => b.onclick = () => { DB.sound = !DB.sound; save(); sound(); sfx.good(); b.blur(); });
-  document.addEventListener("visibilitychange", () => { if (document.hidden) { pause(); if (state === "run") bank(); } }); addEventListener("blur", pause); addEventListener("pagehide", bank); new ResizeObserver(() => { fit(); if (state === "ready" && def.size(stage.clientWidth, stage.clientHeight)[0] !== A.W) intro(); }).observe(stage); addEventListener("hashchange", () => { route(); if (state === "menu") scrollTo(0, 0); });
+  document.addEventListener("visibilitychange", () => { if (document.hidden) { pause(); if (state === "run") bank(); } }); addEventListener("blur", pause); addEventListener("pagehide", bank); new ResizeObserver(() => { fit(); if (state === "ready" && !def.write && def.size(stage.clientWidth, stage.clientHeight)[0] !== A.W) intro(); }).observe(stage); addEventListener("hashchange", () => { route(); if (state === "menu") scrollTo(0, 0); });
+  $("#jump").addEventListener("click", e => { const b = e.target.closest("[data-k]"); if (b) $("#k" + b.dataset.k).scrollIntoView({behavior: RM ? "auto" : "smooth"}); });
+  /* 폰에서 글자판이 올라오면 남은 높이에 맞춘다 */
+  const vv = window.visualViewport; if (vv) { const f = () => { const kb = def && def.write && innerHeight - vv.height > 80; play.style.height = kb ? vv.height + "px" : ""; play.style.top = kb ? vv.offsetTop + "px" : ""; play.style.bottom = kb ? "auto" : ""; }; vv.addEventListener("resize", f); vv.addEventListener("scroll", f); }
   route();
 }

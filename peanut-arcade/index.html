@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ko"><head><meta charset="utf-8">
 <title>땅콩 오락실</title>
-<meta name="claude:search" content="심심할 때 한 판씩 하는 도트 그래픽 미니게임 12개 모음입니다. 보물상자 쌓기, 보물 받기, 낚시 반응속도, 2048 퍼즐, 순서 기억하기, 다른 색 찾기, 점프 달리기, 벽돌깨기, 뱀 게임과 둘이서 하는 줄다리기, 먼저 누르기, 에어하키가 있습니다. 바닷속으로 내려가는 밝은 색의 레트로 오락실 화면입니다.">
+<meta name="claude:search" content="심심할 때 한 판씩 하는 도트 그래픽 미니게임 24개 모음입니다. 반응속도와 벽돌깨기, 뱀 게임, 2048 같은 오락부터 숫자 잇기, 컵 속 땅콩 찾기, 암산, 짝 맞추기, 초성 퀴즈, 맞춤법, 속담, 짧은 글쓰기 놀이와 둘이서 하는 대결까지 있습니다. 바닷속으로 내려가는 밝은 색의 레트로 오락실 화면입니다.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="style.css">
 </head><body>
@@ -11,16 +11,17 @@
     <canvas id="heroCv" aria-hidden="true"></canvas>
     <div class="hero-in">
       <h1>땅콩 오락실</h1>
-      <p>심심할 때 한 판. 게임 12개가 있어요.</p>
+      <p>심심할 때 한 판. 게임 24개가 있어요.</p>
       <div class="row">
         <button id="btnAny" class="btn main" type="button">아무거나 한 판</button>
         <button class="btn snd" type="button" aria-pressed="false">소리 켜기</button>
       </div>
     </div>
   </header>
+  <nav id="jump" aria-label="게임 종류"></nav>
   <main id="shelves"></main>
   <footer>
-    <p>최고 기록은 지금 쓰는 기기에만 저장돼요.</p>
+    <p>최고 기록은 지금 쓰는 기기에만 저장돼요. 글쓰기에서 쓴 글은 창을 닫으면 사라져요.</p>
     <button id="btnReset" class="link" type="button">내 기록 모두 지우기</button>
   </footer>
 </div>
@@ -35,13 +36,17 @@
     <button id="btnPause" class="btn sm" type="button">멈춤</button>
     <button class="btn sm snd" type="button" aria-pressed="false">소리 켜기</button>
   </div>
-  <div id="stage"><canvas id="cv"></canvas><div id="over" hidden></div></div>
+  <div id="stage"><canvas id="cv"></canvas><div id="ui"></div><div id="over" hidden></div></div>
 </div>
 
 <!-- 게임을 더 넣을 때: js 폴더의 파일 안에서 game({...})을 하나 더 쓰면 목록에 저절로 나타납니다. -->
 <script src="js/core.js"></script>
 <script src="js/quick.js"></script>
+<script src="js/focus.js"></script>
 <script src="js/puzzle.js"></script>
+<script src="js/brain.js"></script>
+<script src="js/words.js"></script>
+<script src="js/write.js"></script>
 <script src="js/arcade.js"></script>
 <script src="js/duel.js"></script>
 <script src="js/shell.js"></script>

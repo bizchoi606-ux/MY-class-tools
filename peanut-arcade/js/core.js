@@ -62,6 +62,11 @@ function txt(ctx, s, x, y, size, c = INK, edge) {
   if (edge) { ctx.strokeStyle = edge; ctx.lineWidth = Math.max(3, size / 5); ctx.lineJoin = "round"; ctx.strokeText(s, x, y); }
   ctx.fillStyle = c; ctx.fillText(s, x, y);
 }
+/* 띄어쓰기에서 줄을 바꿔 가운데에 쓰기 */
+function wrap(ctx, s, x, y, w, size, c = INK) {
+  ctx.font = `${size}px Gal,"Malgun Gothic",sans-serif`; const out = [""]; s.replace(/\( +\)/g, m => m.replace(/ /g, "\u00a0")).split(" ").forEach(q => { const l = out.at(-1), n = l ? l + " " + q : q; if (l && ctx.measureText(n).width > w) out.push(q); else out[out.length - 1] = n; });
+  out.forEach((l, i) => txt(ctx, l, x, y + (i - (out.length - 1) / 2) * size * 1.4, size, c));
+}
 /* 하늘과 물결 */
 const SEA = ["#39d0c8", "#27b3c9", "#1f93c4", "#2374b4", "#29579f"];
 function sea(ctx, W, H, y0, t, step = 26) {
@@ -107,10 +112,11 @@ const fx = {
 };
 
 /* 게임 등록
-   id 주소에 쓰는 영어 이름 · kind 0~3 (순발력, 퍼즐, 아케이드, 대결) · how 한 줄 설명 · keys 글자판 조작
+   id 주소에 쓰는 영어 이름 · kind 아래 KINDS의 순서 · how 한 줄 설명 · keys 글자판 조작
    size(너비,높이) → [너비,높이] · low 낮을수록 좋은 기록 · fmt 기록 표시 · icon(ctx) 96×56 그림
    start(A) → {update(dt), draw(ctx), down(x,y,id,ev), move(x,y,id), up(id), key(code), keyup(code)}
-   A: W, H, vs("friend"|"bot"), port(세로), hud(왼쪽,오른쪽), end(점수), win(이긴쪽,글) */
-const KINDS = [["순발력", "#17a79f"], ["두뇌 퍼즐", "#1b86ad"], ["고전 아케이드", "#2463a6"], ["둘이서 대결", "#26438a"]];
+   A: W, H, vs("friend"|"bot"), port(세로), hud(왼쪽,오른쪽), end(점수,덧붙일 말,쓴 글), win(이긴쪽,글)
+   write: true 면 글쓰기 게임 (write.js 설명 참고). A.ui 에 글 쓰는 칸을 만들고 focus()를 돌려준다 */
+const KINDS = [["순발력", "#17a79f"], ["집중력", "#1796a6"], ["두뇌 회전", "#1b86ad"], ["어휘력", "#1f75ac"], ["글쓰기", "#2463a6"], ["고전 아케이드", "#265398"], ["둘이서 대결", "#26438a"]];
 const GAMES = [];
 function game(g) { GAMES.push(Object.assign({size: () => [360, 480], fmt: v => v + "점"}, g)); }

@@ -15,7 +15,7 @@ var SESSION_SEC = 21600;   // 로그인 유지 시간(초), 최대 6시간
 
 /* 열 형식: n 숫자, s 글자, j JSON, b 참거짓 */
 var SCHEMA = {
-  '모험가': { 번호: 'n', 별명: 's', PIN: 's', 직업: 's', 모습: 'j', 경험치: 'n', 골드: 'n', 능력치: 'j', 장착: 'j', 보유: 'j', 진행: 'j', 확인: 'n', 역할: 's', 사용: 'b' },
+  '모험가': { 번호: 'n', 별명: 's', PIN: 's', 직업: 's', 모습: 'j', 경험치: 'n', 골드: 'n', 능력치: 'j', 장착: 'j', 보유: 'j', 진행: 'j', 확인: 'n', 역할: 's', 사용: 'b', 저금: 'n', 저금기준: 'n', 저금주: 's' },
   '퀘스트': { ID: 's', 제목: 's', 설명: 's', 주기: 's', 능력: 's', 경험치: 'n', 골드: 'n', 자동: 'b', 사용: 'b' },
   '신청': { ID: 's', 시각: 's', 번호: 'n', 퀘스트: 's', 제목: 's', 한줄: 's', 상태: 's', 답글: 's' },
   '상점': { ID: 's', 이름: 's', 설명: 's', 가격: 'n', 재고: 'n', 주간제한: 'n', 사용: 'b' },
@@ -24,13 +24,19 @@ var SCHEMA = {
   '알림장': { ID: 's', 날짜: 's', 종류: 's', 제목: 's', 내용: 's', 고정: 'b' },
   '일정': { ID: 's', 날짜: 's', 제목: 's' },
   '기록': { ID: 's', 시각: 's', 번호: 'n', 내용: 's', 경험치: 'n', 골드: 'n', 능력: 's', 취소: 'b' },
+  '배움': { ID: 's', 시각: 's', 번호: 'n', 과목: 's', 제목: 's', 내용: 's', 나눔: 'b', 상태: 's', 답글: 's', 응원: 'j' },
+  '의견': { ID: 's', 시각: 's', 번호: 'n', 내용: 's', 상태: 's', 공개: 'b', 답글: 's', 공감: 'j' },
   '설정': { 항목: 's', 값: 's' }
 };
-var TAIL = { '신청': 1500, '쿠폰': 1500, '기록': 1500 };
+var TAIL = { '신청': 1500, '쿠폰': 1500, '기록': 1500, '배움': 600, '의견': 300 };
 
 var STATS = ['지혜', '체력', '배려', '성실', '창의'];
 var PERIODS = ['매일', '매주', '한 번'];
 var JOBS = ['기사', '마법사', '궁수', '치유사', '음유시인', '발명가'];
+var SUBJECTS = { 국어: '지혜', 수학: '지혜', 사회: '지혜', 과학: '지혜', 영어: '지혜', 도덕: '배려', 체육: '체력', 음악: '창의', 미술: '창의', 실과: '창의', 책: '지혜', 이야기: '창의', 생활: '성실' };
+var CHEERS = ['멋져요', '나도 배웠어요', '알려 줘서 고마워요'];
+var VOICE = ['읽고 있어요', '학급회의로', '반영했어요', '답변했어요'];
+var LEARN_XP = 15, LEARN_GOLD = 7;
 var NOTICE_KINDS = ['알림장', '숙제', '준비물', '행사'];
 
 /* 꾸미기 장비: 골드로 사는 가상 보상 (비용 0원, 재고 무제한) */
@@ -106,6 +112,7 @@ function api(json) {
       var cache = CacheService.getScriptCache(), rid = 'r_' + who + '_' + clip_(q.r, 40);
       if (!q.r || !cache.get(rid)) {      // 같은 요청이 두 번 도착해도 한 번만 처리
         out = act.run(who, d);
+        if (act.state) { market_(); rows_('모험가').forEach(interest_); }   // 새 주의 물가와 이자를 저장
         flush_();
         if (q.r) cache.put(rid, '1', 600);
       }
@@ -144,7 +151,10 @@ function enc_(v, k) {
 }
 function load_(name, tail) {
   var s = book_().getSheetByName(name);
-  if (!s) fail_('아직 처음 설정을 하지 않았습니다. 구글 시트의 [길드 관리] 메뉴를 확인하세요.');
+  if (!s) {
+    if (!PropertiesService.getScriptProperties().getProperty('PASS')) fail_('아직 처음 설정을 하지 않았습니다. 구글 시트의 [길드 관리] 메뉴를 확인하세요.');
+    s = makeSheet_(book_(), name);      // 새 판으로 바꾸었을 때 모자란 시트를 채움
+  }
   var cols = Object.keys(SCHEMA[name]), last = s.getLastRow();
   var start = tail ? Math.max(2, last - tail + 1) : 2, all = [];
   if (last >= 2) all = s.getRange(start, 1, last - start + 1, cols.length).getValues().map(function (r) {
@@ -242,7 +252,39 @@ function guard_(key, max, check, msg) {
   if (!check()) { c.put(k, String(n + 1), LOCK_SEC); fail_(msg); }
   c.remove(k);
 }
-function student_(no) { return find_('모험가', no) || fail_('모험가를 찾을 수 없습니다.'); }
+function student_(no) { return interest_(find_('모험가', no) || fail_('모험가를 찾을 수 없습니다.')); }
+function days_(a, b) { return Math.round((new Date(b + 'T00:00:00Z') - new Date(a + 'T00:00:00Z')) / 864e5); }
+
+/* ───────── 길드 은행과 물가 ───────── */
+
+/* 월요일마다, 지난 한 주 동안 계속 맡겨 둔 금액(저금기준)에 이자를 붙입니다. */
+function rate_() { return int_(get_('이자율', 5), 0, 20); }
+function interestOf_(base) { return Math.min(int_(get_('이자한도', 10), 0, 100), Math.floor(base * rate_() / 100)); }
+function interest_(s) {
+  var now = monday_(today_());
+  if (s.저금주 === now) return s;
+  if (isDay_(s.저금주)) {
+    var weeks = Math.min(60, Math.max(0, Math.floor(days_(s.저금주, now) / 7)));
+    for (var i = 0; i < weeks; i++) { s.저금 += interestOf_(s.저금기준); s.저금기준 = s.저금; }
+  }
+  s.저금주 = now; touch_('모험가');
+  return s;
+}
+/* 물가: 한 사람이 주머니에 가진 골드(저금 제외)의 평균이 기준보다 많으면 오르고 적으면 내립니다. 한 주에 10%씩, 80~130% 안에서만 움직입니다. */
+function market_() {
+  var m = json_('물가', { week: '', idx: 100, hist: [] }), now = monday_(today_());
+  if (get_('물가사용', 'O') !== 'O') return { on: false, idx: 100, hist: [], avg: 0, base: 0 };
+  var stu = rows_('모험가').filter(function (s) { return s.사용 && s.별명; }), base = int_(get_('기준골드', 200), 10, 9999);
+  var avg = stu.length ? Math.round(stu.reduce(function (a, s) { return a + s.골드; }, 0) / stu.length) : base;
+  if (m.week !== now) {
+    var want = int_(Math.round(avg / base * 20) * 5, 80, 130), first = !m.week;
+    m.idx = first ? 100 : m.idx + Math.max(-10, Math.min(10, want - m.idx));
+    m.week = now; m.hist = m.hist.concat([[now, m.idx]]).slice(-12);
+    set_('물가', JSON.stringify(m));
+  }
+  return { on: true, idx: m.idx, hist: m.hist, avg: avg, base: base };
+}
+function price_(g) { return Math.max(1, Math.round(g.가격 * market_().idx / 100)); }
 
 /* ───────── 보상 ───────── */
 
@@ -275,12 +317,13 @@ function face_(s) { return { nick: s.별명, job: s.직업, look: s.모습, gear
 function state_(who) {
   var today = today_(), T = who === 'T', stu = rows_('모험가').filter(function (s) { return s.사용; });
   var out = {
-    who: T ? 'T' : 'S', today: today, now: now_(), cls: get_('학급명', '우리 반 모험가 길드'), hello: get_('인사말', ''),
+    who: T ? 'T' : 'S', today: today, now: now_(), cls: get_('학급명', '우리 반 모험가 길드'), hello: get_('인사말', '배우고, 나누고, 함께 자라는 모험'),
     timetable: json_('시간표', []), links: json_('링크', []), shopOpen: get_('상점열림', 'O') === 'O',
     daily: int_(get_('하루한도', 5), 1, 20), power: Number(get_('모은힘', 0)),
     notices: rows_('알림장').slice().sort(function (a, b) { return (b.고정 - a.고정) || (a.날짜 < b.날짜 ? 1 : a.날짜 > b.날짜 ? -1 : 0); }).slice(0, T ? 60 : 30),
     events: rows_('일정').filter(function (e) { return e.날짜 >= today; }).sort(function (a, b) { return a.날짜 < b.날짜 ? -1 : 1; }).slice(0, 30),
     bosses: rows_('보스').filter(function (b) { return T || b.상태 !== '대기'; }),
+    market: market_(), rate: rate_(), topic: get_('상상주제', ''), subjects: SUBJECTS, cheers: CHEERS, voice: VOICE,
     gear: GEAR, stats: STATS, jobs: JOBS, maxLv: MAX_LV
   };
   var week = shift_(today, -6), log = rows_('기록').filter(function (r) { return !r.취소; });
@@ -289,10 +332,16 @@ function state_(who) {
   out.weekCount = Object.keys(active).length;
   out.total = stu.length;
 
+  var nick = {}; rows_('모험가').forEach(function (s) { nick[s.번호] = s; });
+  var learn = function (r) {
+    var c = CHEERS.map(function (k, i) { return Object.keys(r.응원).filter(function (n) { return r.응원[n] === i + 1; }).length; }), a = nick[r.번호] || {};
+    return { ID: r.ID, 시각: r.시각, 과목: r.과목, 제목: r.제목, 내용: r.내용, 나눔: r.나눔, 상태: r.상태, 답글: r.답글, cheer: c, my: T ? 0 : r.응원[who] || 0, mine: r.번호 === who, no: T ? r.번호 : 0, by: a.별명 ? face_(a) : null };
+  };
+  var voice = function (r) { return { ID: r.ID, 시각: r.시각, 내용: r.내용, 상태: r.상태, 공개: r.공개, 답글: r.답글, n: Object.keys(r.공감).length, my: !!r.공감[who], mine: r.번호 === who, no: T ? r.번호 : 0 }; };
   if (!T) {
     var me = student_(who), mine = function (r) { return r.번호 === me.번호; }, lv = level_(me.경험치), seen = level_(me.확인);
     out.me = { no: me.번호, nick: me.별명, job: me.직업, look: me.모습, gear: me.장착, own: Object.keys(me.보유), role: me.역할,
-      xp: me.경험치, gold: me.골드, stat: me.능력치, lv: lv, gain: me.경험치 - me.확인, seenLv: seen.lv };
+      bank: me.저금, soon: interestOf_(me.저금기준), xp: me.경험치, gold: me.골드, stat: me.능력치, lv: lv, gain: me.경험치 - me.확인, seenLv: seen.lv };
     out.mates = stu.filter(function (s) { return s !== me && s.별명; }).map(face_);   // 번호, 레벨, 골드는 보내지 않음
     var d = me.진행.__d || {};
     out.used = d.d === today ? d.n : 0;
@@ -300,11 +349,13 @@ function state_(who) {
     out.asks = rows_('신청').filter(mine).slice(-20).reverse();
     out.log = rows_('기록').filter(mine).filter(function (r) { return !r.취소; }).slice(-15).reverse();
     out.coupons = rows_('쿠폰').filter(mine).filter(function (c) { return c.상태 !== '환불'; }).slice(-30).reverse();
-    out.shop = rows_('상점').filter(function (g) { return g.사용; }).map(function (g) { return { g: g, left: weekLeft_(me, g) }; });
+    out.shop = rows_('상점').filter(function (g) { return g.사용; }).map(function (g) { return { g: g, price: price_(g), left: weekLeft_(me, g) }; });
+    out.learn = rows_('배움').filter(function (r) { return r.번호 === me.번호 || (r.상태 === '확인' && r.나눔); }).slice(-60).reverse().map(learn);
+    out.voices = rows_('의견').filter(function (r) { return r.번호 === me.번호 || r.공개; }).slice(-40).reverse().map(voice);
   } else {
     out.students = rows_('모험가').map(function (s) {
       return { no: s.번호, nick: s.별명, pin: ('0000' + s.PIN).slice(-4), job: s.직업, look: s.모습, gear: s.장착, role: s.역할, on: s.사용,
-        gold: s.골드, xp: s.경험치, stat: s.능력치, lv: level_(s.경험치), week: active[s.번호] || 0 };
+        gold: s.골드, bank: s.저금, xp: s.경험치, stat: s.능력치, lv: level_(s.경험치), week: active[s.번호] || 0 };
     });
     out.mates = stu.filter(function (s) { return s.별명; }).map(face_);
     out.quests = rows_('퀘스트');
@@ -312,6 +363,9 @@ function state_(who) {
     out.asks = rows_('신청').filter(function (r) { return r.상태 === '대기'; });
     out.coupons = rows_('쿠폰').filter(function (r) { return r.상태 === '사용신청'; });
     out.log = rows_('기록').slice(-60).reverse();
+    out.learn = rows_('배움').slice(-120).reverse().map(learn);
+    out.voices = rows_('의견').slice(-80).reverse().map(voice);
+    out.eco = { cap: int_(get_('이자한도', 10), 0, 100), paid: get_('주급주', '') === monday_(today_()) };
   }
   return out;
 }
@@ -333,7 +387,7 @@ function editRow_(name, d, build) {
 function pick_(v, list) { return list.indexOf(v) >= 0 ? v : list[0]; }
 
 var ACTIONS = {
-  hello: { who: 'open', run: function () { return { cls: get_('학급명', '우리 반 모험가 길드'), hello: get_('인사말', '') }; } },
+  hello: { who: 'open', run: function () { return { cls: get_('학급명', '우리 반 모험가 길드'), hello: get_('인사말', '배우고, 나누고, 함께 자라는 모험') }; } },
   login: { who: 'open', run: function (w, d) {
     var no = int_(d.no, 0, 999), pin = clip_(d.pin, 4), s = find_('모험가', no);
     guard_('n' + no, MAX_FAIL, function () { return s && s.사용 && /^\d{4}$/.test(pin) && ('0000' + s.PIN).slice(-4) === pin; }, '번호 또는 PIN이 맞지 않습니다.');
@@ -377,10 +431,12 @@ var ACTIONS = {
     if (!g || !g.사용) fail_('지금은 팔지 않는 상품입니다.');
     if (g.재고 === 0) fail_('모두 팔렸습니다.');
     if (weekLeft_(s, g) <= 0) fail_('이번 주에는 더 살 수 없습니다.');
-    if (s.골드 < g.가격) fail_('골드가 부족합니다.');
-    s.골드 -= g.가격; touch_('모험가');
+    var cost = price_(g);
+    if (d.price !== undefined && Number(d.price) !== cost) fail_('물가가 바뀌어 가격이 달라졌습니다. 새로고침 후 다시 확인하세요.');
+    if (s.골드 < cost) fail_('골드가 부족합니다.');
+    s.골드 -= cost; touch_('모험가');
     if (g.재고 > 0) { g.재고--; touch_('상점'); }
-    add_('쿠폰', { ID: uid_(), 시각: now_(), 번호: s.번호, 상품: g.ID, 이름: g.이름, 가격: g.가격, 상태: '보유', 처리: '' });
+    add_('쿠폰', { ID: uid_(), 시각: now_(), 번호: s.번호, 상품: g.ID, 이름: g.이름, 가격: cost, 상태: '보유', 처리: '' });
   } },
   buyGear: { who: 'S', write: true, state: true, run: function (w, d) {
     var s = student_(w), g = GEAR.filter(function (x) { return x[0] === d.id; })[0];
@@ -400,8 +456,72 @@ var ACTIONS = {
     if (!c || c.번호 !== w || c.상태 !== '보유') fail_('사용할 수 없는 쿠폰입니다.');
     c.상태 = '사용신청'; touch_('쿠폰');
   } },
+  bank: { who: 'S', write: true, state: true, run: function (w, d) {
+    var s = student_(w), n = Math.round(Number(d.n));
+    if (!isFinite(n) || n === 0 || Math.abs(n) > 99999) fail_('금액을 다시 확인하세요.');
+    if (n > 0 && s.골드 < n) fail_('가진 골드보다 많이 맡길 수 없습니다.');
+    if (n < 0 && s.저금 < -n) fail_('저금한 골드보다 많이 찾을 수 없습니다.');
+    s.골드 -= n; s.저금 += n; s.저금기준 = Math.min(s.저금기준, s.저금); touch_('모험가');
+  } },
+  writeLearn: { who: 'S', write: true, state: true, run: function (w, d) {
+    var s = student_(w), t = clip_(d.title, 40), x = clip_(d.text, 800), day = today_();
+    if (!s.별명) fail_('캐릭터를 먼저 만드세요.');
+    if (t.length < 2 || x.length < 10) fail_('제목과 내용(10글자 이상)을 적으세요.');
+    if (rows_('배움').filter(function (r) { return r.번호 === w && r.상태 !== '다시' && r.시각.slice(0, 10) === day; }).length >= 1) fail_('배움 기록은 하루에 하나씩 쓸 수 있습니다.');
+    add_('배움', { ID: uid_(), 시각: now_(), 번호: w, 과목: pick_(d.subject, Object.keys(SUBJECTS)), 제목: t, 내용: x, 나눔: !!d.share, 상태: '대기', 답글: '', 응원: {} });
+  } },
+  dropLearn: { who: 'S', write: true, state: true, run: function (w, d) {
+    var r = find_('배움', d.id);
+    if (!r || r.번호 !== w) fail_('내 기록만 지울 수 있습니다.');
+    if (r.상태 === '확인') { r.나눔 = false; touch_('배움'); } else drop_('배움', r);
+  } },
+  cheer: { who: 'S', write: true, state: true, run: function (w, d) {
+    var r = find_('배움', d.id), k = int_(d.k, 1, CHEERS.length);
+    if (!r || r.상태 !== '확인' || !r.나눔 || r.번호 === w) fail_('응원할 수 없는 기록입니다.');
+    if (r.응원[w] === k) delete r.응원[w]; else r.응원[w] = k;
+    touch_('배움');
+  } },
+  writeVoice: { who: 'S', write: true, state: true, run: function (w, d) {
+    var x = clip_(d.text, 300), day = today_();
+    if (x.length < 5) fail_('의견을 5글자 이상 적으세요.');
+    if (rows_('의견').filter(function (r) { return r.번호 === w && r.시각.slice(0, 10) === day; }).length >= 3) fail_('의견은 하루에 세 번까지 보낼 수 있습니다.');
+    add_('의견', { ID: uid_(), 시각: now_(), 번호: w, 내용: x, 상태: '새 의견', 공개: false, 답글: '', 공감: {} });
+  } },
+  agree: { who: 'S', write: true, state: true, run: function (w, d) {
+    var r = find_('의견', d.id);
+    if (!r || !r.공개) fail_('공개된 의견에만 공감할 수 있습니다.');
+    if (r.공감[w]) delete r.공감[w]; else r.공감[w] = 1;
+    touch_('의견');
+  } },
 
   /* 선생님 */
+  judgeLearn: { who: 'T', write: true, state: true, run: function (w, d) {
+    var n = 0;
+    (d.ids || []).slice(0, 300).forEach(function (id) {
+      var r = find_('배움', id), s = r && find_('모험가', r.번호);
+      if (!s || r.상태 !== '대기') return;
+      r.답글 = clip_(d.reply, 100); r.상태 = d.ok ? '확인' : '다시'; n++;
+      if (d.ok) grant_(s, LEARN_XP, LEARN_GOLD, SUBJECTS[r.과목] || '지혜', '배움 기록(' + r.과목 + '): ' + r.제목);
+    });
+    touch_('배움');
+    return { n: n };
+  } },
+  hideLearn: { who: 'T', write: true, state: true, run: function (w, d) {
+    var r = find_('배움', d.id); if (!r) fail_('기록을 찾을 수 없습니다.');
+    r.나눔 = !r.나눔; touch_('배움');
+  } },
+  answer: { who: 'T', write: true, state: true, run: function (w, d) {
+    var r = find_('의견', d.id); if (!r) fail_('의견을 찾을 수 없습니다.');
+    r.상태 = pick_(d.status, VOICE); r.답글 = clip_(d.reply, 300); r.공개 = !!d.open; touch_('의견');
+  } },
+  payRoles: { who: 'T', write: true, state: true, run: function (w, d) {
+    var wk = monday_(today_()), gold = int_(d.gold, 1, 200), n = 0;
+    if (get_('주급주', '') === wk) fail_('이번 주 주급은 이미 주었습니다.');
+    rows_('모험가').forEach(function (s) { if (s.사용 && s.역할) { grant_(s, 0, gold, '', '1인 1역 주급: ' + s.역할); n++; } });
+    if (!n) fail_('역할이 있는 학생이 없습니다. [모험가]에서 먼저 정하세요.');
+    set_('주급주', wk);
+    return { n: n };
+  } },
   judge: { who: 'T', write: true, state: true, run: function (w, d) {
     var n = 0;
     (d.ids || []).slice(0, 500).forEach(function (id) {
@@ -471,7 +591,7 @@ var ACTIONS = {
     });
   } },
   remove: { who: 'T', write: true, state: true, run: function (w, d) {
-    if (['퀘스트', '상점', '알림장', '일정'].indexOf(d.table) < 0) fail_('지울 수 없는 항목입니다.');
+    if (['퀘스트', '상점', '알림장', '일정', '배움', '의견'].indexOf(d.table) < 0) fail_('지울 수 없는 항목입니다.');
     var o = find_(d.table, d.id); if (o) drop_(d.table, o);
   } },
   boss: { who: 'T', write: true, state: true, run: function (w, d) {
@@ -502,6 +622,11 @@ var ACTIONS = {
     if (d.hello !== undefined) set_('인사말', clip_(d.hello, 60));
     if (d.daily !== undefined) set_('하루한도', int_(d.daily, 1, 20));
     if (d.shopOpen !== undefined) set_('상점열림', d.shopOpen ? 'O' : 'X');
+    if (d.rate !== undefined) set_('이자율', int_(d.rate, 0, 20));
+    if (d.cap !== undefined) set_('이자한도', int_(d.cap, 0, 100));
+    if (d.market !== undefined) set_('물가사용', d.market ? 'O' : 'X');
+    if (d.base !== undefined) set_('기준골드', int_(d.base, 10, 9999));
+    if (d.topic !== undefined) set_('상상주제', clip_(d.topic, 80));
     if (d.timetable) set_('시간표', JSON.stringify(d.timetable.slice(0, 7).map(function (r) { return r.slice(0, 5).map(function (c) { return clip_(c, 8); }); })));
     if (d.links) set_('링크', JSON.stringify(d.links.slice(0, 12).map(function (l) { return [clip_(l[0], 20), clip_(l[1], 300)]; })
       .filter(function (l) { return l[0] && /^https:\/\/[^\s"'<>]+$/.test(l[1]); })));
@@ -515,7 +640,7 @@ var ACTIONS = {
 function look_(l) { l = l || {}; return { hair: int_(l.hair, 0, 7), hc: int_(l.hc, 0, 7), skin: int_(l.skin, 0, 3), cloth: int_(l.cloth, 0, 7) }; }
 function addStudents_(n) {
   var top = rows_('모험가').reduce(function (m, s) { return Math.max(m, s.번호); }, 0);
-  for (var i = 1; i <= n; i++) add_('모험가', { 번호: top + i, 별명: '', PIN: newPin_(), 직업: '', 모습: {}, 경험치: 0, 골드: 0, 능력치: {}, 장착: {}, 보유: {}, 진행: {}, 확인: 0, 역할: '', 사용: true });
+  for (var i = 1; i <= n; i++) add_('모험가', { 번호: top + i, 별명: '', PIN: newPin_(), 직업: '', 모습: {}, 경험치: 0, 골드: 0, 능력치: {}, 장착: {}, 보유: {}, 진행: {}, 확인: 0, 역할: '', 사용: true, 저금: 0, 저금기준: 0, 저금주: '' });
 }
 
 /* ───────── 처음 설정 (구글 시트 메뉴) ───────── */
@@ -569,11 +694,7 @@ function setup_(n, pass) {
   var book = book_();
   PropertiesService.getScriptProperties().setProperty('BOOK', book.getId());
   Object.keys(SCHEMA).forEach(function (name) {
-    if (book.getSheetByName(name)) return;
-    var s = book.insertSheet(name), cols = Object.keys(SCHEMA[name]);
-    cols.forEach(function (c, i) { if (SCHEMA[name][c] !== 'n' && SCHEMA[name][c] !== 'b') s.getRange(1, i + 1, s.getMaxRows(), 1).setNumberFormat('@'); });
-    s.getRange(1, 1, 1, cols.length).setValues([cols]).setFontWeight('bold').setBackground('#ffe08a');
-    s.setFrozenRows(1);
+    if (!book.getSheetByName(name)) makeSheet_(book, name);
   });
   MEMO = {};
   if (!rows_('퀘스트').length) DEFAULTS['퀘스트'].forEach(function (q) { add_('퀘스트', { ID: uid_(), 제목: q[0], 설명: q[1], 주기: q[2], 능력: q[3], 경험치: q[4], 골드: q[5], 자동: q[6], 사용: true }); });
@@ -583,15 +704,22 @@ function setup_(n, pass) {
   flush_();
   savePass_(pass);
 }
+function makeSheet_(book, name) {
+  var s = book.insertSheet(name), cols = Object.keys(SCHEMA[name]);
+  cols.forEach(function (c, i) { if (SCHEMA[name][c] !== 'n' && SCHEMA[name][c] !== 'b') s.getRange(1, i + 1, s.getMaxRows(), 1).setNumberFormat('@'); });
+  s.getRange(1, 1, 1, cols.length).setValues([cols]).setFontWeight('bold').setBackground('#ffe08a');
+  s.setFrozenRows(1);
+  return s;
+}
 function addBosses_() {
   DEFAULTS['보스'].forEach(function (b) { add_('보스', { ID: uid_(), 이름: b[0], 그림: b[1], 설명: b[2], 체력: 0, 남은체력: 0, 보상: b[3], 상태: '대기', 처리: '' }); });
 }
 function newYear_(n) {
-  ['모험가', '신청', '쿠폰', '기록', '알림장', '일정', '보스'].forEach(function (name) {
-    var s = book_().getSheetByName(name), last = s.getLastRow();
+  ['모험가', '신청', '쿠폰', '기록', '알림장', '일정', '보스', '배움', '의견'].forEach(function (name) {
+    var s = book_().getSheetByName(name), last = s ? s.getLastRow() : 0;
     if (last >= 2) s.getRange(2, 1, last - 1, s.getLastColumn()).clearContent();
   });
   MEMO = {};
-  set_('모은힘', 0); addBosses_(); addStudents_(n);
+  set_('모은힘', 0); set_('물가', ''); set_('주급주', ''); set_('상상주제', ''); addBosses_(); addStudents_(n);
   flush_();
 }

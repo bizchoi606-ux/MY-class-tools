@@ -49,6 +49,7 @@ label.ck{display:flex;gap:10px;align-items:center;min-height:44px;margin:0}
 .xp{display:flex;align-items:center;gap:8px}.xp .bar{flex:1;max-width:320px}.xp span{font:14px/1 var(--px);white-space:nowrap}
 .coin{display:inline-flex;align-items:center;gap:5px;font:700 18px/1 var(--px);white-space:nowrap}
 nav{display:flex;gap:6px;margin:12px 0;overflow-x:auto;padding-bottom:2px}nav button{flex:1 0 auto;padding-inline:12px}
+@media(min-width:761px){nav{display:grid;grid-template-columns:repeat(10,auto);overflow:visible}nav.T{grid-template-columns:repeat(7,1fr)}nav button{padding-inline:6px}}
 nav i{font-style:normal;background:var(--red);color:#fff;padding:0 6px;font-size:14px}
 
 .grid{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr))}
@@ -56,7 +57,7 @@ nav i{font-style:normal;background:var(--red);color:#fff;padding:0 6px;font-size
 .stack2{display:grid;gap:14px;align-content:start}
 .head{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;justify-content:space-between;margin-bottom:12px}
 .row{display:flex;gap:12px;align-items:center;padding:12px 0;border-top:3px dotted #cdbdaa}.row:first-of-type{border-top:0}.row>.t{flex:1}.row p{line-height:1.5}
-.acts{display:flex;flex-wrap:wrap;gap:6px;flex:none}
+.acts{align-items:center;display:flex;flex-wrap:wrap;gap:6px;flex:none}
 .mut{color:var(--mute);font-size:15px}.pre{white-space:pre-wrap}
 .tag{display:inline-block;font:14px/1 var(--px);padding:4px 7px 5px;background:#e4dcf0;color:var(--ink);white-space:nowrap}
 .tag.매일{background:#cfeaf8}.tag.매주{background:#ffe08a}.tag.한번{background:#ffd0d6}.tag.숙제{background:#ffe08a}.tag.준비물{background:#cfeaf8}.tag.행사{background:#ffd0d6}.tag.승인{background:#cdeccb}.tag.다시{background:#ffd0d6}
@@ -64,6 +65,19 @@ nav i{font-style:normal;background:var(--red);color:#fff;padding:0 6px;font-size
 .quest.done{background:#efe7da}
 .gain{display:flex;gap:12px;font:700 15px/1 var(--px);align-items:center}.gain span{display:inline-flex;gap:4px;align-items:center}
 .empty{padding:22px 8px;text-align:center;color:var(--mute)}
+
+/* 배움, 은행, 도구 */
+.light{color:#fff;margin:6px 0 0}
+.notes{columns:3 300px;column-gap:14px}.note{break-inside:avoid;margin-bottom:14px;display:grid;gap:9px;width:100%}.note .by{display:flex;gap:10px;align-items:center}.note .foot{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.say{background:#fff0b8;border:3px solid var(--ink);padding:7px 11px;line-height:1.5}
+.topic{background:#ffe08a;box-shadow:inset 0 -4px 0 #e8b84a;display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;justify-content:space-between}.topic>div{flex:1 1 260px}.topic h2{font-size:clamp(20px,2.6vw,28px)}
+.peek{display:flex;gap:10px;align-items:center}
+.purse{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0}.purse div{background:#fff;border:3px solid var(--ink);padding:12px}.purse span{display:block;font-size:15px}.purse b{font:700 28px/1.3 var(--px);display:flex;gap:8px;align-items:center}
+.chart{width:100%;height:auto;display:block}.chart line{stroke:#ddd0bf;stroke-width:1}.chart line.base{stroke:#8f8094;stroke-dasharray:5 4}.chart text{font:14px var(--px);fill:var(--mute)}.chart .now{font-size:19px;font-weight:700;fill:var(--ink)}.chart polyline{fill:none;stroke:var(--blue);stroke-width:2.5}.chart circle{fill:var(--blue);stroke:var(--paper);stroke-width:2}.chart .hit{fill:transparent;stroke:none}.chart g:hover circle:first-child{r:8px}
+summary{cursor:pointer;min-height:36px;padding:6px 0}.tips{margin:8px 0 0;padding-left:20px}.tips li{margin:7px 0}
+.draw{background:#3a2f58;color:#fff;border:4px solid var(--ink);min-height:132px;display:grid;place-items:center;text-align:center;padding:18px;margin:8px 0 14px;font:700 clamp(21px,3.2vw,34px)/1.4 var(--px)}.draw>div{display:grid;justify-items:center;gap:4px}
+.people.small{margin-top:10px}.people.small button{padding:4px 4px 8px}.people .off{background:#e6dfe6;color:#6f6478;text-decoration:line-through}
+.teams{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px;margin-top:16px}.teams>div{background:#fff;border:4px solid var(--ink);padding:12px}.teams h3{font-size:20px;color:var(--red);margin-bottom:6px}.crew{display:grid;grid-template-columns:1fr 1fr;gap:8px;text-align:center}.crew div{display:grid;justify-items:center}
 
 /* 전투 */
 .arena{background:linear-gradient(#4b3f7a 0 38%,#8a5f94 0 58%,#e59a80 0 70%,#7d6b5e 0 73%,#94806c 0);border:4px solid var(--ink);min-height:250px;display:flex;align-items:flex-end;justify-content:space-between;padding:20px 5% 18px;overflow:hidden;gap:8px}

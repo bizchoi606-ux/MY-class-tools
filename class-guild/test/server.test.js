@@ -86,10 +86,56 @@ test('선생님 편집: 알림장, 퀘스트, 링크 검사, 삭제', () => {
 });
 test('새 학년을 시작하면 기록은 비고 퀘스트는 남는다', () => {
   const G = fresh(), t = teacher(G); G.call(t, 'gift', { nos: [1], xp: 10, gold: 10 }); G.newYear_(5); G.reset();
-  assert.strictEqual(G.rows_('모험가').length, 5); assert.strictEqual(G.rows_('기록').length, 0); assert.strictEqual(G.rows_('보스').length, 8); assert(G.rows_('퀘스트').length > 5);
+  assert.strictEqual(G.rows_('모험가').length, 5); assert.strictEqual(G.rows_('기록').length, 0); assert.strictEqual(G.rows_('보스').length, 8); assert.strictEqual(G.get_('물가'), ''); assert(G.rows_('퀘스트').length > 5);
 });
 test('레벨 속도: 하루 40이면 190일 뒤 30대 후반', () => { const G = boot(); assert(G.level_(7600).lv >= 35 && G.level_(7600).lv <= 42, G.level_(7600).lv); assert.strictEqual(G.level_(1e6).lv, 50); assert.strictEqual(G.level_(0).lv, 1); });
 test('체험판 자료가 열린다', () => { const G = boot(); seed(G); const r = G.call('', 'login', { no: 3, pin: '0000' }); assert(r.ok, r.msg); assert.strictEqual(r.data.state.me.gain, 120); assert(G.call('', 'loginT', { pass: 'demo-teacher' }).data.state.asks.length === 5); });
+
+test('은행: 한 주 내내 맡긴 돈에만 이자가 붙고 한도를 넘지 않는다', () => {
+  const G = fresh(), a = login(G, 1), t = teacher(G); make(G, a, '하늘'); G.call(t, 'gift', { nos: [1], xp: 0, gold: 200, text: '시작' });
+  assert.strictEqual(G.call(a, 'bank', { n: 300 }).ok, false); assert.strictEqual(G.call(a, 'bank', { n: 0 }).ok, false); assert.strictEqual(G.call(a, 'bank', { n: 'x' }).ok, false);
+  let m = G.call(a, 'bank', { n: 100 }).data.state.me; assert.strictEqual(m.gold, 100); assert.strictEqual(m.bank, 100); assert.strictEqual(m.soon, 0);
+  const back = w => { G.reset(); const s = G.find_('모험가', 1); s.저금주 = G.shift_(s.저금주, -7 * w); G.touch_('모험가'); G.flush_(); };
+  back(1); m = G.call(a, 'state').data.state.me; assert.strictEqual(m.bank, 100); assert.strictEqual(m.soon, 5);
+  G.call(a, 'bank', { n: 50 }); back(1); m = G.call(a, 'state').data.state.me; assert.strictEqual(m.bank, 155);
+  assert.strictEqual(G.call(a, 'state').data.state.me.bank, 155); G.call(a, 'bank', { n: -150 }); m = G.call(a, 'state').data.state.me; assert.strictEqual(m.bank, 5); assert.strictEqual(m.soon, 0); assert.strictEqual(m.gold, 200);
+  G.call(t, 'gift', { nos: [1], xp: 0, gold: 500 }); G.call(a, 'bank', { n: 600 }); back(3); m = G.call(a, 'state').data.state.me; assert.strictEqual(m.bank, 605 + 0 + 10 + 10);
+});
+test('물가: 한 주에 10%씩, 80~130% 안에서 움직이고 쿠폰 가격에 반영된다', () => {
+  const G = fresh(), a = login(G, 1), t = teacher(G); make(G, a, '하늘'); G.call(t, 'gift', { nos: [1], xp: 0, gold: 500 }); G.call(t, 'gift', { nos: [1], xp: 0, gold: 500 });
+  assert.strictEqual(G.call(a, 'state').data.state.market.idx, 100);
+  const next = () => { G.reset(); const m = JSON.parse(G.get_('물가')); m.week = '2020-01-06'; G.set_('물가', JSON.stringify(m)); G.flush_(); G.call(t, 'settings', {}); return G.call(a, 'state').data.state; };
+  let s = next(); assert.strictEqual(s.market.idx, 110); const g = s.shop[1]; assert.strictEqual(g.price, 66);
+  assert(/가격이 달라/.test(G.call(a, 'buy', { id: g.g.ID, price: 60 }).msg)); assert(G.call(a, 'buy', { id: g.g.ID, price: 66 }).ok);
+  next(); next(); next(); assert.strictEqual(next().market.idx, 130);
+  G.call(a, 'bank', { n: G.call(a, 'state').data.state.me.gold }); assert.strictEqual(next().market.idx, 120);   // 저금하면 물가가 내려감
+  s = G.call(t, 'settings', { market: false }).data.state; assert.strictEqual(s.market.idx, 100);
+});
+test('배움 기록: 확인 뒤에만 나누고, 응원은 한 사람에 하나', () => {
+  const G = fresh(), a = login(G, 1), b = login(G, 2), t = teacher(G); make(G, a, '하늘'); make(G, b, '바다');
+  assert.strictEqual(G.call(a, 'writeLearn', { title: '분수', text: '짧음', subject: '수학' }).ok, false);
+  assert(G.call(a, 'writeLearn', { title: '분수의 나눗셈', text: '나누는 수를 뒤집어 곱하는 까닭을 그림으로 알았습니다.', subject: '수학', share: true }).ok);
+  assert.strictEqual(G.call(b, 'state').data.state.learn.length, 0); const id = G.call(t, 'state').data.state.learn[0].ID;
+  assert.strictEqual(G.call(b, 'cheer', { id, k: 1 }).ok, false); G.call(t, 'judgeLearn', { ids: [id], ok: true, reply: '그림이 좋습니다' }); G.call(t, 'judgeLearn', { ids: [id], ok: true });
+  const s = G.call(a, 'state').data.state; assert.strictEqual(s.me.xp, 15); assert.strictEqual(s.me.stat.지혜, 15);
+  assert.strictEqual(G.call(a, 'cheer', { id, k: 1 }).ok, false); G.call(b, 'cheer', { id, k: 1 }); let r = G.call(b, 'cheer', { id, k: 2 }).data.state.learn[0]; assert.deepStrictEqual(r.cheer, [0, 1, 0]); assert.strictEqual(r.no, 0);
+  assert.strictEqual(G.call(b, 'dropLearn', { id }).ok, false); G.call(a, 'dropLearn', { id }); assert.strictEqual(G.call(b, 'state').data.state.learn.length, 0); assert.strictEqual(G.call(a, 'state').data.state.learn.length, 1);
+});
+test('의견함: 공개 전에는 본인과 선생님만, 공개 뒤에도 번호는 숨긴다', () => {
+  const G = fresh(), a = login(G, 1), b = login(G, 2), t = teacher(G); G.call(a, 'writeVoice', { text: '점심시간에 보드게임을 하고 싶습니다' });
+  assert.strictEqual(G.call(b, 'state').data.state.voices.length, 0); const v = G.call(t, 'state').data.state.voices[0]; assert.strictEqual(v.no, 1); assert.strictEqual(G.call(b, 'agree', { id: v.ID }).ok, false);
+  G.call(t, 'answer', { id: v.ID, status: '학급회의로', reply: '금요일에 이야기해 봅시다', open: true }); const x = G.call(b, 'agree', { id: v.ID }).data.state.voices[0];
+  assert.strictEqual(x.n, 1); assert.strictEqual(x.no, 0); assert.strictEqual(x.mine, false); assert.strictEqual(G.call(b, 'agree', { id: v.ID }).data.state.voices[0].n, 0);
+  assert.strictEqual(G.call(b, 'answer', { id: v.ID }).ok, false); assert.strictEqual(G.call(b, 'payRoles', { gold: 100 }).ok, false);
+});
+test('1인 1역 주급은 한 주에 한 번', () => {
+  const G = fresh(), t = teacher(G); assert.strictEqual(G.call(t, 'payRoles', { gold: 20 }).ok, false); G.call(t, 'saveStudent', { no: 1, nick: '', role: '칠판', on: true });
+  assert.strictEqual(G.call(t, 'payRoles', { gold: 20 }).data.info.n, 1); assert.strictEqual(G.call(t, 'payRoles', { gold: 20 }).ok, false); G.reset(); assert.strictEqual(G.find_('모험가', 1).골드, 20);
+});
+test('이전 판 시트에서 올려도 새 시트와 열이 자동으로 채워진다', () => {
+  const G = fresh(); const M = G.g.mem.sheets; delete M['배움']; delete M['의견']; M['모험가'] = M['모험가'].map(r => r.slice(0, 14));
+  const a = login(G, 1); assert(make(G, a, '하늘').ok); const s = G.call(a, 'state').data.state; assert.strictEqual(s.me.bank, 0); assert.deepStrictEqual(s.learn, []); assert(M['배움']);
+});
 
 let bad = 0; for (const [n, f] of T) { try { f(); console.log('통과  ' + n); } catch (e) { bad++; console.log('실패  ' + n + '\n' + e.stack); } }
 console.log(`${T.length - bad}/${T.length}`); process.exit(bad ? 1 : 0);

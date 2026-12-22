@@ -1,0 +1,116 @@
+"use strict";
+/* 공통 도구: 색, 도트 그림, 소리, 기록, 효과 */
+const $ = s => document.querySelector(s);
+const RM = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const rnd = (a, b) => a + Math.random() * (b - a);
+const ri = (a, b) => Math.floor(rnd(a, b + 1));
+const pick = a => a[Math.floor(Math.random() * a.length)];
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const INK = "#2a1b2e", PAPER = "#fff8e7", CORAL = "#ff5a4e", NUT = "#ffc55c";
+
+/* 도트 그림: 글자 하나가 점 하나 */
+const PAL = {k:INK, w:"#fff8e7", p:"#e8b365", P:"#c4853a", l:"#f9dca2", r:"#ff5a4e", R:"#c2323a", b:"#2f7de1", B:"#1c4fa0", t:"#25c9ba", T:"#128a86",
+  y:"#ffd23f", Y:"#e79a1c", g:"#6fcf52", G:"#2f8a3a", n:"#96603a", N:"#5f3620", s:"#c6d0e0", S:"#7b88a3", v:"#9a72e0", V:"#6340b0", o:"#ff9a3c", q:"#ff9ec1", c:"#9be7ea"};
+const ART = {
+ cap:["......wwww......","....wwwwwwww....","....kbbbbbbk....","...kkkkkkkkkk...","...kllppppppk...","...klpppppppk...","...kpkppppkpk...","...kpkppppkpk...",
+      "...kqpprrppqk...","....kppppppk....","....kPppppPk....","...kllppppppk...","...klppPppPpk...","...kpppppppPk...","....kPPPPPPk....",".....kk..kk....."],
+ octo:["................",".....kkkkkk.....","....kwwwwwwk....","...kkkkkkkkkk...","...krrrrrrrrk...","..krrrrrrrrrrk..","..krwwrrrrwwrk..","..krwkrrrrkwrk..",
+      "..krrrrrrrrrrk..","..krrrkkkkrrrk..","...krrrrrrrrk...","..krrRrrrrRrrk..",".krrkrrkkrrkrrk.",".krk.krkkrk.krk.","..k..krkkrk..k..",".....kk..kk....."],
+ nut:["......kkkk......",".....kllppk.....","....kllpPppk....","....klpppppk....","....kpPppPpk....","....kppppppk....",".....kppPpk.....",".....klpppk.....",
+      "....kllppppk....","...kllpPppPpk...","...klpppppppk...","...kpPppPppPk...","...kppppppppk...","...kPppPppPPk...","....kPPPPPPk....",".....kkkkkk....."],
+ coin:["................","................",".....kkkkkk.....","....kyyyyyyk....","...kywyyyyyYk...","..kywyyYYyyyYk..","..kyyyYyyyyyYk..","..kyyyYyyyyyYk..",
+      "..kyyyYyyyyyYk..","..kyyyYyyyyyYk..","..kyyyyYYyyyYk..","...kyyyyyyyYk...","....kYYYYYYk....",".....kkkkkk.....","................","................"],
+ gem:["................","................","...kkkkkkkkkk...","..kctttttttTTk..",".kcctttttttTTTk.",".kkkkkkkkkkkkkk.",".kctkttttttkTTk.","..kctkttttkTTk..",
+      "...kctkttkTTk...","....kctkkTTk....",".....kctTTk.....","......kcTk......",".......kk.......","................","................","................"],
+ bomb:["..........oy....",".........nyoy...","........n..o....",".......kk.......",".....kkSSkk.....","....kSSkkkkk....","...kSwSkkkkkk...","...kSSkkkkkkk...",
+      "..kSkkkkkkkkkk..","..kkkkkkkkkkkk..","..kkkkkkkkkkkk..","...kkkkkkkkkk...","...kkkkkkkkkk...","....kkkkkkkk....",".....kkkkkk.....","................"],
+ gull:["................","................","................","..kk........kk..",".kwwkk....kkwwk.",".kswwwk..kwwwsk.","..ksswwkkwwssk..","...kkwwwwwwkk...",
+      "....kwkwwkwk....","....kwwoowwk....",".....kwwwwk.....","......kwwk......",".......kk.......","................","................","................"],
+ shark:["................","........kk......",".......kSk......","......kSSk......",".....kSSSk......","....kSSSSk......","..kkkSSSSkkkk...",".kSSSSSSSSSSSkk.",
+      "kSkSSSSSSSSSSSSk","kSSSSSkSSSSSSSSk",".kwwwwkwwwwwwkk.","..kkwwwwwwwkk...","....kkkkkkk.....","................","................","................"],
+ rock:["................","................","................",".......kkk......","......ksSSk.....",".....ksSSSSk....","....kssSSSSk....","....ksSSkSSSk...",
+      "...kssSSkSSSk...","...ksSSSSkSSSk..","..kssSSSSkSSSk..","..ksSSkSSSSSSSk.",".kssSSkSSSSSSSk.",".ksSSSSkSSSkSSSk","kssSSSSSSSSkSSSk","kkkkkkkkkkkkkkkk"],
+ fish:["................","................","......kkk.......",".....koook......","..kkkooooookk...",".kwoooowooooook.","kwkoooowoooookok","koooooowooooooook".slice(0,16),
+      "kooooowoooooooYk",".koooowooooookYk","..kkYYwYYYkkk.kk","....kkkkkk......","................","................","................","................"],
+ box:["................","................","..kkkkkkkkkkkk..",".knnnnnnnnnnnnk.",".kNnnnnnnnnnnNk.",".kNyyyyyyyyyyNk.",".kNnnnnyynnnnNk.",".kkkkkkyykkkkkk.",
+      ".kNnnnykkynnnNk.",".knnnnykkynnnnk.",".knnnnnyynnnnnk.",".knnnnnnnnnnnnk.",".kNNNNNNNNNNNNk.",".kkkkkkkkkkkkkk.","................","................"],
+ heart:["................","................","...kkk....kkk...","..krrrk..krrrk..",".krwwrrkkrrrrrk.",".krwrrrrrrrrrRk.",".krrrrrrrrrrrRk.",".krrrrrrrrrrrRk.",
+      "..krrrrrrrrrRk..","...krrrrrrrRk...","....krrrrrRk....",".....krrrRk.....","......krRk......",".......kk.......","................","................"],
+ star:["................",".......kk.......","......kyyk......","......kyyk......",".....kywyyk.....",".kkkkkywyykkkkk.",".kyywwyyyyyyyyk.","..kyyyyyyyyyYk..",
+      "...kyyyyyyyYk...","....kyyyyyYk....","...kyyyyyyyYk...","...kyyyYYyyYk...","..kyyYk..kYyYk..","..kYk......kYk..","...k........k...","................"],
+ crab:["................","..kk........kk..",".krrk......krrk.",".kr.k......k.rk.",".krrkk....kkrrk.","..krrk.kk.krrk..","...kkkwkkwkkk...","...krrkrrkrrk...",
+      "..krrrrrrrrrrk..",".krrrrrrrrrrrrk.",".krrrkkkkkkrrrk.","..kRRRRRRRRRRk..",".kkkkkkkkkkkkkk.",".k.k.k....k.k.k.","................","................"],
+ bot:[".......kk.......",".......rr.......",".......kk.......","...kkkkkkkkkk...","..kssssssssssk..","..kskkkkkkkksk..","..kskttkkttksk..","..kskttkkttksk..",
+      "..kskkkkkkkksk..","..ksssrrrrsssk..","...kkkkkkkkkk...","....kSssssSk....","...kSssyyssSk...","...kSssssssSk...","....kkkkkkkk....",".....kk..kk....."],
+};
+const SPR = {};
+for (const n in ART) {
+  const c = document.createElement("canvas"); c.width = c.height = 16; const x = c.getContext("2d");
+  ART[n].forEach((row, j) => [...row].forEach((ch, i) => { if (PAL[ch]) { x.fillStyle = PAL[ch]; x.fillRect(i, j, 1, 1); } }));
+  SPR[n] = c;
+}
+/* 가운데(x,y)에 크기 s(한 변)로 그리기 */
+function spr(ctx, n, x, y, s, o = {}) {
+  ctx.save(); ctx.imageSmoothingEnabled = false; ctx.translate(x, y);
+  if (o.rot) ctx.rotate(o.rot); if (o.flip) ctx.scale(-1, 1); if (o.a != null) ctx.globalAlpha *= o.a;
+  ctx.drawImage(SPR[n], -s / 2, -s / 2, s, s); ctx.restore();
+}
+function box(ctx, x, y, w, h, c, line) { ctx.fillStyle = c; ctx.fillRect(x, y, w, h); if (line) { ctx.strokeStyle = INK; ctx.lineWidth = line; ctx.strokeRect(x + line / 2, y + line / 2, w - line, h - line); } }
+function disc(ctx, x, y, r, c, line) { ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fillStyle = c; ctx.fill(); if (line) { ctx.strokeStyle = INK; ctx.lineWidth = line; ctx.stroke(); } }
+function txt(ctx, s, x, y, size, c = INK, edge) {
+  ctx.font = `${size}px Gal,"Malgun Gothic",sans-serif`; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+  if (edge) { ctx.strokeStyle = edge; ctx.lineWidth = Math.max(3, size / 5); ctx.lineJoin = "round"; ctx.strokeText(s, x, y); }
+  ctx.fillStyle = c; ctx.fillText(s, x, y);
+}
+/* 하늘과 물결 */
+const SEA = ["#39d0c8", "#27b3c9", "#1f93c4", "#2374b4", "#29579f"];
+function sea(ctx, W, H, y0, t, step = 26) {
+  let y = y0; SEA.forEach((c, i) => { ctx.fillStyle = c; ctx.beginPath(); ctx.moveTo(0, H); ctx.lineTo(0, y);
+    for (let x = 0; x < W + 12; x += 12) ctx.lineTo(x, y + (Math.floor(x / 24 + t * (1 + i * .3) + i) % 2 ? 3 : 0)); ctx.lineTo(W + 12, H); ctx.fill(); y += step + i * 8; });
+}
+function cloud(ctx, x, y, s) { ctx.fillStyle = "#fff"; [[0, 6, 34, 6], [6, 0, 14, 6], [16, 2, 12, 4]].forEach(r => ctx.fillRect(x + r[0] * s, y + r[1] * s, r[2] * s, r[3] * s)); }
+
+/* 기록 (이 기기에만) */
+const KEY = "peanut-arcade:v1";
+let DB = {best: {}, sound: false};
+try { const d = JSON.parse(localStorage.getItem(KEY)); if (d && typeof d === "object") DB = {best: d.best && typeof d.best === "object" ? d.best : {}, sound: !!d.sound}; } catch (e) {}
+function save() { try { localStorage.setItem(KEY, JSON.stringify(DB)); } catch (e) {} }
+
+/* 소리: 처음에는 꺼 둔다 */
+let AC = null;
+function tone(f, d = .09, type = "square", v = .05, to, at = 0) {
+  if (!DB.sound) return;
+  try {
+    AC = AC || new (window.AudioContext || window.webkitAudioContext)(); if (AC.state === "suspended") AC.resume();
+    const t = AC.currentTime + at, o = AC.createOscillator(), g = AC.createGain(); o.type = type; o.frequency.setValueAtTime(f, t); if (to) o.frequency.exponentialRampToValueAtTime(to, t + d);
+    g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(.0005, t + d); o.connect(g).connect(AC.destination); o.start(t); o.stop(t + d + .02);
+  } catch (e) {}
+}
+const sfx = {
+  tap: () => tone(520, .05), good: () => { tone(660, .07); tone(990, .1, "square", .05, 0, .06); }, great: () => [523, 659, 784, 1047].forEach((f, i) => tone(f, .1, "square", .05, 0, i * .07)),
+  bad: () => tone(220, .22, "sawtooth", .05, 90), hit: () => tone(180, .08, "square", .06, 120), jump: () => tone(300, .14, "square", .04, 700), go: () => tone(880, .18, "square", .06),
+  over: () => [440, 370, 294, 220].forEach((f, i) => tone(f, .16, "triangle", .09, 0, i * .13))
+};
+
+/* 효과: 튀는 조각, 떠오르는 글자, 흔들림 */
+const fx = {
+  p: [], f: [], s: 0,
+  clear() { this.p = []; this.f = []; this.s = 0; },
+  burst(x, y, c, n = 10) { if (RM) return; for (let i = 0; i < n; i++) { const a = rnd(0, 6.3), v = rnd(40, 200); this.p.push({x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 60, t: rnd(.3, .7), c, s: rnd(3, 7)}); } },
+  pop(s, x, y, c = "#fff", size = 22) { this.f.push({s, x, y, c, size, t: .8}); },
+  shake(n = 6) { if (!RM) this.s = n; },
+  update(dt) {
+    this.p = this.p.filter(q => (q.t -= dt) > 0); this.p.forEach(q => { q.x += q.vx * dt; q.y += q.vy * dt; q.vy += 500 * dt; });
+    this.f = this.f.filter(q => (q.t -= dt) > 0); this.f.forEach(q => q.y -= 46 * dt); this.s = Math.max(0, this.s - 30 * dt);
+  },
+  draw(ctx) { this.p.forEach(q => { ctx.fillStyle = q.c; ctx.fillRect(q.x - q.s / 2, q.y - q.s / 2, q.s, q.s); }); this.f.forEach(q => txt(ctx, q.s, q.x, q.y, q.size, q.c, INK)); }
+};
+
+/* 게임 등록
+   id 주소에 쓰는 영어 이름 · kind 0~3 (순발력, 퍼즐, 아케이드, 대결) · how 한 줄 설명 · keys 글자판 조작
+   size(너비,높이) → [너비,높이] · low 낮을수록 좋은 기록 · fmt 기록 표시 · icon(ctx) 96×56 그림
+   start(A) → {update(dt), draw(ctx), down(x,y,id,ev), move(x,y,id), up(id), key(code), keyup(code)}
+   A: W, H, vs("friend"|"bot"), port(세로), hud(왼쪽,오른쪽), end(점수), win(이긴쪽,글) */
+const KINDS = [["순발력", "#17a79f"], ["두뇌 퍼즐", "#1b86ad"], ["고전 아케이드", "#2463a6"], ["둘이서 대결", "#26438a"]];
+const GAMES = [];
+function game(g) { GAMES.push(Object.assign({size: () => [360, 480], fmt: v => v + "점"}, g)); }

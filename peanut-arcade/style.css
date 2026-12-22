@@ -1,0 +1,68 @@
+/* 글꼴 Galmuri11: SIL Open Font License 1.1, (c) Lee Minseo. galmuri-license.txt 참고 */
+@font-face{font-family:Gal;src:url(galmuri11-bold.woff2) format("woff2");font-display:swap}
+/* 낮 바다 한 가지 세계. 메뉴는 아래로 갈수록 바다가 깊어진다. */
+:root{color-scheme:light;--ink:#2a1b2e;--paper:#fff8e7;--sky:#9be7ea;--nut:#ffc55c;--coral:#ff5a4e}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html{background:#1b2a63}
+body{margin:0;background:#1b2a63;color:var(--ink);font:16px/1.5 "Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",sans-serif;word-break:keep-all;overflow-x:clip}
+h1,h2,h3,p{margin:0}
+h1,h2,h3,.btn,.bar,.best,#over{font-family:Gal,"Malgun Gothic",sans-serif;font-weight:400}
+button{font:inherit;color:inherit;cursor:pointer}
+.row{display:flex;flex-wrap:wrap;gap:10px}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 20px;border:3px solid var(--ink);background:var(--paper);color:var(--ink);font-size:17px;text-decoration:none;box-shadow:0 4px 0 var(--ink);touch-action:manipulation;user-select:none;-webkit-user-select:none}
+.btn:hover{background:#fff}
+.btn:active{transform:translateY(4px);box-shadow:none}
+.btn.main{background:var(--coral);color:#fff;font-size:20px;min-height:54px;padding:0 26px}
+.btn.main:hover{background:#ff6f64}
+.btn.sm{min-height:44px;padding:0 14px;font-size:15px;box-shadow:none}
+.btn.sm:active{transform:none;background:var(--nut)}
+:focus-visible{outline:4px solid var(--ink);outline-offset:3px;box-shadow:0 0 0 3px #fff}
+
+.hero{position:relative;height:clamp(330px,52vh,460px);overflow:hidden;background:var(--sky)}
+.hero canvas{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated}
+.hero-in{position:relative;max-width:1240px;margin:0 auto;padding:clamp(24px,5vh,52px) 20px 0;display:grid;gap:12px;justify-items:start}
+h1{font-size:clamp(40px,7.4vw,68px);line-height:1.05;letter-spacing:-.02em}
+.hero p{font-size:18px;font-weight:600}
+.hero .row{margin-top:6px}
+
+.shelf{padding:26px 0 34px;color:#fff}
+.shelf>div{max-width:1240px;margin:0 auto;padding:0 20px}
+.shelf h2{font-size:28px;line-height:1.2;margin-bottom:16px}
+.tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}
+.tile{display:grid;grid-template-rows:auto 1fr;border:4px solid var(--ink);background:var(--paper);color:var(--ink);text-decoration:none;box-shadow:0 7px 0 var(--ink)}
+.tile canvas{display:block;width:100%;aspect-ratio:96/56;image-rendering:pixelated;border-bottom:4px solid var(--ink)}
+.tile .t{padding:12px 14px 14px;display:grid;gap:4px;align-content:start}
+.tile h3{font-size:21px;line-height:1.25}
+.tile p{font-size:15px}
+.best{font-size:15px;color:#a3301f;margin-top:4px}
+@media(hover:hover) and (prefers-reduced-motion:no-preference){.tile{transition:transform .12s,box-shadow .12s}.tile:hover{transform:translateY(-4px);box-shadow:0 11px 0 var(--ink)}}
+.tile:active{transform:translateY(5px);box-shadow:0 2px 0 var(--ink)}
+@media(max-width:760px){
+  .tiles{grid-template-columns:1fr;gap:16px}
+  .tile{grid-template-columns:42% 1fr;grid-template-rows:none}
+  .tile canvas{height:100%;aspect-ratio:auto;object-fit:cover;border-bottom:0;border-right:4px solid var(--ink)}
+}
+footer{color:#dbe6ff;padding:26px 20px 40px;display:flex;flex-wrap:wrap;gap:6px 18px;align-items:center;max-width:1240px;margin:0 auto}
+.link{background:none;border:0;color:#fff;text-decoration:underline;min-height:44px;padding:0}
+
+#play{position:fixed;inset:0;display:flex;flex-direction:column;background:var(--ink)}
+.bar{display:flex;align-items:center;gap:8px 14px;padding:8px 12px;background:var(--ink);color:#fff;font-size:18px}
+.bar .btn{border-color:var(--paper)}
+.bar b{font-weight:400}
+.hud{color:var(--nut);font-variant-numeric:tabular-nums;white-space:nowrap}
+.sp{flex:1}
+@media(max-width:700px){.bar{font-size:16px;gap:8px 10px;flex-wrap:wrap}#gName,.lb{display:none}.bar .btn.sm{padding:0 10px;font-size:14px}}
+#stage{touch-action:none;position:relative;flex:1;min-height:0;display:grid;place-items:center;overflow:hidden}
+#cv{display:block;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+#over{touch-action:auto;position:absolute;inset:0;display:grid;place-items:center;padding:14px;background:rgba(42,27,46,.55);overflow:auto}
+.card{width:min(440px,100%);background:var(--paper);border:4px solid var(--ink);box-shadow:0 8px 0 var(--ink);padding:22px 22px 24px;display:grid;gap:14px;justify-items:center;text-align:center}
+.card h2{font-size:30px;line-height:1.2}
+.card p{font:16px/1.6 "Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",sans-serif}
+.card .big{font:400 52px/1.1 Gal,sans-serif;color:var(--coral);font-variant-numeric:tabular-nums}
+.card .new{background:var(--nut);padding:4px 14px;font-size:18px;border:3px solid var(--ink)}
+.card .row{justify-content:center}
+.card.wait .btn{pointer-events:none;opacity:.6}
+.card canvas{image-rendering:pixelated;width:96px;height:96px}
+.keys{font-size:14px!important;color:#5d4a62}
+@media(max-height:460px){.card{padding:12px 16px 16px;gap:8px}.card canvas{display:none}.card h2{font-size:24px}.card .big{font-size:38px}}

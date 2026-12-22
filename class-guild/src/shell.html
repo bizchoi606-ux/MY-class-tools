@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>우리 반 모험가 길드</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!--HEAD-->
+<style>
+/*CSS*/
+</style>
+</head>
+<body>
+<!--TOP-->
+<header id="town"><canvas id="scene" role="img" aria-label="모험가 마을 풍경"></canvas><h1 id="cls"></h1><div id="signs"></div></header>
+<section id="login" class="box">
+  <h2 style="margin-bottom:12px">길드에 들어가기</h2>
+  <div class="pick"><button type="button" class="on" data-m="S">모험가</button><button type="button" data-m="T">선생님</button></div>
+  <form>
+    <div id="fS"><label>내 번호<input id="lNo" inputmode="numeric" maxlength="3" autocomplete="off"></label><label>PIN 네 자리<input id="lPin" type="password" inputmode="numeric" maxlength="4" autocomplete="off"></label></div>
+    <div id="fT" hidden><label>선생님 비밀번호<input id="lPass" type="password" maxlength="60" autocomplete="current-password"></label></div>
+    <button class="go" style="width:100%">들어가기</button>
+    <p id="lMsg" role="status" style="min-height:26px;margin-top:10px"></p>
+  </form>
+</section>
+<main id="main" class="wrap" hidden><div id="hud" class="box"></div><nav aria-label="길드 메뉴"></nav><div id="view"></div></main>
+<dialog id="dlg"></dialog><dialog id="pop"></dialog>
+<div id="toast" class="box" role="status" hidden></div>
+<div id="paper" class="cards"></div>
+<!--DEMO-->
+<script>
+{
+/*JS*/
+}
+</script>
+</body>
+</html>

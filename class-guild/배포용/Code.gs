@@ -1,0 +1,597 @@
+/*
+ * 우리 반 모험가 길드 - 서버 코드 (Google Apps Script)
+ *
+ * 구글 시트에 연결된 스크립트로 사용합니다. 시트가 곧 저장소입니다.
+ * 이름이 밑줄(_)로 끝나는 함수는 웹 화면에서 직접 부를 수 없습니다.
+ * 메뉴용 함수는 모두 첫 줄에서 getUi()를 부르므로 웹에서 부르면 바로 멈춥니다.
+ */
+
+var TZ = 'Asia/Seoul';
+var MAX_LV = 50;
+var MAX_FAIL = 5;          // 학생 PIN 연속 오류 허용 횟수
+var MAX_FAIL_T = 20;       // 선생님 비밀번호 연속 오류 허용 횟수
+var LOCK_SEC = 300;        // 잠금 시간(초)
+var SESSION_SEC = 21600;   // 로그인 유지 시간(초), 최대 6시간
+
+/* 열 형식: n 숫자, s 글자, j JSON, b 참거짓 */
+var SCHEMA = {
+  '모험가': { 번호: 'n', 별명: 's', PIN: 's', 직업: 's', 모습: 'j', 경험치: 'n', 골드: 'n', 능력치: 'j', 장착: 'j', 보유: 'j', 진행: 'j', 확인: 'n', 역할: 's', 사용: 'b' },
+  '퀘스트': { ID: 's', 제목: 's', 설명: 's', 주기: 's', 능력: 's', 경험치: 'n', 골드: 'n', 자동: 'b', 사용: 'b' },
+  '신청': { ID: 's', 시각: 's', 번호: 'n', 퀘스트: 's', 제목: 's', 한줄: 's', 상태: 's', 답글: 's' },
+  '상점': { ID: 's', 이름: 's', 설명: 's', 가격: 'n', 재고: 'n', 주간제한: 'n', 사용: 'b' },
+  '쿠폰': { ID: 's', 시각: 's', 번호: 'n', 상품: 's', 이름: 's', 가격: 'n', 상태: 's', 처리: 's' },
+  '보스': { ID: 's', 이름: 's', 그림: 's', 설명: 's', 체력: 'n', 남은체력: 'n', 보상: 's', 상태: 's', 처리: 's' },
+  '알림장': { ID: 's', 날짜: 's', 종류: 's', 제목: 's', 내용: 's', 고정: 'b' },
+  '일정': { ID: 's', 날짜: 's', 제목: 's' },
+  '기록': { ID: 's', 시각: 's', 번호: 'n', 내용: 's', 경험치: 'n', 골드: 'n', 능력: 's', 취소: 'b' },
+  '설정': { 항목: 's', 값: 's' }
+};
+var TAIL = { '신청': 1500, '쿠폰': 1500, '기록': 1500 };
+
+var STATS = ['지혜', '체력', '배려', '성실', '창의'];
+var PERIODS = ['매일', '매주', '한 번'];
+var JOBS = ['기사', '마법사', '궁수', '치유사', '음유시인', '발명가'];
+var NOTICE_KINDS = ['알림장', '숙제', '준비물', '행사'];
+
+/* 꾸미기 장비: 골드로 사는 가상 보상 (비용 0원, 재고 무제한) */
+var GEAR = [
+  ['straw', '머리', '밀짚모자', 40, 1], ['band', '머리', '새싹 머리띠', 40, 1], ['cat', '머리', '고양이 귀', 80, 5],
+  ['bunny', '머리', '토끼 귀', 80, 5], ['witch', '머리', '마녀 모자', 120, 10], ['helm', '머리', '강철 투구', 160, 15],
+  ['flower', '머리', '꽃 화관', 160, 15], ['horn', '머리', '용의 뿔', 260, 25], ['crown', '머리', '황금 왕관', 400, 40],
+  ['capeR', '등', '붉은 망토', 60, 3], ['capeB', '등', '바다 망토', 60, 3], ['bag', '등', '모험가 배낭', 90, 8],
+  ['capeS', '등', '별밤 망토', 180, 18], ['wingF', '등', '요정 날개', 300, 28], ['wingA', '등', '천사 날개', 420, 38],
+  ['slime', '동료', '말랑 슬라임', 100, 6], ['chick', '동료', '병아리', 100, 6], ['kitty', '동료', '까만 고양이', 180, 12],
+  ['fox', '동료', '꼬마 여우', 240, 20], ['ghost', '동료', '수줍은 유령', 300, 30], ['dragon', '동료', '아기 용', 500, 42]
+];
+
+var DEFAULTS = {
+  '퀘스트': [
+    ['아침 독서', '등교 후 10분 이상 책을 읽습니다.', '매일', '지혜', 10, 5, false],
+    ['알림장 확인', '오늘 알림장을 읽고 준비물을 챙깁니다.', '매일', '성실', 5, 2, true],
+    ['내 자리 정리', '하교 전에 책상과 사물함을 정리합니다.', '매일', '성실', 5, 2, true],
+    ['1인 1역 완수', '맡은 역할을 끝까지 해냅니다.', '매일', '성실', 10, 5, false],
+    ['몸 움직이기', '20분 이상 운동하거나 밖에서 활동합니다.', '매일', '체력', 10, 5, false],
+    ['도움의 손길', '친구나 가족을 도운 일을 적습니다.', '매일', '배려', 10, 5, false],
+    ['질문 하나', '수업 시간에 떠오른 질문이나 발표한 내용을 적습니다.', '매일', '지혜', 10, 5, false],
+    ['책 한 권 완독', '책 제목과 마음에 남은 한 문장을 적습니다.', '매주', '지혜', 40, 20, false],
+    ['배움 정리왕', '한 주 동안 배운 내용을 공책 한 쪽에 정리합니다.', '매주', '성실', 40, 20, false],
+    ['나만의 작품', '그림, 글, 만들기, 영상 등 작품 하나를 완성합니다.', '매주', '창의', 40, 20, false],
+    ['고마운 편지', '고마운 사람에게 짧은 편지를 전합니다.', '매주', '배려', 30, 15, false],
+    ['학급회의 의견 내기', '우리 반을 더 좋게 만들 의견을 냅니다.', '매주', '배려', 30, 15, false],
+    ['새로운 도전', '한 번도 해 보지 않은 일에 도전하고 느낀 점을 적습니다.', '한 번', '창의', 60, 30, false]
+  ],
+  '상점': [
+    ['자리 선택권', '하루 동안 원하는 자리에 앉습니다.', 120, -1, 1],
+    ['신청곡 재생권', '쉬는 시간에 신청곡 한 곡을 들려줍니다.', 60, -1, 1],
+    ['선생님과 보드게임', '점심시간에 친구 두 명과 함께합니다.', 150, -1, 1],
+    ['칠판 꾸미기권', '하루 동안 칠판 한쪽을 자유롭게 꾸밉니다.', 80, -1, 1],
+    ['일일 DJ', '아침 음악을 하루 동안 고릅니다.', 80, -1, 1],
+    ['칭찬 전화권', '선생님이 가정에 칭찬 연락을 드립니다.', 100, -1, 1]
+  ],
+  '보스': [
+    ['서먹 슬라임', 'slime', '교실 가득 어색함을 뿜습니다. 먼저 건넨 인사에 약합니다.', '전체 자리 바꾸기'],
+    ['웅성 골렘', 'golem', '모두가 한꺼번에 말할 때 커집니다. 경청에 약합니다.', '자유 체육 1시간'],
+    ['투덜 버섯', 'mushroom', '불평 포자를 퍼뜨립니다. 고맙다는 말에 약합니다.', '학급 보드게임 시간'],
+    ['먼지 대왕', 'dust', '치우지 않은 자리에서 자라납니다. 정리 정돈에 약합니다.', '교실 영화 상영회'],
+    ['늦잠 곰', 'bear', '포근한 이불로 모두를 재웁니다. 아침 독서에 약합니다.', '야외 수업 1시간'],
+    ['깜빡 유령', 'ghost', '준비물과 숙제를 잊게 합니다. 알림장에 약합니다.', '간이 장기자랑'],
+    ['내일 달팽이', 'snail', '모든 일을 내일로 미룹니다. 오늘의 한 걸음에 약합니다.', '요리 또는 만들기 활동'],
+    ['작별의 용', 'dragon', '한 해의 끝을 지키는 마지막 보스입니다. 함께한 추억에 약합니다.', '학급 마무리 잔치']
+  ]
+};
+
+/* ───────── 웹 진입점 ───────── */
+
+function doGet() {
+  return HtmlService.createHtmlOutputFromFile('Index')
+    .setTitle('우리 반 모험가 길드')
+    .addMetaTag('viewport', 'width=device-width, initial-scale=1');
+}
+
+function api(json) {
+  var lock = null, who = null;
+  try {
+    var q = JSON.parse(json), act = Object.prototype.hasOwnProperty.call(ACTIONS, q.a) ? ACTIONS[q.a] : null;
+    if (!act) fail_('알 수 없는 요청입니다.');
+    MEMO = {};
+    if (act.who !== 'open') {
+      who = session_(q.t);
+      if (!who) return JSON.stringify({ ok: false, login: true, msg: '로그인이 끝났습니다. 다시 로그인하세요.' });
+      if ((act.who === 'T' && who !== 'T') || (act.who === 'S' && who === 'T')) fail_('권한이 없습니다.');
+    }
+    var d = q.d || {}, out;
+    if (act.write) {
+      lock = LockService.getScriptLock();
+      if (!lock.tryLock(20000)) { lock = null; fail_('지금 접속이 많습니다. 잠시 후 다시 시도하세요.'); }
+      var cache = CacheService.getScriptCache(), rid = 'r_' + who + '_' + clip_(q.r, 40);
+      if (!q.r || !cache.get(rid)) {      // 같은 요청이 두 번 도착해도 한 번만 처리
+        out = act.run(who, d);
+        flush_();
+        if (q.r) cache.put(rid, '1', 600);
+      }
+    } else out = act.run(who, d);
+    if (act.state) out = { state: state_(who), info: out };
+    return JSON.stringify({ ok: true, data: out === undefined ? null : out });
+  } catch (e) {
+    var msg = e && e.known ? e.message : '문제가 생겼습니다. 새로고침 후 다시 시도하세요.' + (who === 'T' ? ' (' + (e && e.message) + ')' : '');
+    return JSON.stringify({ ok: false, msg: msg });
+  } finally {
+    if (lock) lock.releaseLock();
+  }
+}
+
+/* ───────── 저장소: 시트를 표로 읽고 한꺼번에 씀 ───────── */
+
+var MEMO = {};
+
+function book_() {
+  return SpreadsheetApp.getActiveSpreadsheet() ||
+    SpreadsheetApp.openById(PropertiesService.getScriptProperties().getProperty('BOOK'));
+}
+function dec_(v, k) {
+  if (k === 'n') { var n = Number(v); return isFinite(n) ? n : 0; }
+  if (k === 'b') return v === true || /^(true|o|y|1)$/i.test(String(v));
+  if (k === 'j') { try { return JSON.parse(v) || {}; } catch (e) { return {}; } }
+  if (Object.prototype.toString.call(v) === '[object Date]')
+    return Utilities.formatDate(v, TZ, 'yyyy-MM-dd HH:mm').replace(' 00:00', '');
+  return v === null || v === undefined ? '' : String(v);
+}
+function enc_(v, k) {
+  if (k === 'j') return JSON.stringify(v || {});
+  if (k === 'n') return Number(v) || 0;
+  if (k === 'b') return !!v;
+  return String(v === null || v === undefined ? '' : v).replace(/^=/, '＝');   // 수식으로 바뀌는 것을 막음
+}
+function load_(name, tail) {
+  var s = book_().getSheetByName(name);
+  if (!s) fail_('아직 처음 설정을 하지 않았습니다. 구글 시트의 [길드 관리] 메뉴를 확인하세요.');
+  var cols = Object.keys(SCHEMA[name]), last = s.getLastRow();
+  var start = tail ? Math.max(2, last - tail + 1) : 2, all = [];
+  if (last >= 2) all = s.getRange(start, 1, last - start + 1, cols.length).getValues().map(function (r) {
+    var o = {};
+    cols.forEach(function (c, i) { o[c] = dec_(r[i], SCHEMA[name][c]); });
+    return o;
+  });
+  var key = cols[0];
+  return { sheet: s, cols: cols, start: start, all: all, added: [], gone: [], dirty: false,
+    rows: all.filter(function (o) { return o[key] !== '' && o[key] !== 0; }) };
+}
+function tb_(name) { return MEMO[name] || (MEMO[name] = load_(name, TAIL[name])); }
+function rows_(name) { return tb_(name).rows; }
+function find_(name, id) {
+  var key = tb_(name).cols[0];
+  return rows_(name).filter(function (o) { return String(o[key]) === String(id); })[0] || null;
+}
+function touch_(name) { tb_(name).dirty = true; }
+function add_(name, o) { var t = tb_(name); t.added.push(o); t.rows.push(o); return o; }
+function drop_(name, o) {
+  var t = tb_(name); t.gone.push(o);
+  t.rows = t.rows.filter(function (x) { return x !== o; });
+}
+function flush_() {
+  Object.keys(MEMO).forEach(function (name) {
+    var t = MEMO[name], kinds = SCHEMA[name];
+    var row = function (o) { return t.cols.map(function (c) { return enc_(o[c], kinds[c]); }); };
+    if (t.dirty && t.all.length) t.sheet.getRange(t.start, 1, t.all.length, t.cols.length).setValues(t.all.map(row));
+    if (t.added.length) {
+      var at = Math.max(t.sheet.getLastRow(), 1) + 1, lack = at + t.added.length - 1 - t.sheet.getMaxRows();
+      if (lack > 0) t.sheet.insertRowsAfter(t.sheet.getMaxRows(), lack + 200);
+      t.sheet.getRange(at, 1, t.added.length, t.cols.length).setValues(t.added.map(row));
+    }
+    t.gone.map(function (o) { return t.all.indexOf(o); }).filter(function (i) { return i >= 0; })
+      .sort(function (a, b) { return b - a; }).forEach(function (i) { t.sheet.deleteRow(t.start + i); });
+  });
+  SpreadsheetApp.flush();
+}
+
+/* ───────── 도우미 ───────── */
+
+function fail_(msg) { var e = new Error(msg); e.known = true; throw e; }
+function clip_(v, n) { return String(v === null || v === undefined ? '' : v).replace(/\u0000/g, '').trim().slice(0, n); }
+function int_(v, lo, hi) { var n = Math.round(Number(v)); if (!isFinite(n)) n = lo; return Math.min(hi, Math.max(lo, n)); }
+function uid_() { return Utilities.getUuid().replace(/-/g, '').slice(0, 10); }
+function now_() { return Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd HH:mm'); }
+function today_() { return now_().slice(0, 10); }
+function shift_(day, n) {
+  var p = day.split('-'), d = new Date(Date.UTC(+p[0], p[1] - 1, +p[2] + n));
+  return d.toISOString().slice(0, 10);
+}
+function monday_(day) {
+  var p = day.split('-'), w = new Date(Date.UTC(+p[0], p[1] - 1, +p[2])).getUTCDay();
+  return shift_(day, -((w + 6) % 7));
+}
+function isDay_(s) { return /^\d{4}-\d{2}-\d{2}$/.test(s); }
+function periodKey_(period) { return period === '매일' ? today_() : period === '매주' ? 'W' + monday_(today_()) : 'once'; }
+function get_(key, def) { var r = find_('설정', key); return r ? r.값 : def; }
+function set_(key, val) {
+  var r = find_('설정', key);
+  if (r) { r.값 = String(val); touch_('설정'); } else add_('설정', { 항목: key, 값: String(val) });
+}
+function json_(key, def) { try { return JSON.parse(get_(key, '')) || def; } catch (e) { return def; } }
+function lvNeed_(lv) { return 40 + 8 * lv; }          // lv에서 lv+1이 되는 데 필요한 경험치
+function level_(xp) {
+  var lv = 1, left = Math.max(0, xp);
+  while (lv < MAX_LV && left >= lvNeed_(lv)) { left -= lvNeed_(lv); lv++; }
+  return { lv: lv, cur: lv >= MAX_LV ? lvNeed_(lv) : left, need: lvNeed_(lv) };
+}
+function newPin_() {
+  var h = Utilities.getUuid().replace(/-/g, ''), pin;
+  pin = ('0000' + (parseInt(h.slice(0, 8), 16) % 10000)).slice(-4);
+  return /^(\d)\1{3}$|^1234$/.test(pin) ? newPin_() : pin;
+}
+function hash_(s) {
+  var salt = PropertiesService.getScriptProperties().getProperty('SALT') || '';
+  return Utilities.base64Encode(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, salt + s, Utilities.Charset.UTF_8));
+}
+function session_(token) {
+  if (!token || !/^[\w-]{10,60}$/.test(token)) return null;
+  var v = CacheService.getScriptCache().get('s_' + token);
+  if (!v) return null;
+  if (v === 'T') return 'T';
+  var me = find_('모험가', v);
+  return me && me.사용 ? me.번호 : null;
+}
+function open_(who) {
+  var token = Utilities.getUuid();
+  CacheService.getScriptCache().put('s_' + token, String(who), SESSION_SEC);
+  return token;
+}
+function guard_(key, max, check, msg) {
+  var c = CacheService.getScriptCache(), k = 'f_' + key, n = Number(c.get(k) || 0);
+  if (n >= max) fail_('여러 번 틀려 5분 동안 잠겼습니다. 선생님께 말씀드리세요.');
+  if (!check()) { c.put(k, String(n + 1), LOCK_SEC); fail_(msg); }
+  c.remove(k);
+}
+function student_(no) { return find_('모험가', no) || fail_('모험가를 찾을 수 없습니다.'); }
+
+/* ───────── 보상 ───────── */
+
+/* 경험치는 개인 성장과 학급 보스 공격에 함께 쓰입니다. 빼앗는 기능은 두지 않습니다. */
+function grant_(s, xp, gold, stat, text) {
+  s.경험치 += xp; s.골드 += gold;
+  if (stat) s.능력치[stat] = (s.능력치[stat] || 0) + xp;
+  touch_('모험가');
+  add_('기록', { ID: uid_(), 시각: now_(), 번호: s.번호, 내용: text, 경험치: xp, 골드: gold, 능력: stat || '', 취소: false });
+  hit_(xp);
+}
+function activeBoss_() { return rows_('보스').filter(function (b) { return b.상태 === '전투'; })[0] || null; }
+function hit_(power) {
+  var b = activeBoss_();
+  if (!b) { set_('모은힘', Number(get_('모은힘', 0)) + power); return; }
+  b.남은체력 -= power;
+  if (b.남은체력 <= 0) {
+    set_('모은힘', Number(get_('모은힘', 0)) - b.남은체력);   // 남는 힘은 다음 보스에게
+    b.남은체력 = 0; b.상태 = '격파'; b.처리 = today_();
+  }
+  touch_('보스');
+}
+
+/* ───────── 화면에 보낼 내용 ───────── */
+
+function quests_() { return rows_('퀘스트').filter(function (q) { return q.사용; }); }
+function progress_(s, q) { return s.진행[q.ID] === periodKey_(q.주기); }
+function face_(s) { return { nick: s.별명, job: s.직업, look: s.모습, gear: s.장착, role: s.역할 }; }
+
+function state_(who) {
+  var today = today_(), T = who === 'T', stu = rows_('모험가').filter(function (s) { return s.사용; });
+  var out = {
+    who: T ? 'T' : 'S', today: today, now: now_(), cls: get_('학급명', '우리 반 모험가 길드'), hello: get_('인사말', ''),
+    timetable: json_('시간표', []), links: json_('링크', []), shopOpen: get_('상점열림', 'O') === 'O',
+    daily: int_(get_('하루한도', 5), 1, 20), power: Number(get_('모은힘', 0)),
+    notices: rows_('알림장').slice().sort(function (a, b) { return (b.고정 - a.고정) || (a.날짜 < b.날짜 ? 1 : a.날짜 > b.날짜 ? -1 : 0); }).slice(0, T ? 60 : 30),
+    events: rows_('일정').filter(function (e) { return e.날짜 >= today; }).sort(function (a, b) { return a.날짜 < b.날짜 ? -1 : 1; }).slice(0, 30),
+    bosses: rows_('보스').filter(function (b) { return T || b.상태 !== '대기'; }),
+    gear: GEAR, stats: STATS, jobs: JOBS, maxLv: MAX_LV
+  };
+  var week = shift_(today, -6), log = rows_('기록').filter(function (r) { return !r.취소; });
+  var active = {};
+  log.forEach(function (r) { if (r.시각.slice(0, 10) >= week) active[r.번호] = (active[r.번호] || 0) + 1; });
+  out.weekCount = Object.keys(active).length;
+  out.total = stu.length;
+
+  if (!T) {
+    var me = student_(who), mine = function (r) { return r.번호 === me.번호; }, lv = level_(me.경험치), seen = level_(me.확인);
+    out.me = { no: me.번호, nick: me.별명, job: me.직업, look: me.모습, gear: me.장착, own: Object.keys(me.보유), role: me.역할,
+      xp: me.경험치, gold: me.골드, stat: me.능력치, lv: lv, gain: me.경험치 - me.확인, seenLv: seen.lv };
+    out.mates = stu.filter(function (s) { return s !== me && s.별명; }).map(face_);   // 번호, 레벨, 골드는 보내지 않음
+    var d = me.진행.__d || {};
+    out.used = d.d === today ? d.n : 0;
+    out.quests = quests_().map(function (q) { return { q: q, done: progress_(me, q) }; });
+    out.asks = rows_('신청').filter(mine).slice(-20).reverse();
+    out.log = rows_('기록').filter(mine).filter(function (r) { return !r.취소; }).slice(-15).reverse();
+    out.coupons = rows_('쿠폰').filter(mine).filter(function (c) { return c.상태 !== '환불'; }).slice(-30).reverse();
+    out.shop = rows_('상점').filter(function (g) { return g.사용; }).map(function (g) { return { g: g, left: weekLeft_(me, g) }; });
+  } else {
+    out.students = rows_('모험가').map(function (s) {
+      return { no: s.번호, nick: s.별명, pin: ('0000' + s.PIN).slice(-4), job: s.직업, look: s.모습, gear: s.장착, role: s.역할, on: s.사용,
+        gold: s.골드, xp: s.경험치, stat: s.능력치, lv: level_(s.경험치), week: active[s.번호] || 0 };
+    });
+    out.mates = stu.filter(function (s) { return s.별명; }).map(face_);
+    out.quests = rows_('퀘스트');
+    out.shop = rows_('상점');
+    out.asks = rows_('신청').filter(function (r) { return r.상태 === '대기'; });
+    out.coupons = rows_('쿠폰').filter(function (r) { return r.상태 === '사용신청'; });
+    out.log = rows_('기록').slice(-60).reverse();
+  }
+  return out;
+}
+function weekLeft_(s, g) {
+  if (g.주간제한 <= 0) return 99;
+  var from = monday_(today_());
+  var n = rows_('쿠폰').filter(function (c) { return c.번호 === s.번호 && c.상품 === g.ID && c.상태 !== '환불' && c.시각.slice(0, 10) >= from; }).length;
+  return Math.max(0, g.주간제한 - n);
+}
+
+/* ───────── 요청 처리 ───────── */
+
+function editRow_(name, d, build) {
+  var o = build(d), old = d.ID ? find_(name, d.ID) : null;
+  if (d.ID && !old) fail_('이미 지워진 항목입니다.');
+  if (old) { Object.keys(o).forEach(function (k) { old[k] = o[k]; }); touch_(name); }
+  else { o.ID = uid_(); add_(name, o); }
+}
+function pick_(v, list) { return list.indexOf(v) >= 0 ? v : list[0]; }
+
+var ACTIONS = {
+  hello: { who: 'open', run: function () { return { cls: get_('학급명', '우리 반 모험가 길드'), hello: get_('인사말', '') }; } },
+  login: { who: 'open', run: function (w, d) {
+    var no = int_(d.no, 0, 999), pin = clip_(d.pin, 4), s = find_('모험가', no);
+    guard_('n' + no, MAX_FAIL, function () { return s && s.사용 && /^\d{4}$/.test(pin) && ('0000' + s.PIN).slice(-4) === pin; }, '번호 또는 PIN이 맞지 않습니다.');
+    return { token: open_(no), state: state_(no) };
+  } },
+  loginT: { who: 'open', run: function (w, d) {
+    var saved = PropertiesService.getScriptProperties().getProperty('PASS');
+    if (!saved) fail_('구글 시트의 [길드 관리] 메뉴에서 처음 설정을 먼저 하세요.');
+    guard_('teacher', MAX_FAIL_T, function () { return hash_(clip_(d.pass, 60)) === saved; }, '비밀번호가 맞지 않습니다.');
+    return { token: open_('T'), state: state_('T') };
+  } },
+  logout: { who: 'any', run: function (w, d) { if (/^[\w-]{10,60}$/.test(d.token || '')) CacheService.getScriptCache().remove('s_' + d.token); } },
+  state: { who: 'any', state: true, run: function () {} },
+
+  /* 학생 */
+  create: { who: 'S', write: true, state: true, run: function (w, d) {
+    var s = student_(w), nick = clip_(d.nick, 8);
+    if (nick.length < 2) fail_('별명은 2~8글자로 정하세요.');
+    if (rows_('모험가').some(function (x) { return x !== s && x.별명 === nick; })) fail_('이미 쓰고 있는 별명입니다.');
+    if (s.별명) fail_('별명은 선생님께 말씀드려 바꿀 수 있습니다.');
+    s.별명 = nick; s.직업 = pick_(d.job, JOBS); s.모습 = look_(d.look); touch_('모험가');
+  } },
+  look: { who: 'S', write: true, state: true, run: function (w, d) { student_(w).모습 = look_(d.look); touch_('모험가'); } },
+  seen: { who: 'S', write: true, run: function (w) { var s = student_(w); s.확인 = s.경험치; touch_('모험가'); } },
+  ask: { who: 'S', write: true, state: true, run: function (w, d) {
+    var s = student_(w), q = find_('퀘스트', d.id), text = clip_(d.text, 100), today = today_();
+    if (!q || !q.사용) fail_('지금은 할 수 없는 퀘스트입니다.');
+    if (!s.별명) fail_('캐릭터를 먼저 만드세요.');
+    if (progress_(s, q)) fail_('이미 신청한 퀘스트입니다.');
+    if (text.length < 2) fail_('무엇을 했는지 한 줄로 적으세요.');
+    var c = s.진행.__d && s.진행.__d.d === today ? s.진행.__d.n : 0;
+    if (c >= int_(get_('하루한도', 5), 1, 20)) fail_('오늘 할 수 있는 퀘스트를 모두 했습니다. 내일 다시 만나요.');
+    s.진행.__d = { d: today, n: c + 1 }; s.진행[q.ID] = periodKey_(q.주기); touch_('모험가');
+    add_('신청', { ID: uid_(), 시각: now_(), 번호: s.번호, 퀘스트: q.ID, 제목: q.제목, 한줄: text, 상태: q.자동 ? '승인' : '대기', 답글: '' });
+    if (q.자동) grant_(s, q.경험치, q.골드, q.능력, q.제목 + ': ' + text);
+    return { auto: q.자동 };
+  } },
+  buy: { who: 'S', write: true, state: true, run: function (w, d) {
+    var s = student_(w), g = find_('상점', d.id);
+    if (get_('상점열림', 'O') !== 'O') fail_('지금은 상점이 쉬는 시간입니다.');
+    if (!g || !g.사용) fail_('지금은 팔지 않는 상품입니다.');
+    if (g.재고 === 0) fail_('모두 팔렸습니다.');
+    if (weekLeft_(s, g) <= 0) fail_('이번 주에는 더 살 수 없습니다.');
+    if (s.골드 < g.가격) fail_('골드가 부족합니다.');
+    s.골드 -= g.가격; touch_('모험가');
+    if (g.재고 > 0) { g.재고--; touch_('상점'); }
+    add_('쿠폰', { ID: uid_(), 시각: now_(), 번호: s.번호, 상품: g.ID, 이름: g.이름, 가격: g.가격, 상태: '보유', 처리: '' });
+  } },
+  buyGear: { who: 'S', write: true, state: true, run: function (w, d) {
+    var s = student_(w), g = GEAR.filter(function (x) { return x[0] === d.id; })[0];
+    if (!g) fail_('없는 장비입니다.');
+    if (s.보유[g[0]]) fail_('이미 가지고 있습니다.');
+    if (level_(s.경험치).lv < g[4]) fail_('레벨 ' + g[4] + '부터 살 수 있습니다.');
+    if (s.골드 < g[3]) fail_('골드가 부족합니다.');
+    s.골드 -= g[3]; s.보유[g[0]] = 1; s.장착[g[1]] = g[0]; touch_('모험가');
+  } },
+  wear: { who: 'S', write: true, state: true, run: function (w, d) {
+    var s = student_(w), g = GEAR.filter(function (x) { return x[0] === d.id; })[0];
+    if (!g || !s.보유[g[0]]) fail_('가지고 있지 않은 장비입니다.');
+    s.장착[g[1]] = s.장착[g[1]] === g[0] ? '' : g[0]; touch_('모험가');
+  } },
+  useCoupon: { who: 'S', write: true, state: true, run: function (w, d) {
+    var c = find_('쿠폰', d.id);
+    if (!c || c.번호 !== w || c.상태 !== '보유') fail_('사용할 수 없는 쿠폰입니다.');
+    c.상태 = '사용신청'; touch_('쿠폰');
+  } },
+
+  /* 선생님 */
+  judge: { who: 'T', write: true, state: true, run: function (w, d) {
+    var n = 0;
+    (d.ids || []).slice(0, 500).forEach(function (id) {
+      var r = find_('신청', id);
+      if (!r || r.상태 !== '대기') return;
+      var s = find_('모험가', r.번호), q = find_('퀘스트', r.퀘스트);
+      if (!s) return;
+      if (d.ok) {
+        r.상태 = '승인';
+        grant_(s, q ? q.경험치 : 10, q ? q.골드 : 5, q ? q.능력 : '', r.제목 + ': ' + r.한줄);
+      } else {
+        r.상태 = '다시'; r.답글 = clip_(d.reply, 60);
+        delete s.진행[r.퀘스트];
+        if (s.진행.__d && s.진행.__d.d === r.시각.slice(0, 10)) s.진행.__d.n = Math.max(0, s.진행.__d.n - 1);
+        touch_('모험가');
+      }
+      n++;
+    });
+    touch_('신청');
+    return { n: n };
+  } },
+  gift: { who: 'T', write: true, state: true, run: function (w, d) {
+    var xp = int_(d.xp, 0, 500), gold = int_(d.gold, 0, 500), text = clip_(d.text, 60) || '선생님의 칭찬';
+    if (!xp && !gold) fail_('경험치나 골드를 정하세요.');
+    if (!(d.nos || []).length) fail_('모험가를 고르세요.');
+    d.nos.forEach(function (no) { grant_(student_(no), xp, gold, STATS.indexOf(d.stat) >= 0 ? d.stat : '', text); });
+  } },
+  undo: { who: 'T', write: true, state: true, run: function (w, d) {
+    var r = find_('기록', d.id);
+    if (!r || r.취소) fail_('이미 취소한 기록입니다.');
+    var s = student_(r.번호), b = activeBoss_();
+    s.경험치 = Math.max(0, s.경험치 - r.경험치); s.골드 = Math.max(0, s.골드 - r.골드); s.확인 = Math.min(s.확인, s.경험치);
+    if (r.능력) s.능력치[r.능력] = Math.max(0, (s.능력치[r.능력] || 0) - r.경험치);
+    if (b) { b.남은체력 = Math.min(b.체력, b.남은체력 + r.경험치); touch_('보스'); }
+    else set_('모은힘', Math.max(0, Number(get_('모은힘', 0)) - r.경험치));
+    r.취소 = true; touch_('기록'); touch_('모험가');
+  } },
+  coupon: { who: 'T', write: true, state: true, run: function (w, d) {
+    var c = find_('쿠폰', d.id);
+    if (!c || c.상태 !== '사용신청') fail_('이미 처리한 쿠폰입니다.');
+    if (d.to === 'refund') { var s = student_(c.번호); s.골드 += c.가격; touch_('모험가'); }
+    c.상태 = d.to === 'done' ? '사용완료' : d.to === 'refund' ? '환불' : '보유';
+    c.처리 = now_(); touch_('쿠폰');
+  } },
+  saveQuest: { who: 'T', write: true, state: true, run: function (w, d) {
+    editRow_('퀘스트', d, function () {
+      var t = clip_(d.제목, 30); if (!t) fail_('퀘스트 이름을 적으세요.');
+      return { 제목: t, 설명: clip_(d.설명, 120), 주기: pick_(d.주기, PERIODS), 능력: pick_(d.능력, STATS), 경험치: int_(d.경험치, 0, 500), 골드: int_(d.골드, 0, 500), 자동: !!d.자동, 사용: !!d.사용 };
+    });
+  } },
+  saveGoods: { who: 'T', write: true, state: true, run: function (w, d) {
+    editRow_('상점', d, function () {
+      var t = clip_(d.이름, 30); if (!t) fail_('상품 이름을 적으세요.');
+      return { 이름: t, 설명: clip_(d.설명, 120), 가격: int_(d.가격, 1, 9999), 재고: d.재고 === '' || d.재고 === undefined ? -1 : int_(d.재고, -1, 999), 주간제한: int_(d.주간제한, 0, 20), 사용: !!d.사용 };
+    });
+  } },
+  saveNotice: { who: 'T', write: true, state: true, run: function (w, d) {
+    editRow_('알림장', d, function () {
+      var t = clip_(d.제목, 60); if (!t) fail_('제목을 적으세요.');
+      return { 날짜: isDay_(d.날짜) ? d.날짜 : today_(), 종류: pick_(d.종류, NOTICE_KINDS), 제목: t, 내용: clip_(d.내용, 2000), 고정: !!d.고정 };
+    });
+  } },
+  saveEvent: { who: 'T', write: true, state: true, run: function (w, d) {
+    editRow_('일정', d, function () {
+      var t = clip_(d.제목, 40); if (!t || !isDay_(d.날짜)) fail_('날짜와 일정 이름을 적으세요.');
+      return { 날짜: d.날짜, 제목: t };
+    });
+  } },
+  remove: { who: 'T', write: true, state: true, run: function (w, d) {
+    if (['퀘스트', '상점', '알림장', '일정'].indexOf(d.table) < 0) fail_('지울 수 없는 항목입니다.');
+    var o = find_(d.table, d.id); if (o) drop_(d.table, o);
+  } },
+  boss: { who: 'T', write: true, state: true, run: function (w, d) {
+    var b = find_('보스', d.ID); if (!b) fail_('보스를 찾을 수 없습니다.');
+    if (d.to === 'start') {
+      if (activeBoss_()) fail_('이미 싸우고 있는 보스가 있습니다.');
+      if (b.상태 !== '대기') fail_('이미 물리친 보스입니다.');
+      var stored = Number(get_('모은힘', 0));
+      b.체력 = int_(d.체력, 50, 999999);
+      b.남은체력 = Math.max(Math.ceil(b.체력 / 2), b.체력 - stored);   // 모아 둔 힘은 절반까지만 선제공격
+      b.상태 = '전투'; set_('모은힘', 0);
+    } else if (d.to === 'paid') { if (b.상태 !== '격파') fail_('아직 물리치지 못했습니다.'); b.상태 = '보상완료'; }
+    b.보상 = clip_(d.보상, 40) || b.보상;
+    touch_('보스');
+  } },
+  saveStudent: { who: 'T', write: true, state: true, run: function (w, d) {
+    var s = student_(d.no), nick = clip_(d.nick, 8);
+    if (nick && rows_('모험가').some(function (x) { return x !== s && x.별명 === nick; })) fail_('이미 쓰고 있는 별명입니다.');
+    s.별명 = nick; s.역할 = clip_(d.role, 20); s.사용 = !!d.on; touch_('모험가');
+  } },
+  newPin: { who: 'T', write: true, state: true, run: function (w, d) {
+    student_(d.no).PIN = newPin_(); touch_('모험가');
+    CacheService.getScriptCache().remove('f_n' + int_(d.no, 0, 999));
+  } },
+  addStudents: { who: 'T', write: true, state: true, run: function (w, d) { addStudents_(int_(d.n, 1, 40)); } },
+  settings: { who: 'T', write: true, state: true, run: function (w, d) {
+    if (d.cls !== undefined) set_('학급명', clip_(d.cls, 20) || '우리 반 모험가 길드');
+    if (d.hello !== undefined) set_('인사말', clip_(d.hello, 60));
+    if (d.daily !== undefined) set_('하루한도', int_(d.daily, 1, 20));
+    if (d.shopOpen !== undefined) set_('상점열림', d.shopOpen ? 'O' : 'X');
+    if (d.timetable) set_('시간표', JSON.stringify(d.timetable.slice(0, 7).map(function (r) { return r.slice(0, 5).map(function (c) { return clip_(c, 8); }); })));
+    if (d.links) set_('링크', JSON.stringify(d.links.slice(0, 12).map(function (l) { return [clip_(l[0], 20), clip_(l[1], 300)]; })
+      .filter(function (l) { return l[0] && /^https:\/\/[^\s"'<>]+$/.test(l[1]); })));
+  } },
+  history: { who: 'T', run: function (w, d) {
+    MEMO['기록'] = load_('기록');
+    return rows_('기록').filter(function (r) { return r.번호 === Number(d.no) && !r.취소; }).reverse();
+  } }
+};
+
+function look_(l) { l = l || {}; return { hair: int_(l.hair, 0, 7), hc: int_(l.hc, 0, 7), skin: int_(l.skin, 0, 3), cloth: int_(l.cloth, 0, 7) }; }
+function addStudents_(n) {
+  var top = rows_('모험가').reduce(function (m, s) { return Math.max(m, s.번호); }, 0);
+  for (var i = 1; i <= n; i++) add_('모험가', { 번호: top + i, 별명: '', PIN: newPin_(), 직업: '', 모습: {}, 경험치: 0, 골드: 0, 능력치: {}, 장착: {}, 보유: {}, 진행: {}, 확인: 0, 역할: '', 사용: true });
+}
+
+/* ───────── 처음 설정 (구글 시트 메뉴) ───────── */
+
+function onOpen() {
+  SpreadsheetApp.getUi().createMenu('길드 관리')
+    .addItem('1. 처음 설정', 'menuSetup')
+    .addItem('2. 선생님 비밀번호 바꾸기', 'menuPassword')
+    .addSeparator()
+    .addItem('새 학년 시작 (학생 기록 비우기)', 'menuNewYear')
+    .addToUi();
+}
+function menuSetup() {
+  var ui = SpreadsheetApp.getUi();
+  if (PropertiesService.getScriptProperties().getProperty('PASS')) { ui.alert('이미 설정을 마쳤습니다.'); return; }
+  var a = ui.prompt('처음 설정 (1/2)', '학생 수를 숫자로 입력하세요. 예: 24', ui.ButtonSet.OK_CANCEL);
+  if (a.getSelectedButton() !== ui.Button.OK) return;
+  var n = Math.round(Number(a.getResponseText()));
+  if (!(n >= 1 && n <= 40)) { ui.alert('1에서 40 사이의 숫자를 입력하세요.'); return; }
+  var pass = askPassword_(ui, '처음 설정 (2/2)');
+  if (!pass) return;
+  setup_(n, pass);
+  ui.alert('설정이 끝났습니다. 이제 Apps Script에서 [배포]를 진행하세요.');
+}
+function menuPassword() {
+  var ui = SpreadsheetApp.getUi(), pass = askPassword_(ui, '선생님 비밀번호 바꾸기');
+  if (pass) { savePass_(pass); ui.alert('비밀번호를 바꾸었습니다.'); }
+}
+function menuNewYear() {
+  var ui = SpreadsheetApp.getUi();
+  var a = ui.prompt('새 학년 시작', '학생, 신청, 쿠폰, 기록, 알림장, 일정이 모두 지워집니다. 먼저 [파일 > 사본 만들기]로 보관하세요.\n계속하려면 새 학생 수를 숫자로 입력하세요.', ui.ButtonSet.OK_CANCEL);
+  if (a.getSelectedButton() !== ui.Button.OK) return;
+  var n = Math.round(Number(a.getResponseText()));
+  if (!(n >= 1 && n <= 40)) { ui.alert('1에서 40 사이의 숫자를 입력하세요. 지운 내용은 없습니다.'); return; }
+  newYear_(n);
+  ui.alert('새 학년 준비가 끝났습니다.');
+}
+function askPassword_(ui, title) {
+  var a = ui.prompt(title, '선생님 비밀번호를 8글자 이상으로 정하세요. 학교 업무 비밀번호와 다르게 정하는 것이 안전합니다.', ui.ButtonSet.OK_CANCEL);
+  if (a.getSelectedButton() !== ui.Button.OK) return '';
+  var p = a.getResponseText().trim();
+  if (p.length < 8 || p.length > 60) { ui.alert('비밀번호는 8~60글자로 정하세요.'); return ''; }
+  return p;
+}
+function savePass_(pass) {
+  var p = PropertiesService.getScriptProperties();
+  p.setProperty('SALT', Utilities.getUuid());
+  p.setProperty('PASS', hash_(pass));
+}
+function setup_(n, pass) {
+  var book = book_();
+  PropertiesService.getScriptProperties().setProperty('BOOK', book.getId());
+  Object.keys(SCHEMA).forEach(function (name) {
+    if (book.getSheetByName(name)) return;
+    var s = book.insertSheet(name), cols = Object.keys(SCHEMA[name]);
+    cols.forEach(function (c, i) { if (SCHEMA[name][c] !== 'n' && SCHEMA[name][c] !== 'b') s.getRange(1, i + 1, s.getMaxRows(), 1).setNumberFormat('@'); });
+    s.getRange(1, 1, 1, cols.length).setValues([cols]).setFontWeight('bold').setBackground('#ffe08a');
+    s.setFrozenRows(1);
+  });
+  MEMO = {};
+  if (!rows_('퀘스트').length) DEFAULTS['퀘스트'].forEach(function (q) { add_('퀘스트', { ID: uid_(), 제목: q[0], 설명: q[1], 주기: q[2], 능력: q[3], 경험치: q[4], 골드: q[5], 자동: q[6], 사용: true }); });
+  if (!rows_('상점').length) DEFAULTS['상점'].forEach(function (g) { add_('상점', { ID: uid_(), 이름: g[0], 설명: g[1], 가격: g[2], 재고: g[3], 주간제한: g[4], 사용: true }); });
+  if (!rows_('보스').length) addBosses_();
+  if (!rows_('모험가').length) addStudents_(n);
+  flush_();
+  savePass_(pass);
+}
+function addBosses_() {
+  DEFAULTS['보스'].forEach(function (b) { add_('보스', { ID: uid_(), 이름: b[0], 그림: b[1], 설명: b[2], 체력: 0, 남은체력: 0, 보상: b[3], 상태: '대기', 처리: '' }); });
+}
+function newYear_(n) {
+  ['모험가', '신청', '쿠폰', '기록', '알림장', '일정', '보스'].forEach(function (name) {
+    var s = book_().getSheetByName(name), last = s.getLastRow();
+    if (last >= 2) s.getRange(2, 1, last - 1, s.getLastColumn()).clearContent();
+  });
+  MEMO = {};
+  set_('모은힘', 0); addBosses_(); addStudents_(n);
+  flush_();
+}

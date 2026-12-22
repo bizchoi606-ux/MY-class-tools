@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>모험가 길드 설치 안내</title>
+<meta name="claude:search" content="학급 홈페이지 '우리 반 모험가 길드'를 구글 시트와 Apps Script에 설치하는 단계별 안내입니다. 코드 복사 단추로 두 파일을 붙여 넣고 배포하며, 보상 기준과 첫 2주 운영 순서, 문제 해결 방법을 담았습니다. 도트 판타지 그림의 설명서입니다.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+/*CSS*/
+.hero{background:linear-gradient(#7cc9f0,#d8f3ff 72%,#8cc768 0,#6fae52);padding:34px 16px 0;text-align:center;overflow:hidden}
+.hero h1{font-size:clamp(28px,5vw,44px);line-height:1.2}.hero p{font-size:17px;margin:10px auto 0;max-width:640px}
+.line{display:flex;justify-content:center;align-items:flex-end;gap:4px;margin-top:22px}
+.wrap{max-width:1000px;padding-top:18px}.wrap>.box{margin-bottom:14px}
+.step{display:grid;grid-template-columns:64px minmax(0,1fr);gap:16px}.step>b{font:700 44px/1 var(--px);color:var(--red)}.step p+p{margin-top:8px}
+.path{font-family:var(--px);background:#ffe9a8;padding:1px 7px 3px;box-decoration-break:clone;-webkit-box-decoration-break:clone}
+.tb{margin-top:12px;overflow-x:auto}.tb table{table-layout:auto}.tb td,.tb th{text-align:left;padding:9px 11px}.tb th:first-child{width:auto}
+ul{margin:10px 0 0;padding-left:22px}li{margin:6px 0}
+.weeks{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));margin-top:12px}.weeks div{background:#fff;border:3px solid var(--ink);padding:12px}
+@media(max-width:560px){.step{grid-template-columns:1fr;gap:4px}}
+</style>
+</head>
+<body>
+<header class="hero"><h1>우리 반 모험가 길드 설치 안내</h1><p>구글 계정과 컴퓨터만 있으면 됩니다. 아래 순서대로 두 번 붙여 넣고 배포하면 학급 전용 주소가 만들어집니다.</p><div class="line" id="line"></div></header>
+<main class="wrap">
+<section class="box step"><b>1</b><div><h2>구글 시트 만들기</h2><p>크롬 주소창에 <span class="path">sheets.new</span>를 입력해 새 시트를 만들고, 이름을 ‘모험가 길드’로 정합니다. 이 시트가 모든 기록의 저장소가 됩니다.</p></div></section>
+<section class="box step"><b>2</b><div><h2>서버 코드 붙여 넣기</h2><p>시트 메뉴에서 <span class="path">확장 프로그램 → Apps Script</span>를 누릅니다. <span class="path">Code.gs</span>에 있던 내용을 모두 지우고 아래 코드를 붙여 넣습니다.</p><p><button class="go" data-c="0">Code.gs 복사</button></p></div></section>
+<section class="box step"><b>3</b><div><h2>화면 코드 붙여 넣기</h2><p>왼쪽 [파일] 옆의 <span class="path">+ → HTML</span>을 누르고 이름을 <span class="path">Index</span>로 정합니다. 첫 글자는 대문자이며 .html은 입력하지 않습니다. 있던 내용을 모두 지우고 붙여 넣은 뒤 Ctrl+S로 저장합니다.</p><p><button class="go" data-c="1">Index 복사</button></p></div></section>
+<section class="box step"><b>4</b><div><h2>처음 설정하기</h2><p>시트로 돌아와 새로고침하고 잠시 기다리면 위쪽에 [길드 관리] 메뉴가 생깁니다. <span class="path">길드 관리 → 1. 처음 설정</span>을 누르고 권한을 승인합니다.</p><p>‘Google에서 확인하지 않은 앱’ 화면이 나오면 [고급]을 누르고 프로젝트 이름으로 이동합니다. 직접 붙여 넣은 코드라서 나오는 안내입니다. 승인 뒤 [처음 설정]을 한 번 더 눌러 학생 수와 선생님 비밀번호(8글자 이상)를 정합니다.</p></div></section>
+<section class="box step"><b>5</b><div><h2>배포하기</h2><p>Apps Script 화면에서 <span class="path">배포 → 새 배포</span>를 누르고, 톱니바퀴에서 [웹 앱]을 고릅니다.</p><div class="tb"><table><tr><th>항목</th><th>고를 값</th></tr><tr><td>다음 사용자 인증 정보로 실행</td><td><b>나</b></td></tr><tr><td>액세스 권한이 있는 사용자</td><td><b>모든 사용자</b> (‘Google 계정이 있는 모든 사용자’가 아님)</td></tr></table></div><p style="margin-top:10px">[배포]를 누르면 나오는 웹 앱 주소가 학급 홈페이지 주소입니다.</p></div></section>
+<section class="box step"><b>6</b><div><h2>확인하고 나누어 주기</h2><p>시크릿 창에서 주소를 열어 화면이 나오는지 확인합니다. 선생님으로 들어가 <span class="path">모험가 → PIN 카드</span>를 인쇄해 한 장씩 나누어 줍니다. 학생은 번호와 PIN으로 들어와 캐릭터를 만듭니다.</p></div></section>
+
+<section class="box"><h2>보상은 이렇게 돌아갑니다</h2><div class="tb"><table><tr><th>보상</th><th>얻는 방법</th><th>쓰임</th></tr><tr><td><b>경험치</b></td><td>퀘스트, 선생님의 칭찬</td><td>레벨 1~50, 10·25·40레벨에 등급 승급. 같은 양만큼 학급 보스를 공격</td></tr><tr><td><b>골드</b></td><td>퀘스트, 선생님의 칭찬</td><td>쿠폰(자리 선택권 등)과 꾸미기 장비 구입</td></tr><tr><td><b>학급 보상</b></td><td>모두의 경험치로 보스 격파</td><td>자유 체육, 영화 상영회 등 반 전체 활동</td></tr></table></div><ul><li>순위표와 차감이 없습니다. 다른 학생의 레벨과 골드는 학생 화면에 나오지 않습니다.</li><li>매일 40 정도의 경험치를 모으면 190일 뒤 약 40레벨이 됩니다.</li><li>골드는 하루 한도까지 꾸준히 하면 일주일에 약 100~150입니다. 가격은 [상점]에서 바꿀 수 있습니다.</li></ul></section>
+
+<section class="box"><h2>첫 한 달 운영 제안</h2><div class="weeks"><div><h3>1주</h3><p>캐릭터 만들기, 1인 1역 정하기. 퀘스트는 자동 보상 두 개만 공개합니다.</p></div><div><h3>2주</h3><p>확인이 필요한 퀘스트를 세 개 정도 열고, 하교 전 5분에 모아서 승인합니다.</p></div><div><h3>3주</h3><p>학급회의에서 상점 상품과 가격을 학생들과 함께 정한 뒤 상점을 엽니다.</p></div><div><h3>4주</h3><p>첫 보스 ‘서먹 슬라임’과 전투를 시작합니다. 학급 보상도 회의로 정합니다.</p></div></div><ul><li>숙제나 독서처럼 원래 해야 할 일에 보상이 익숙해지면 보상 없이는 하지 않으려는 학생이 생길 수 있습니다. 한 달에 한 번 퀘스트를 바꾸고, 한 줄 기록의 내용을 말로 칭찬하는 것이 좋습니다.</li><li>선생님 화면의 [살펴볼 모험가]에는 최근 7일 동안 기록이 없는 학생이 나옵니다.</li><li>[모험가 → 기록]에서 학생이 쓴 한 줄 기록을 능력별로 모아 복사할 수 있습니다. 학기 말 관찰 자료를 정리할 때 참고합니다.</li></ul></section>
+
+<section class="box"><h2>개인정보</h2><ul><li>이름, 사진, 연락처는 저장하지 않습니다. 번호와 별명만 씁니다. 번호와 이름을 연결한 명단은 시트에 넣지 않는 것이 안전합니다.</li><li>기록은 선생님의 구글 드라이브 시트에만 저장됩니다. 시트를 다른 사람과 공유하지 않아야 합니다.</li><li>학교의 외부 서비스 사용 절차와 보호자 안내가 필요한지는 <b>확인 필요</b>합니다. 학교 개인정보 담당자에게 문의하시기 바랍니다.</li></ul></section>
+
+<section class="box"><h2>문제가 생겼을 때</h2><div class="tb"><table><tr><th>상황</th><th>해결</th></tr>
+<tr><td>‘모든 사용자’ 항목이 없음</td><td>학교나 교육청 계정에서 외부 공개를 막은 경우입니다. 개인 구글 계정을 쓰거나 관리자에게 문의합니다.</td></tr>
+<tr><td>‘파일을 열 수 없습니다’ 화면</td><td>한 브라우저에 구글 계정이 여러 개 로그인되어 있을 때 자주 생깁니다. 시크릿 창에서 열고, 그래도 안 되면 액세스 권한이 ‘모든 사용자’인지 확인합니다.</td></tr>
+<tr><td>학생이 PIN을 잊거나 잠김</td><td>다섯 번 틀리면 5분 동안 잠깁니다. [모험가 → 새 PIN]을 누르면 바로 풀립니다.</td></tr>
+<tr><td>코드를 고쳤는데 그대로임</td><td><span class="path">배포 → 배포 관리 → 연필 → 버전: 새 버전 → 배포</span>를 누릅니다. 새 배포를 만들면 주소가 바뀝니다.</td></tr>
+<tr><td>화면이 느림</td><td>구글 시트를 읽는 방식이라 몇 초가 걸릴 수 있습니다. 모두 한꺼번에 접속하는 첫날에는 모둠별로 들어오는 것이 좋습니다.</td></tr>
+<tr><td>다음 학년에 다시 사용</td><td>시트를 사본으로 보관한 뒤 <span class="path">길드 관리 → 새 학년 시작</span>을 누릅니다. 퀘스트와 상점은 남고 학생 기록은 비워집니다.</td></tr></table></div></section>
+</main>
+<div id="toast" class="box" role="status" hidden></div>
+<dialog id="dlg"><h2>직접 복사하기</h2><p>아래 글을 모두 선택하고 Ctrl+C로 복사하세요.</p><textarea id="raw" readonly style="min-height:240px;margin-top:10px"></textarea><form method="dialog" class="acts"><button>닫기</button></form></dialog>
+<script id="codes" type="application/json">/*CODES*/</script>
+<script>
+{
+/*SPRITES*/
+const codes = JSON.parse(document.querySelector('#codes').textContent), line = document.querySelector('#line'), J = ['기사', '마법사', '궁수', '치유사', '음유시인', '발명가'], W = [{ 등: 'capeR' }, { 머리: 'witch' }, { 머리: 'bunny' }, { 머리: 'flower' }, { 머리: 'horn' }, {}];
+const add = (c, k) => { const n = document.createElement('canvas'); n.width = c.width; n.height = c.height; n.getContext('2d').drawImage(c, 0, 0); n.style.width = `min(${c.width * k}px, ${c.width / 2.9}vw)`; n.setAttribute('aria-hidden', 'true'); line.append(n); };
+J.forEach((job, i) => add(heroCv({ job, look: { hair: i, hc: (i * 3 + 1) % 8, skin: i % 3, cloth: i }, gear: W[i] }), 3)); add(bossCv('slime'), 2.4);
+let t; const toast = m => { const e = document.querySelector('#toast'); e.textContent = m; e.hidden = false; clearTimeout(t); t = setTimeout(() => { e.hidden = true; }, 3000); };
+document.addEventListener('click', async e => { const c = e.target.dataset.c; if (c === undefined) return; try { await navigator.clipboard.writeText(codes[c]); toast('복사했습니다. Apps Script에 붙여 넣으세요.'); } catch (x) { const r = document.querySelector('#raw'); r.value = codes[c]; document.querySelector('#dlg').showModal(); r.focus(); r.select(); } });
+}
+</script>
+</body>
+</html>

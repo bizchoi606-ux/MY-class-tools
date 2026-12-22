@@ -84,7 +84,7 @@ function moveCrewShot(b) {
   return false;
 }
 function blastShell(b) { // 포탄은 부딪치면 둘레까지 터져요
-  const R = b.blast, x = b.x + b.w / 2, y = b.y + b.h / 2; if (x < cam.x - 20 || x > cam.x + SW + 20 || y > SH) return;
+  const R = b.blast, x = b.x + b.w / 2, y = b.y + b.h / 2; if (x < cam.x - 20 || x > cam.x + VW + 20 || y > SH) return;
   boom(x, y, R / 34); shake = Math.max(shake, b.bigB ? 9 : 3); sfx.boom(); if (b.bigB) hitStop(3);
   pb({ kind: "blast", wk: "buster", x: x - R / 2, y: y - R / 2, w: R, h: R, vx: Math.sign(b.vx) * 0.01, dmg: b.bigB ? 4 : 2, bd: b.bigB ? 3 : 1, mid: true, charged: b.bigB, pierce: true, ghost: true, cut: true, life: 7, el: b.el });
 }

@@ -22,7 +22,7 @@ function teacherAct(b, a) { // 처리했으면 쉬는 시간을 돌려줘요
 function teacherTick(b) { // 여러 번에 나눠서 나가는 공격
   const p = player, ox = b.x + b.w / 2, oy = b.y + b.h * 0.4; if (b.quip && --b.quip.t <= 0) b.quip = null; if (b.def.final && !b.quip && !b.intro && !b.wind && frame % 230 === 0) quip(b, "idle");
   if (b.chalk > 0 && b.chalk-- % 8 === 0) { const a = Math.atan2(p.y + 10 - oy, p.x + 6 - ox); eb({ x: ox, y: oy, r: 4, vx: Math.cos(a) * 3.3, vy: Math.sin(a) * 3.3, kind: "chalk", dmg: 2 }); sfx.pew(); }
-  if (b.paper > 0 && b.paper-- % 18 === 0) { const s = b.pside, n = b.paper / 18 | 0; eb({ x: s > 0 ? cam.x + SW + 20 : cam.x - 20, y: FL - (n % 2 ? 11 : 45), r: 9, vx: -s * 2.1, kind: "paper", lab: PAPERS[n % PAPERS.length], ghost: true, dmg: 3 }); sfx.leaf(); }
+  if (b.paper > 0 && b.paper-- % 18 === 0) { const s = b.pside, n = b.paper / 18 | 0; eb({ x: s > 0 ? cam.x + VW + 20 : cam.x - 20, y: FL - (n % 2 ? 11 : 45), r: 9, vx: -s * 2.1, kind: "paper", lab: PAPERS[n % PAPERS.length], ghost: true, dmg: 3 }); sfx.leaf(); }
 }
 function teacherHazard(h) {
   const p = player, x = p.x + 6;
@@ -37,7 +37,7 @@ function teacherHazard(h) {
 function drawTeacherHazard(h) {
   const x = h.x - cam.x, t = h.t; if (t < 0) return;
   if (h.type === "stamp") {
-    if (h.aim) return; if (t >= 42) { ctx.globalAlpha = clamp((92 - t) / 20, 0, 1); disc(x, FL - 1.5, 26, 4); ctx.strokeStyle = "#ff3a4a"; ctx.lineWidth = 1.6; ctx.stroke(); word("참 잘했어요", clamp(x, 34, SW - 34), FL - 66, 11, "#ffffff", "#d81e3a", -0.1); ctx.globalAlpha = 1; }
+    if (h.aim) return; if (t >= 42) { ctx.globalAlpha = clamp((92 - t) / 20, 0, 1); disc(x, FL - 1.5, 26, 4); ctx.strokeStyle = "#ff3a4a"; ctx.lineWidth = 1.6; ctx.stroke(); word("참 잘했어요", clamp(x, 34, VW - 34), FL - 66, 11, "#ffffff", "#d81e3a", -0.1); ctx.globalAlpha = 1; }
     if (t < 38) { const k = t / 38; disc(x, FL - 1.5, 24 * k + 4, 4); ctx.fillStyle = rgba("#ff2a3a", 0.3 + 0.3 * ((frame >> 2) % 2)); ctx.fill(); }
     const y = t < 30 ? -20 + Math.sin(t * 0.7) * 2 : t < 40 ? lerp(-20, FL, Math.pow((t - 30) / 10, 2)) : t < 62 ? FL : FL - (t - 62) * 9; ico("i_stamp", x, y - 30, 60);
   } else if (h.type === "quiz") {
@@ -51,7 +51,7 @@ function drawQuizBoard() {
   T(h.s, SW / 2, y + 10, { size: 13.5, align: "center", color: "#ffffff", max: 178 }); T(h.t < 170 ? "맞으면 O, 틀리면 X 쪽으로!" : `정답은 ${h.ans ? "O" : "X"}!`, SW / 2, y + 27.5, { size: 9.5, align: "center", color: h.t < 170 ? "#ffe48a" : "#7affa0" }); if (h.t < 170) { ctx.fillStyle = h.t > 120 ? "#ff5a6a" : "#ffd34d"; ctx.fillRect(38, y + 40.5, 180 * (1 - h.t / 170), 2); }
 }
 function drawQuip(b, x) {
-  if (!b.quip || b.dead) return; const s = b.quip.s, w = s.length * 8.4 + 14, X = clamp(x, w / 2 + 6, SW - w / 2 - 6), y = Math.max(34, b.y - (b.phase === 2 ? 40 : 48)), k = Math.min(1, b.quip.t / 8, (80 - b.quip.t) / 5); if (k <= 0 || hazards.some(h => h.type === "quiz")) return;
+  if (!b.quip || b.dead) return; const s = b.quip.s, w = s.length * 8.4 + 14, X = clamp(x, w / 2 + 6, VW - w / 2 - 6), y = Math.max(34, b.y - (b.phase === 2 ? 40 : 48)), k = Math.min(1, b.quip.t / 8, (80 - b.quip.t) / 5); if (k <= 0 || hazards.some(h => h.type === "quiz")) return;
   ctx.globalAlpha = k; rrect(X - w / 2, y, w, 17, 7); paint("#ffffff", 1.2, "#1a1238"); poly([[x - 4, y + 16.4], [x + 4, y + 16.4], [x, y + 23]]); ctx.fillStyle = "#ffffff"; ctx.fill(); ctx.globalAlpha = 1; T(s, X, y + 3, { size: 10.5, align: "center", color: "#2a1a50", ink: "#ffffff", lw: 0.01, alpha: k });
 }
 function drawTeacherShot(b, x, y, r, t) {

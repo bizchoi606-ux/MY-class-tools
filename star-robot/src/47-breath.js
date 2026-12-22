@@ -33,8 +33,8 @@ function F(im, H, o) {
 const NOHIT = { has: () => true, add() {}, clear() {}, size: 0 };
 const gndY = (x, y) => { const tx = Math.floor(x / TILE); for (let r = Math.max(0, Math.floor(y / TILE)); r < SH / TILE; r++) if (solidAt(tx, r) || tileAt(tx, r) === "=") return r * TILE; return SH + 30; }; // 그 자리 아래의 바닥
 const trailGhost = (p, t) => { if (t % 3 === 0) ghosts.push(ghostOf(p)); };
-const foeNear = p => { let m = null; for (const o of [boss, ...enemies]) if (o && !o.dead && !o.gone) { const g = o.x + o.w / 2 - p.x - 6; if (o.x + o.w > cam.x && o.x < cam.x + SW && Math.abs(o.y + o.h - p.y - p.h) < 70 && (m === null || Math.abs(g) < Math.abs(m))) m = g; } return m; }; // 가장 가까운 상대까지의 거리
-const brAll = bd => bz({ v: "none", x: cam.x, y: 0, w: SW, h: SH, life: 11, dmg: 4, bd }); // 화면 전체를 한 번
+const foeNear = p => { let m = null; for (const o of [boss, ...enemies]) if (o && !o.dead && !o.gone) { const g = o.x + o.w / 2 - p.x - 6; if (o.x + o.w > cam.x && o.x < cam.x + VW && Math.abs(o.y + o.h - p.y - p.h) < 70 && (m === null || Math.abs(g) < Math.abs(m))) m = g; } return m; }; // 가장 가까운 상대까지의 거리
+const brAll = bd => bz({ v: "none", x: cam.x, y: 0, w: VW, h: SH, life: 11, dmg: 4, bd }); // 화면 전체를 한 번
 const FL = 12 * TILE;
 const BRT = { // 시간표: t번째 순간에 무슨 일이 일어나는지. 돌려주는 수 = 전체 길이
   dan1(p, t, d, B) { B.vy = 0; p.shootAnim = 10; if (t >= 6 && t <= 38 && t % 4 === 2) { const n = (t - 6) >> 2, a = (n - 3.5) * 0.24; bz({ v: "num", s: ["2×9", "3×8", "4×7", "5×6", "6×7", "7×8", "8×8", "9×9"][n], x: p.x + 1 + d * 12, y: p.y + 2, w: 12, h: 12, vx: d * Math.cos(a) * 3.6, vy: Math.sin(a) * 4, pierce: false, dmg: 2, bd: 1.2, life: 110 }); sfx.bubble(); } return 44; },
@@ -78,7 +78,7 @@ const BRT = { // 시간표: t번째 순간에 무슨 일이 일어나는지. 돌
   kang4(p, t, d, B) { B.vx = 0; p.shootAnim = 9; if (t === 7) { sfx.stomp(); shake = 9; F("crater", 40, { gnd: 1, foot: 1, w: 40, h: 24, life: 18, bd: 1 }); for (let i = 1; i < 7; i++) F("spike", 40 + i * 7, { ox: 6 + i * 24, gnd: 1, foot: 1, w: 24, h: 34 + i * 6, wait: i * 4, g0: 0.1, gt: 6, life: 26, bd: 1.7, snd: "stomp" }); } return 34; },
   kang5(p, t, d, B) { p.shootAnim = 9; if (B.land) return B.land + 20; B.vx = d * 0.8; B.vy = t < 6 ? -2 : 7.5; if (t === 6) F("fire", 56, { r: Math.PI / 2, oy: 4, hd: 1, w: 34, h: 44, stick: 1, life: 40, bd: 1.6 }); if (t > 7 && p.onGround) { B.land = t; pBullets.forEach(b => { if (b.im === "fire") b.life = 4; }); sfx.mega(); shake = 20; hitStop(5); flash = 0.3; F("crater", 88, { gnd: 1, foot: 1, w: 110, h: 60, g0: 0.4, gt: 6, life: 26, bd: 3.6, dmg: 5 }); for (const s of [-1, 1]) F("rock", 24, { ox: s * 14, oy: -6, vx: d * s * 2.6, vy: -4, grav: 0.2, w: 18, h: 18, spin: 0.2, bd: 1.2, life: 60 }); } return 54; },
   kang6(p, t, d, B) { B.vx = t < 26 ? d * 4.6 : 0; p.shootAnim = 9; if (t === 1) { sfx.dash(); sfx.zap(); F("redring", 62, { ox: 4, w: 56, h: 46, stick: 1, spin: 0.12, again: 7, bd: 1.9, life: 30 }); } trailGhost(p, t); if (t === 26) { sfx.punch(); shake = 8; F("crater", 50, { ox: 20, oy: 0, w: 46, h: 40, life: 14, bd: 1.6 }); } return 34; },
-  kang7(p, t, d, B) { B.vy = t < 14 ? -4.4 : t < 44 ? 0 : undefined; p.shootAnim = 9; if (t === 20) bz({ v: "mega", x: clamp(p.x + 6 + d * 78, cam.x + 40, cam.x + SW - 40) - 34, y: -76, w: 68, h: 68, hits: NOHIT, life: 74 }); return 74; },
+  kang7(p, t, d, B) { B.vy = t < 14 ? -4.4 : t < 44 ? 0 : undefined; p.shootAnim = 9; if (t === 20) bz({ v: "mega", x: clamp(p.x + 6 + d * 78, cam.x + 40, cam.x + VW - 40) - 34, y: -76, w: 68, h: 68, hits: NOHIT, life: 74 }); return 74; },
   haru1(p, t, d) { if (t === 3) p.shootAnim = 14; if (t === 6) { sfx.bow(); for (let i = 0; i < 11; i++) bz({ v: "hrain", x: p.x + 6 + d * (6 + i * 17) + rnd(-5, 5), y: -14, w: 13, h: 15, wait: 14 + i * 4, vy: 5.4, dmg: 3, bd: 1.3, life: 130 }); } return 26; },
   haru2(p, t, d, B) { B.vy = 0; p.shootAnim = 9; if (t === 3) F("heart", 22, { ox: 20, oy: -4, w: 2, h: 2, stick: 1, life: 10, bd: 0 }); if (t === 10) { sfx.bow(); sfx.star(); shake = 4; F("lovebeam", 50, { ox: 128, oy: -4, W: 232, w: 216, h: 30, stick: 1, again: 9, life: 32, bd: 1.4 }); } return 44; },
   haru3(p, t, d, B) { B.vy = t < 4 ? 0 : t < 18 ? -4.2 : 0; p.shootAnim = 6; if (t === 4) { sfx.wind(); sfx.star(); p.hp = Math.min(maxHp(), p.hp + 3); F("wings", 66, { oy: -2, w: 76, h: 50, stick: 1, flap: 1, again: 9, bd: 0.9, life: 34 }); } if (t >= 10 && t <= 26 && t % 4 === 2) F("heart", 17, { ox: rnd(-12, 12), oy: -8, w: 12, h: 12, vx: d * rnd(1, 3), vy: rnd(-3, -1), aim: 1, home: 8, bd: 1, pierce: false, life: 100 }); return 36; },
@@ -151,9 +151,9 @@ function cutLine(x, y, a, len, k, C) { // 번쩍 지나가는 베기 한 줄
 }
 /* ---- 제7형: 화면 전체 그림. 뒤(배경 위)와 앞(모두의 위) ---- */
 function breathBack() {
-  const p = player, B = p && p.br; if (!B || B.f < 7) return; const n = 96, k = Math.min(1, B.t / 10, Math.max(0, (n - B.t) / 12)), x = p.x + 6 - cam.x, y = p.y + 6, t = frame, C = BREATH[B.id].C, e = ease(Math.min(1, B.t / 24));
-  ctx.fillStyle = rgba(dark(C[2], 0.7), 0.78 * k); ctx.fillRect(0, 0, SW, SH); ctx.save(); ctx.globalAlpha = k;
-  if (B.id === "jin") { fx("galaxy", 128, 104, 300 * e, { r: t * 0.012, sq: 0.62 }); for (let i = 0; i < 36; i++) { const R = mulberry(i * 91 + 5); ctx.globalAlpha = k * (0.5 + 0.5 * Math.sin(t * 0.15 + i)); star(R() * SW, R() * 180, i % 7 ? 1.6 : 4, i % 7 ? 0.7 : 1.4, i % 7 ? 4 : 5, i); ctx.fillStyle = i % 3 ? "#ffffff" : "#ffe48a"; ctx.fill(); } }
+  const p = player, B = p && p.br; if (!B || B.f < 7) return; const n = 96, k = Math.min(1, B.t / 10, Math.max(0, (n - B.t) / 12)), off = (VW - SW) / 2, x = p.x + 6 - cam.x - off, y = p.y + 6, t = frame, C = BREATH[B.id].C, e = ease(Math.min(1, B.t / 24));
+  ctx.fillStyle = rgba(dark(C[2], 0.7), 0.78 * k); full(); ctx.save(); ctx.translate(off, 0); ctx.globalAlpha = k;
+  if (B.id === "jin") { fx("galaxy", 128, 104, 300 * e, { r: t * 0.012, sq: 0.62 }); for (let i = 0; i < 36; i++) { const R = mulberry(i * 91 + 5); ctx.globalAlpha = k * (0.5 + 0.5 * Math.sin(t * 0.15 + i)); star((R() - 0.5) * Math.max(SW, VW) + 128, R() * 180, i % 7 ? 1.6 : 4, i % 7 ? 0.7 : 1.4, i % 7 ? 4 : 5, i); ctx.fillStyle = i % 3 ? "#ffffff" : "#ffe48a"; ctx.fill(); } }
   if (B.id === "yuri") { fx("pmoon", 212, 44, 78 * e, { r: Math.sin(t * 0.03) * 0.1 }); [[50, 56, 92], [128, 34, 62], [104, 116, 70], [182, 122, 84], [26, 146, 56], [150, 74, 44]].forEach(([sx, sy, r], i) => { const q = ease(clamp((B.t - i * 4) / 18, 0, 1)); if (q > 0) fx("sun", sx, sy, r * q, { r: t * (0.05 + i * 0.006) * (i % 2 ? -1 : 1) }); }); for (let i = 0; i < 3; i++) { const q = (B.t * 5 + i * 120) % 360; fxAim("pcomet", q - 40, 40 + i * 44 + q * 0.18, 26, 5, 0.9); } }
   if (B.id === "dan") { const r = 118 * e; glow(x, y, r, C[1], 0.5); fx("reticle", x, y, r * 2.3, { r: t * 0.02 }); fx("reticle", x, y, r * 1.2, { r: -t * 0.05 }); for (let i = 0; i < 12; i++) { const a = i / 12 * TAU + t * 0.02; word("0123456789+=".charAt(i), x + Math.cos(a) * r * 0.78, y + Math.sin(a) * r * 0.78, 17, "#ffffff", C[2], a + Math.PI / 2); } }
   if (B.id === "haru") { // 아이돌 무대: 조명과 응원봉
@@ -165,8 +165,8 @@ function breathBack() {
 }
 function breathFront() {
   const p = player, B = p && p.br; if (!B || B.f < 7) return; const x = p.x + 6 - cam.x;
-  if (B.id === "jin" && B.t > 30) { const C = BREATH.jin.C; for (let i = 0; i < 9; i++) { const k = (B.t - 34 - i * 5) / 14; if (k > 0 && k < 1) cutLine(128 + ((i * 53) % 90) - 45, 100 + ((i * 41) % 70) - 35, [-0.5, 0.6, -0.15, 1.1, -0.9, 0.25, -1.3, 0.05, -0.6][i], 330, k, C); } }
-  if (B.id === "kai" && B.k) word(`${B.k * 8 > 99 ? 100 : B.k * 8}연타!`, clamp(x + B.d * 66, 40, SW - 40), 58, 17 + (B.t % 5 < 2 ? 3 : 0), "#fff3bd", "#a8300c", -0.08);
+  if (B.id === "jin" && B.t > 30) { const C = BREATH.jin.C; for (let i = 0; i < 9; i++) { const k = (B.t - 34 - i * 5) / 14; if (k > 0 && k < 1) cutLine(VW / 2 + ((i * 53) % 90) - 45, 100 + ((i * 41) % 70) - 35, [-0.5, 0.6, -0.15, 1.1, -0.9, 0.25, -1.3, 0.05, -0.6][i], 330, k, C); } }
+  if (B.id === "kai" && B.k) word(`${B.k * 8 > 99 ? 100 : B.k * 8}연타!`, clamp(x + B.d * 66, 40, VW - 40), 58, 17 + (B.t % 5 < 2 ? 3 : 0), "#fff3bd", "#a8300c", -0.08);
 }
 /* 휙 지나가는 기술 이름 */
 function drawBreathMsg() {

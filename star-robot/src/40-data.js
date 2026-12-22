@@ -113,7 +113,7 @@ const SEG = {
 };
 for (let r = 0; r < 12; r++) SEG.room.r[r] = E(16) + "#";
 SEG.room.r[12] = SEG.room.r[13] = G(17);
-const SIGNS = { start: "", tunnel: "대시로 미끄러져 지나가요!", breakwall: "금 간 벽은 모아 쏘기로 와장창!", wallclimb: "벽에 붙어서 점프! 벽차기로 올라가요", vaultA: "금 간 벽 너머에 캡슐이 보여요!", vaultB: "벽차기로 올라가면 캡슐이!", vaultC: "대시로 굴속에 들어가 봐요!", vaultD: "용수철 위에 캡슐이 보여요!" };
+const SIGNS = { start: "", tunnel: "대시로 미끄러져 지나가요!", breakwall: "금 간 벽은 모아 쏘기로 와장창!", wallclimb: "벽 쪽으로 밀어 붙고, 위로 기어오르거나 점프!", vaultA: "금 간 벽 너머에 캡슐이 보여요!", vaultB: "벽차기로 올라가면 캡슐이!", vaultC: "대시로 굴속에 들어가 봐요!", vaultD: "용수철 위에 캡슐이 보여요!" };
 
 /* ============ 연구소 (별조각으로 사는 업그레이드) ============ */
 const SHOP = [

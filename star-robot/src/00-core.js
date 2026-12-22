@@ -14,7 +14,14 @@ const lerp = (a, b, t) => a + (b - a) * t;
 const ease = t => t * t * (3 - 2 * t);
 const overlap = (a, b) => a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
 function mulberry(a) { return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
-function setRes(n) { SC = n; scr.width = SW * n; scr.height = SH * n; }
+/* VW: 지금 보이는 게임 세계의 너비. 컴퓨터는 256, 폰은 세로면 좁게(크게 보임) 가로면 넓게.
+   글자판·메뉴는 언제나 256×224 자리에 그린 다음 UI 변환으로 화면에 맞춰요. */
+let VW = SW, UIK = 1, TF = { x: 0, y: 0, k: 1 };
+function setRes(n) { SC = n; scr.width = Math.round(VW * n); scr.height = SH * n; }
+function setView(w) { w = Math.round(clamp(w, 204, 400) / 2) * 2; if (w === VW) return; VW = w; UIK = Math.min(1, VW / SW); setRes(SC); }
+/* ax, ay: 0 왼쪽/위, 0.5 가운데, 1 오른쪽/아래에 붙이기 */
+function inUI(ax, ay, fn) { const o = TF, k = UIK, x = (VW - SW * k) * ax, y = (SH - SH * k) * ay; TF = { x, y, k }; ctx.save(); ctx.translate(x, y); ctx.scale(k, k); fn(); ctx.restore(); TF = o; }
+function full() { ctx.fillRect(-TF.x / TF.k - 2, -TF.y / TF.k - 2, VW / TF.k + 4, SH / TF.k + 4); } // 화면 전체 칠하기
 setRes(4);
 
 /* 다른 캔버스에 그리기 (배경·타일을 미리 그려 둘 때) */
@@ -33,14 +40,14 @@ const rgba = (c, a) => { const h = hex(c); return `rgba(${h[0]},${h[1]},${h[2]},
 
 /* 글자는 맨 위에 또렷하게 */
 let texts = [];
-function T(s, x, y, o) { texts.push([String(s), x, y, o || {}]); }
+function T(s, x, y, o) { texts.push([String(s), x * TF.k + TF.x, y * TF.k + TF.y, o || {}, TF.k]); }
 function flushText() {
   mainCtx.textBaseline = "top"; mainCtx.lineJoin = "round";
-  const disp = scr.clientWidth / SW || 3;
-  for (const [s, x, y, o] of texts) {
-    let px = Math.max(o.size || 9, 9 / disp) * SC;
+  const disp = scr.clientWidth / VW || 3;
+  for (const [s, x, y, o, k] of texts) {
+    let px = Math.max((o.size || 9) * k, 9 / disp) * SC, mx = o.max && o.max * k * SC;
     mainCtx.font = `${px}px ${FONT}`;
-    if (o.max) { const w = mainCtx.measureText(s).width; if (w > o.max * SC) { px *= o.max * SC / w; mainCtx.font = `${px}px ${FONT}`; } }
+    if (mx) { const w = mainCtx.measureText(s).width; if (w > mx) { px *= mx / w; mainCtx.font = `${px}px ${FONT}`; } }
     mainCtx.textAlign = o.align || "left";
     mainCtx.globalAlpha = o.alpha === undefined ? 1 : o.alpha;
     mainCtx.strokeStyle = o.ink || "#0c0620"; mainCtx.lineWidth = Math.max(2, px * (o.lw || 0.16));

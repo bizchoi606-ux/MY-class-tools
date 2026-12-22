@@ -74,7 +74,7 @@ function loadStage(def, fromCP) {
   if (fromCP && checkpoint) for (const f of flags) if (f.x <= checkpoint.x + 8) f.on = true;
   const sp = fromCP && checkpoint ? checkpoint : { x: 2 * TILE, y: 12 * TILE - 21 };
   player = newPlayer(sp.x, sp.y);
-  cam = { x: clamp(player.x - 100, 0, stage.W * TILE - SW), lock: false, look: 0 };
+  cam = { x: clamp(player.x - 100, 0, stage.W * TILE - VW), lock: false, look: 0 };
   boss = null; windT = 0; gust = 0; stop = 0; slow = 0; cut = null; RIM = lite(def.col || "#ffb060", 0.55);
   CH_BIG = has("charger") ? 40 : CH_BIG0;
   Music.play(def.music || def.theme);
@@ -90,7 +90,7 @@ function startStage(def) {
 function newPlayer(x, y) {
   return { x, y, w: 12, h: 21, vx: 0, vy: 0, face: 1, onGround: false, hp: maxHp(), inv: 0, stun: 0, charge: 0,
     shootAnim: 0, weapon: "buster", carry: 0, mover: null, lock: 0, runT: 0, landT: 0, muzzle: 0, win: false,
-    coyote: 0, buf: 0, dash: 0, dashCd: 0, dashJump: false, airDash: airDashes(), duck: false, met: 0, skCd: 0, shCd: 0, glide: 0, airJump: airJumps(), wall: 0, wallLock: 0, squash: 0, phase: 0, awake: 0, star: 0, idleT: 0, skid: 0, safe: { x, y } };
+    coyote: 0, buf: 0, dash: 0, dashCd: 0, dashJump: false, airDash: airDashes(), duck: false, met: 0, skCd: 0, shCd: 0, glide: 0, airJump: airJumps(), wall: 0, wallLock: 0, wallT: 0, wallS: 0, climb: 0, squash: 0, phase: 0, awake: 0, star: 0, idleT: 0, skid: 0, safe: { x, y } };
 }
 
 /* ============ 충돌 ============ */
@@ -110,6 +110,10 @@ function rowHit(ty, x, w, one) {
     if (solidAt(tx, ty) || (one && c === "=")) { if (c !== "^") return c; res = c; }
   }
   return res;
+}
+function wallAt(p, d, r) { // d쪽으로 r만큼 안에 잡을 만한 벽이 있나
+  const tx = Math.floor((d > 0 ? p.x + p.w + r - 0.01 : p.x - r) / TILE); if (tx < 0 || tx >= stage.W) return false;
+  return solidAt(tx, Math.floor((p.y + 10) / TILE)) && (solidAt(tx, Math.floor((p.y + 2) / TILE)) || solidAt(tx, Math.floor((p.y + 18) / TILE)));
 }
 function moveBody(b) {
   b.hitWall = false;
@@ -227,10 +231,10 @@ function updatePlayer() {
   if (p.stun > 0) p.stun--;
   if (p.dashCd > 0) p.dashCd--;
   if (p.coyote > 0) p.coyote--;
-  if (p.wallLock > 0) p.wallLock--;
+  if (p.wallLock > 0) p.wallLock--; if (p.wallT > 0) p.wallT--;
   p.buf = edge("jump") && ctrl ? 8 : p.buf > 0 ? p.buf - 1 : 0; // 점프를 조금 일찍 눌러도 기억해 줘요
   let dir = ctrl ? (keys.right ? 1 : 0) - (keys.left ? 1 : 0) : 0; if (p.cart) { dir = 1; p.stun = 0; } if (p.float && ctrl && keys.jump) p.vy = Math.max(p.vy - 0.3, -2.5);
-  if (p.onGround) { p.coyote = 7; p.airDash = airDashes(); p.glide = 0; p.airJump = airJumps(); p.dashJump = false; p.wall = 0; }
+  if (p.onGround) { p.coyote = 7; p.airDash = airDashes(); p.glide = 0; p.airJump = airJumps(); p.dashJump = false; p.wall = 0; p.wallT = 0; }
 
   if (ctrl) {
     // 대시
@@ -247,8 +251,10 @@ function updatePlayer() {
     if (p.buf > 0) {
       if (p.coyote > 0 && (p.dash <= 0 || canStand(p))) {
         p.vy = JV; p.buf = 0; p.coyote = 0; p.dashJump = p.dash > 0; p.dash = 0; setH(p, 21); p.squash = -0.16; sfx.jump(); dust(p.x + 6, p.y + p.h, -1); dust(p.x + 6, p.y + p.h, 1);
-      } else if (p.wall && !p.onGround) {
-        p.vy = JV * 0.94; p.face = -p.wall; p.vx = -p.wall * 2; p.wallLock = 10; p.buf = 0; p.dashJump = !!keys.dash; p.squash = -0.14; sfx.kick(); puff(p.x + (p.wall > 0 ? p.w : 0), p.y + 16); p.wall = 0; p.airJump = airJumps(); stat("kick");
+      } else if (!p.onGround && !p.cart && !p.float && (p.wallT > 0 || (dir && wallAt(p, dir, 5)) || (p.airJump <= 0 && (wallAt(p, 1, 4) || wallAt(p, -1, 4))))) {
+        // 벽 차기: 벽에서 막 떨어졌거나 가까이만 있어도 돼요. 벽 쪽을 누르고 있으면 같은 벽을 계속 올라가요
+        const w = p.wallT > 0 ? p.wallS : dir && wallAt(p, dir, 5) ? dir : wallAt(p, 1, 4) ? 1 : -1, up = dir === w || keys.up;
+        p.wall = w; p.vy = JV * 0.96; p.face = -w; p.vx = -w * (up ? 1.5 : 2.3); p.wallLock = up ? 5 : 9; p.wallT = 0; p.climb = 0; p.dash = 0; setH(p, 21); p.buf = 0; p.dashJump = !!keys.dash && !up; p.squash = -0.14; sfx.kick(); puff(p.x + (p.wall > 0 ? p.w : 0), p.y + 16); p.wall = 0; p.airJump = airJumps(); stat("kick");
       } else if (p.airJump > 0 && !p.onGround && p.coyote <= 0) {
         p.airJump--; p.vy = JV * 0.9; p.buf = 0; p.dash = 0; setH(p, 21); p.squash = -0.18; sfx.jump(); shockRing(p.x + 6, p.y + 20, "#ffd34d", 16); burst(p.x + 6, p.y + 20, "#ffd34d", 8, 1.4);
       }
@@ -303,7 +309,10 @@ function updatePlayer() {
   p.squash *= 0.78;
 
   if (!(p.dash > 0 && !p.onGround && p.coyote <= 0)) p.vy = Math.min(p.vy + (Math.abs(p.vy) < 0.8 && keys.jump ? g * 0.6 : g), MF);
-  if (p.wall && p.vy > 0.9) p.vy = 0.9;
+  if (p.wall && p.vy >= -0.95) {
+    p.climb = keys.up && ctrl && p.y > 4 && p.stun <= 0 ? 1 : 0;
+    if (p.climb) p.vy = -0.95; else { const s = keys.down ? 2.4 : 0.55; if (p.vy > s) p.vy = s; }
+  }
   if ((pw("aurora", "leg") || HERO.glide) && ctrl && keys.jump && !p.onGround && !p.wall && p.vy > 0.9 && p.glide < 100) { p.vy = 0.9; if (p.glide++ % 5 === 0) parts.push({ x: p.x + rnd(-6, 18), y: p.y + 14, vx: 0, vy: 0.5, life: 22, max: 22, color: HERO.glide ? lite(HERO.col, 0.4) : "#ffb0f4", size: 1.4, keep: true }); }
   if (p.met) meteorMove(p); brMove(p);
   let push = 0;
@@ -318,11 +327,15 @@ function updatePlayer() {
   p.carry = 0; p.mover = null;
   for (const m of movers) if (p.vy >= 0 && p.x + p.w > m.x + 1 && p.x < m.x + m.w - 1 && p.y + p.h >= m.y && prevBottom <= m.y + 3) { p.y = m.y - p.h; p.vy = 0; p.onGround = true; p.mover = m; p.carry = m.dx; }
   for (const s of springs) { if (s.t > 0) s.t--; if (p.vy > 0.5 && p.x + p.w > s.x + 1 && p.x < s.x + 15 && p.y + p.h >= s.y && prevBottom <= s.y + 6) { p.y = s.y - p.h; p.vy = -8.2; p.springT = 26; p.onGround = false; s.t = 14; sfx.spring(); p.airDash = airDashes(); p.glide = 0; p.airJump = airJumps(); p.squash = -0.22; } }
-  // 벽 타기
-  p.wall = 0;
-  if (!p.onGround && ctrl && dir && !p.cart && !p.float && p.dash <= 0 && p.vy > -1.5 && p.wallLock <= 0) {
-    const tx = Math.floor((dir > 0 ? p.x + p.w + 1 : p.x - 1.5) / TILE);
-    if (tx >= 0 && tx < stage.W && solidAt(tx, Math.floor((p.y + 6) / TILE)) && solidAt(tx, Math.floor((p.y + 16) / TILE))) { p.wall = dir; p.face = dir; p.dashJump = false; if (p.vy > 0.5 && frame % 6 === 0) dust(p.x + (dir > 0 ? p.w : 0), p.y + 20, -dir * 0.4); }
+  // 벽 타기: 벽 쪽을 누르면 붙고, 위를 누르면 기어오르고, 손을 떼도 잠깐은 붙어 있어요
+  const wasWall = p.wall; p.wall = 0;
+  if (!p.onGround && ctrl && !p.cart && !p.float && p.dash <= 0 && p.wallLock <= 0 && p.stun <= 0) {
+    const d = dir || (wasWall && (keys.up || keys.down || p.wallT > 4) ? wasWall : 0);
+    if (d && p.vy > -1.5 && wallAt(p, d, 3)) {
+      p.wall = d; p.wallS = d; if (dir || keys.up || keys.down) p.wallT = 10; p.face = d; p.dashJump = false;
+      const e = d > 0 ? Math.floor((p.x + p.w + 2.9) / TILE) * TILE - p.w : Math.floor((p.x - 2.9) / TILE) * TILE + TILE; if (Math.abs(e - p.x) < 3.2 && !colHit(Math.floor((d > 0 ? e : e + p.w - 0.01) / TILE), p.y, p.h)) p.x = e;
+      if (p.vy > 0.5 && frame % 6 === 0) dust(p.x + (d > 0 ? p.w : 0), p.y + 20, -d * 0.4); if (p.climb && frame % 14 === 0) puff(p.x + (d > 0 ? p.w : 0), p.y + 18);
+    } else if (wasWall && p.climb && d === wasWall && p.vy < 0) { p.vy = -3.3; p.vx = wasWall * 1.4; p.springT = 9; p.climb = 0; p.wallT = 0; } // 꼭대기에서는 폴짝 올라서요
   }
   if (!wasGround && p.onGround) { sfx.land(); p.landT = fallV > 4.5 ? 7 : 3; p.squash = clamp(fallV * 0.045, 0.08, 0.24); dust(p.x + 1, p.y + p.h, -1); dust(p.x + p.w - 1, p.y + p.h, 1); }
   if (p.onGround && dir !== 0 && Math.abs(p.vx) > 0.25) { p.runT++; p.phase = (p.phase || 0) + 0.165 * Math.abs(p.vx) + 0.03; if (p.runT % 16 === 6) dust(p.x + 6 - p.face * 4, p.y + p.h, -p.face * 0.6); } else p.runT = 0;
@@ -368,7 +381,7 @@ function updateEnemies() {
   const p = player, pcx = p.x + p.w / 2, pcy = p.y + p.h / 2, g = 0.25;
   for (const e of enemies) {
     e.t++; if (e.flash > 0) e.flash--;
-    if (e.x < cam.x - 60 || e.x > cam.x + SW + 40) { if (e.type !== "lava") continue; }
+    if (e.x < cam.x - 60 || e.x > cam.x + VW + 40) { if (e.type !== "lava") continue; }
     const cx = e.x + e.w / 2, dx = pcx - cx, near = Math.abs(dx) < 130;
     switch (e.type) {
       case "walker": e.vx = e.dir * 0.55; e.vy = Math.min(e.vy + g, 5); moveBody(e); if (e.hitWall || (e.onGround && edgeAhead(e))) { e.dir *= -1; e.x += e.dir; } break;
@@ -405,7 +418,7 @@ function spawnBoss(def) {
     fly: !!def.fly, onGround: false, intro: true, tx: (stage.roomX + 11) * TILE, ty: 80, spd: 0.04, phase: 1, vis: true, wind: 0, windMax: 1, act: null, atk: 0,
     cool: 0, tele: 0, dashing: false, quake: false, dead: false, deadT: 0, pattern: def.pattern, rage: false, anim: 0 };
   player.lock = 9999; player.charge = 0;
-  Music.play(def.final ? "lastboss" : "boss");
+  Music.play(def.final ? "lastboss" : "boss_" + def.theme);
 }
 /* 준비 동작이 끝나면 공격을 실행하고, 다음 행동까지 쉴 시간을 돌려줘요 */
 function bossAct(b, a) {
@@ -538,7 +551,7 @@ function damageBoss(b, u) {
     b.hp = 0; eBullets = []; hazards = []; player.charge = 0; player.lock = 9999; b.wind = 0; b.act = null; b.spiral = 0;
     if (b.def.final && b.phase === 1) {
       Object.assign(b, { phase: 2, fly: true, x: b.x + b.w / 2 - 18, y: b.y - 10, w: 36, h: 36, intro: true, roar: 0, rage: false, pattern: b.def.pattern2, pi: 0, ty: 84, spd: 0.05, inv: 0, cool: 0, vis: true, vx: 0, vy: 0, tele: 0, dashing: false });
-      b.tx = b.x; rings(b.x + 18, b.y + 18, "#ff3a5a"); boom(b.x + 18, b.y + 18, 3); shake = 22; sfx.boom(); hitStop(14); say(TXT("wake", "진짜 실력이다!"), "#ff5a7a");
+      Music.play("lastboss2"); b.tx = b.x; rings(b.x + 18, b.y + 18, "#ff3a5a"); boom(b.x + 18, b.y + 18, 3); shake = 22; sfx.boom(); hitStop(14); say(TXT("wake", "진짜 실력이다!"), "#ff5a7a");
     } else { b.dead = true; Music.stop(); hitStop(16); shake = 12; slow = 80; flash = 0.8; sfx.mega(); run.last = u.el || u.wk; focus = { x: b.x + b.w / 2, y: b.y + b.h / 2, t: 110 }; if (rush < 0) bossAch(b, u); }
   }
   return "hit";
@@ -575,10 +588,10 @@ function updateBullets() {
     } else if (b.kind === "rock") {
       if (solidAt(tx, ty)) { b.dead = true; sfx.stomp(); burst(cx, cy, "#c09070", 8, 2, { chunk: true }); for (const v of [-1.8, 0, 1.8]) pb({ kind: "pebble", wk: "rock", x: cx - 2, y: ty * TILE - 6, w: 6, h: 6, vx: v, vy: -2.8, grav: 0.2, dmg: 1, life: 45 }); }
     } else if (!b.ghost && solidAt(tx, ty)) { b.dead = true; puff(cx, cy, "#ffe9a8"); }
-    if (b.kind !== "leafOrbit" && ((b.kind === BRK ? b.x + b.w : b.x) < cam.x - 34 || b.x > cam.x + SW + 24 || b.y > SH + 16 || b.y < -80)) b.dead = true;
+    if (b.kind !== "leafOrbit" && ((b.kind === BRK ? b.x + b.w : b.x) < cam.x - 34 || b.x > cam.x + VW + 24 || b.y > SH + 16 || b.y < -80)) b.dead = true;
     if (b.dead) continue;
     for (const e of enemies) {
-      if (e.dead || b.hits.has(e) || !overlap(b, e) || e.x > cam.x + SW + 10) continue;
+      if (e.dead || b.hits.has(e) || !overlap(b, e) || e.x > cam.x + VW + 10) continue;
       if (e.invul) { if (!b.pierce) { b.dead = true; puff(cx, cy); } continue; }
       const r = damageEnemy(e, b);
       if (b.pierce && r === "hit") b.hits.add(e); else { b.dead = true; puff(cx, cy, "#fff3bd"); break; }
@@ -611,7 +624,7 @@ function updateBullets() {
       else if (b.kind === "bomb") { b.dead = true; boom(b.x, b.y, 1); sfx.boom(); if (Math.hypot(pcx - b.x, pcy - b.y) < 22) hurtPlayer(3, b.x); }
       else { b.dead = true; puff(b.x, b.y); if (b.kind === "rock" || b.kind === "ice") burst(b.x, b.y, b.kind === "ice" ? "#bfeaff" : "#a89a9a", 6, 1.8, { chunk: true }); }
     } else if (b.wall && b.y < 12 * TILE - b.r - 1) b.y += 2;
-    if (b.x < cam.x - 40 || b.x > cam.x + SW + 40 || b.y > SH + 20 || b.y < -220) b.dead = true;
+    if (b.x < cam.x - 40 || b.x > cam.x + VW + 40 || b.y > SH + 20 || b.y < -220) b.dead = true;
     if (b.dead) continue;
     if (shield && b.kind !== "wave" && Math.hypot(b.x - pcx, b.y - pcy) < 28) { b.dead = true; puff(b.x, b.y, "#c8ff8a"); continue; }
     if (overlap({ x: b.x - b.r + 1.5, y: b.y - b.r + 1.5, w: b.r * 2 - 3, h: b.r * 2 - 3 }, p) && p.inv <= 0) { if (!b.ghost || b.kind === "ring") b.dead = true; hurtPlayer(b.dmg, b.x); }
@@ -661,7 +674,7 @@ function updatePickups() {
 }
 
 function updateStageGimmicks() {
-  const th = stage.th, p = player, tuck = r => cam.x - 20 < r && r < cam.x + SW + 20;
+  const th = stage.th, p = player, tuck = r => cam.x - 20 < r && r < cam.x + VW + 20;
   windT++; clock++; updateZones(); if (state !== "play") return;
   if (gust > 0) gust--;
   for (const m of movers) { if (m.fix) continue; const nx = m.x + m.dir * 0.85; if (nx < m.x0 || nx > m.x1) m.dir *= -1; m.dx = m.dir * 0.85; m.x += m.dx; }
@@ -677,19 +690,19 @@ function updateStageGimmicks() {
     if (overlap({ x: i.x + 1, y: i.y, w: i.w - 2, h: i.h - 3 }, p)) hurtPlayer(3, i.x + 5);
   }
   if (th.rocks && !cam.lock && !zoneOn() && frame % 150 === 0) hazards.push({ type: "rockwarn", x: p.x + p.w / 2 + rnd(-20, 80), t: 0, k: "rock" });
-  if ((windOn() || gust > 0) && frame % 2 === 0) parts.push({ x: cam.x + (gust > 0 && gustDir > 0 ? -20 : SW + 10), y: rnd(10, 200), vx: (gust > 0 ? gustDir : -1) * rnd(5, 8), vy: 0, life: 60, max: 60, color: "#ffffff", streak: true });
+  if ((windOn() || gust > 0) && frame % 2 === 0) parts.push({ x: cam.x + (gust > 0 && gustDir > 0 ? -20 : VW + 10), y: rnd(10, 200), vx: (gust > 0 ? gustDir : -1) * rnd(5, 8), vy: 0, life: 60, max: 60, color: "#ffffff", streak: true });
   if (th.water && frame % 34 === 0) parts.push({ x: p.x + 6 + p.face * 4, y: p.y + 4, vx: rnd(-0.1, 0.1), vy: -0.6, life: 80, max: 80, color: "#d8fbff", bubble: true });
   for (const f of flags) if (f.t > 0) f.t--;
 }
 
 function updateCamera() {
   const zc = zoneCam();
-  if (cam.lock) cam.x += (roomL() - cam.x) * 0.12;
+  if (cam.lock) { const m = boss && !boss.gone && boss.vis ? (player.x + 6 + boss.x + boss.w / 2) / 2 : player.x + 6; cam.x += ((VW >= 240 ? (roomL() + roomR() - VW) / 2 + (VW < 272 ? 8 : 0) : clamp(m - VW / 2, roomL(), roomR() - VW)) - cam.x) * 0.12; return; }
   else if (zc !== null) cam.x += (zc - cam.x) * 0.12;
   else {
     cam.look = lerp(cam.look, player.face * (player.dash > 0 ? 34 : 20), 0.05);
-    cam.x += (player.x + player.w / 2 - SW / 2 + cam.look - cam.x) * 0.16;
+    cam.x += (player.x + player.w / 2 - VW / 2 + cam.look - cam.x) * 0.16;
     cam.x = clamp(cam.x, 0, stage.roomX * TILE + TILE);
   }
-  cam.x = clamp(cam.x, 0, stage.W * TILE - SW);
+  cam.x = clamp(cam.x, 0, stage.W * TILE - VW);
 }

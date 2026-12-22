@@ -40,7 +40,7 @@ function armorSkill() {
   const p = player, A = ARMORS[AR.set], cx = p.x + p.w / 2, base = p.y + p.h; p.skCd = A.cd; p.charge = 0; say(A.skill + "!", lite(A.col, 0.4)); flash = 0.35;
   if (AR.set === "meteor") { p.met = 1; p.dash = 0; setH(p, 21); sfx.big(); shockRing(cx, base - 10, "#8fd8ff", 40); }
   else if (AR.set === "aurora") { for (const d of [-1, 1]) for (const v of [2, 3.2, 4.4]) pb({ kind: "aurora", wk: "armor", x: cx - 9, y: base - 100, w: 18, h: 100, vx: d * v, dmg: 3, bd: 3, pierce: true, ghost: true, charged: true, life: 66 }); sfx.sonic(); sfx.big(); shockRing(cx, base - 10, "#ffb0f4", 70); }
-  else { flash = 1; shake = 18; hitStop(6); pb({ kind: "nova", wk: "armor", x: cam.x, y: 0, w: SW, h: SH, vx: 0, dmg: 9, bd: 6, pierce: true, ghost: true, charged: true, life: 14, cx, cy: base - 11 }); rings(cx, base - 11, "#ffd34d"); rings(cx, base - 11, "#ff7a3a"); shockRing(cx, base - 11, "#ffffff", 160); sfx.mega(); eBullets = []; }
+  else { flash = 1; shake = 18; hitStop(6); pb({ kind: "nova", wk: "armor", x: cam.x, y: 0, w: VW, h: SH, vx: 0, dmg: 9, bd: 6, pierce: true, ghost: true, charged: true, life: 14, cx, cy: base - 11 }); rings(cx, base - 11, "#ffd34d"); rings(cx, base - 11, "#ff7a3a"); shockRing(cx, base - 11, "#ffffff", 160); sfx.mega(); eBullets = []; }
 }
 function tickArmor(p) {
   if (p.skCd > 0 && --p.skCd === 0) { sfx.full(); shockRing(p.x + 6, p.y + 10, ARMORS[AR.set] ? ARMORS[AR.set].col : "#fff", 22); }
@@ -111,7 +111,7 @@ function drawGetPart() {
     if (open < 1) { ctx.globalAlpha = 1 - open; drawTube(66, 208, 158, S.col, () => {}); ctx.globalAlpha = 1; } else { disc(66, 204, 46, 8); ctx.fillStyle = "rgba(8,4,26,0.5)"; ctx.fill(); for (let i = 0; i < 3; i++) { ctx.strokeStyle = rgba(S.col, 0.6 - i * 0.18); ctx.lineWidth = 1.4; disc(66, 204, 40 - i * 11 + Math.sin(frame * 0.08) * 2, 7 - i * 2); ctx.stroke(); } }
     const h = lerp(58, 104, open), y = 118 + Math.sin(frame * 0.05) * 3; for (let i = 0; i < 10; i++) { const a = i / 10 * TAU + frame * 0.02, r = 66 + Math.sin(frame * 0.05 + i) * 6; glow(66 + Math.cos(a) * r * 0.9, y + Math.sin(a) * r * 0.75, 5, lite(S.col, 0.5), open); } partIcon(set, k, 66, y, h, false, Math.sin(frame * 0.03) * 0.06);
   }
-  if (st > 26 && st < 40) { ctx.fillStyle = `rgba(255,255,255,${(40 - st) / 14 * 0.85})`; ctx.fillRect(0, 0, SW, SH); }
+  if (st > 26 && st < 40) { ctx.fillStyle = `rgba(255,255,255,${(40 - st) / 14 * 0.85})`; full(); }
   T(full ? "아머 완성!" : "파츠 획득!", 186, 12, { size: 23, align: "center", color: "#ffd34d", ink: "#7a300c" }); T(`${S.name} · ${PNAME[k]}`, 186, 41, { size: 13.5, align: "center", color: lite(S.col, 0.55) });
   PKEYS.forEach((q, i) => { const x = 143.5 + i * 28.4, on = hasPart(set, q); panel(x - 13, 60, 26, 28, q === k, S.col); partIcon(set, q, x, 74, 20, !on); });
   panel(124, 94, 125, 21, false); T(S.fx[k], 186.5, 99.5, { size: 10, align: "center", color: "#fff3bd", max: 118 });

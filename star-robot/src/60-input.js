@@ -17,7 +17,19 @@ addEventListener("blur", () => { for (const k in keys) keys[k] = false; });
 const touchEl = document.getElementById("touch"), dpad = document.getElementById("dpad");
 const TOUCH_KEYS = ["left", "right", "up", "down", "jump", "shoot", "dash", "breath", "next", "start"];
 const ptrs = new Map(), touchHeld = {};
-function enableTouch() { document.documentElement.classList.add("touch-on"); }
+/* 화면 배치: 세로로 들면 폭을 꽉 채우고 게임을 크게, 가로로 눕히면 옆으로 넓게 보여요 */
+const PADH = 196, scrBox = scr.parentElement;
+function layout() {
+  const root = document.documentElement; if (!root.classList.contains("touch-on")) { scrBox.style.width = scrBox.style.height = ""; setView(SW); return; }
+  const cs = () => getComputedStyle(document.body), land = innerWidth > innerHeight * 1.1; root.classList.toggle("land", land);
+  const c = cs(), W = document.body.clientWidth, H = document.body.clientHeight - parseFloat(c.paddingTop) - parseFloat(c.paddingBottom); if (W < 50 || H < 50) return;
+  let w, h, v;
+  if (land) { h = H; v = clamp(SH * W / H, SW, LITE > 1 ? 336 : 400); w = h * v / SH; if (w > W) { w = W; h = w * SH / v; } }
+  else { h = Math.min(W * SH / 208, Math.max(H - PADH, H * 0.5)); v = SH * W / h; w = W; if (v > SW) { v = SW; w = h * SW / SH; } }
+  setView(v); scrBox.style.width = Math.floor(w) + "px"; scrBox.style.height = Math.floor(h) + "px";
+}
+addEventListener("resize", layout); addEventListener("orientationchange", () => setTimeout(layout, 250));
+function enableTouch() { document.documentElement.classList.add("touch-on"); layout(); }
 if (matchMedia("(pointer: coarse)").matches || "ontouchstart" in window) enableTouch();
 addEventListener("touchstart", enableTouch, { passive: true, once: true });
 function dpadKeys(x, y) {
@@ -25,7 +37,7 @@ function dpadKeys(x, y) {
   if (Math.hypot(dx, dy) < r.width * 0.12) return [];
   const out = [];
   if (Math.abs(dx) > Math.abs(dy) * 0.6) out.push(dx < 0 ? "left" : "right");
-  if (Math.abs(dy) > Math.abs(dx) * 1.4) out.push(dy < 0 ? "up" : "down");
+  if (Math.abs(dy) > Math.abs(dx) * (player && player.wall && dy < 0 ? 0.5 : 1.4)) out.push(dy < 0 ? "up" : "down");
   return out;
 }
 function keysAt(x, y) {
@@ -51,7 +63,7 @@ function readPtr(e) {
 }
 touchEl.addEventListener("pointerdown", e => {
   e.preventDefault(); initAudio(); enableTouch();
-  ptrs.set(e.pointerId, { zone: dpad.contains(e.target) ? "dpad" : "btn", keys: [] });
+  ptrs.set(e.pointerId, { zone: e.target.closest(".left") ? "dpad" : "btn", keys: [] });
   readPtr(e);
   try { touchEl.setPointerCapture(e.pointerId); } catch (err) {}
   syncTouch();
@@ -66,7 +78,7 @@ document.addEventListener("visibilitychange", () => { if (document.hidden) { ptr
 scr.addEventListener("pointerdown", e => {
   initAudio();
   const r = scr.getBoundingClientRect();
-  tap = { x: (e.clientX - r.left) / r.width * SW, y: (e.clientY - r.top) / r.height * SH };
+  tap = { x: ((e.clientX - r.left) / r.width * VW - (VW - SW * UIK) / 2) / UIK, y: ((e.clientY - r.top) / r.height * SH - SH * (1 - UIK) / 2) / UIK };
 });
 
 

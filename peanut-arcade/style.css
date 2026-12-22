@@ -83,6 +83,57 @@ textarea:focus-visible{outline:3px solid #2f7de1;outline-offset:0;box-shadow:non
 .cnt.hot{color:#b3261e}
 .btn.go{background:var(--coral);color:#fff}
 .btn.go:hover{background:#ff6f64}
+/* 기록과 보고서 */
+.stars{display:inline-flex;gap:2px;vertical-align:-3px}
+.stars i{width:18px;height:18px;background:var(--star) center/contain no-repeat;image-rendering:pixelated;filter:grayscale(1) opacity(.28)}
+.stars .on{filter:none}
+.hb{font-size:15px;color:#e9dcf0;white-space:nowrap}
+.goal{font:400 18px Gal,"Malgun Gothic",sans-serif!important;color:#a3301f}
+.goals{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;justify-content:center;gap:6px 18px;font:400 16px Gal,"Malgun Gothic",sans-serif}
+.goals li{display:grid;justify-items:center}
+.tolog{color:var(--ink);font:400 16px Gal,"Malgun Gothic",sans-serif;padding:10px}
+#report{min-height:100vh;background:linear-gradient(#9be7ea 0 150px,#39d0c8 150px 162px,#27b3c9 162px 200px,#1b86ad 200px);padding:0 16px 48px}
+#report>header{max-width:960px;margin:0 auto;padding:16px 0 18px;display:grid;gap:12px;justify-items:start}
+#report h1{font-size:clamp(32px,6.4vw,48px)}
+#rp{max-width:960px;margin:0 auto;background:var(--paper);border:4px solid var(--ink);box-shadow:0 8px 0 var(--ink);padding:clamp(16px,4vw,36px);display:grid;gap:18px}
+#rp section{display:grid;gap:10px;padding-top:20px;border-top:3px solid var(--ink)}
+#rp h2{font-size:24px}
+#rp h3{font-size:18px;margin-top:6px}
+.when{font-weight:600}
+#rp .head{font:400 clamp(28px,5.6vw,44px)/1.2 Gal,"Malgun Gothic",sans-serif;color:#c2323a;margin-top:-12px}
+#rp h2.head{margin-top:0}
+.find{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 32px}
+.figs{margin:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.figs div{display:flex;flex-direction:column;background:var(--nut);border:3px solid var(--ink);padding:12px}
+.figs dd{margin:0;font:400 28px/1.2 Gal,"Malgun Gothic",sans-serif}
+.figs dt{font-size:14px;line-height:1.35}
+#rp ul{list-style:none;margin:0;padding:0}
+.bars{display:grid;gap:10px}
+.bars li{display:grid;grid-template-columns:7em minmax(0,1fr) 5.6em;gap:12px;align-items:center}
+.bars b,.num,.recs a,.recs b{font:400 17px Gal,"Malgun Gothic",sans-serif}
+.num{text-align:right}
+.bar2{height:18px;background:#e8dcc0}
+.bar2 i{display:block;height:100%;background:#1b7fa6;border-radius:0 4px 4px 0}
+.dash li{padding-left:1.1em;text-indent:-1.1em;max-width:64ch}
+.dash li:before{content:"- ";display:inline-block;width:1.1em;text-indent:0}
+.tags{display:flex;flex-wrap:wrap;gap:8px}
+.tags span{background:#fff;border:2px solid var(--ink);padding:4px 10px}
+.tags em{font-style:normal;color:#a3301f;font-size:14px}
+.todo{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.todo a{border:3px solid var(--ink);background:#fff;color:var(--ink);text-decoration:none;font-size:15px}
+.todo a:hover{background:#ffe9b8}
+.todo canvas{display:block;width:100%;image-rendering:pixelated;border-bottom:3px solid var(--ink)}
+.todo span{display:block;padding:10px 12px}
+.todo b{display:block;font:400 19px Gal,"Malgun Gothic",sans-serif}
+.recs li{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) minmax(0,1.1fr) 190px;gap:4px 12px;align-items:center;padding:8px 0;border-bottom:1px solid #d9c9a6}
+.recs a{color:var(--ink);padding:10px 0}
+.recs small,.none{font-size:13px;color:#5d4a62}
+.recs .s{display:grid}
+.recs .f{display:flex;align-items:center;gap:8px;justify-content:space-between}
+.recs svg{flex:none;max-width:100%}
+.note{font-size:14px;color:#5d4a62}
+@media(max-width:700px){.hb{order:9;flex-basis:100%;font-size:14px}.figs{grid-template-columns:repeat(2,minmax(0,1fr))}.find,.todo{grid-template-columns:minmax(0,1fr)}.todo a{display:grid;grid-template-columns:112px minmax(0,1fr);align-items:center}.todo canvas{border-bottom:0;border-right:3px solid var(--ink);height:100%;object-fit:cover}.recs li{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.recs .f{justify-content:start}}
+@media(max-height:460px){.hb,.goals{display:none}}
 .btn:disabled{opacity:.45;pointer-events:none}
 .reels{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 .reels div{background:var(--nut);border:3px solid var(--ink);padding:6px 8px;text-align:center}

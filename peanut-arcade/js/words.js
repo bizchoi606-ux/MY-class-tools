@@ -123,11 +123,11 @@ const CHO = [..."ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ"], ch
 game({id: "initial", kind: 3, name: "초성 낱말", how: "뜻과 초성을 보고 글자를 차례대로 눌러 낱말을 만들어요. 틀리면 2초가 줄어요. 60초예요.", keys: "방향키와 스페이스", fmt: v => v + "개", size: () => [360, 470],
   icon(c) { box(c, 0, 0, 96, 56, "#ffc55c"); ["ㄷ", "ㅋ"].forEach((s, i) => { box(c, 15 + i * 35, 13, 31, 31, PAPER, 2.5); txt(c, s, 31 + i * 35, 30, 21, i ? INK : CORAL); }); },
   start(A) {
-    const next = deck(WORDS), miss = []; let left = 60, n = 0, w, tl, i, st, t = 0, bad = -1, done = false; const show = () => A.hud(n + "개", Math.ceil(Math.max(0, left)) + "초");
+    const next = deck(WORDS), miss = []; let left = 60, n = 0, w, tl, i, st, t = 0, bad = -1, done = false; A.stat = {ok: 0, no: 0, miss}; const show = () => A.hud(n + "개", Math.ceil(Math.max(0, left)) + "초");
     const mk = () => { w = next(); const own = [...w[0]], ex = new Set(); while (ex.size < 8 - own.length) { const s = pick([...pick(WORDS)[0]]); if (!own.includes(s)) ex.add(s); } tl = [...own, ...ex].sort(() => Math.random() - .5).map(s => ({s, used: false})); i = 0; st = "ask"; }; mk(); show();
     const review = () => miss.includes(w[0]) || miss.push(w[0]);
-    const g = cells(4, 2, 12, 238, 84, k => { const o = tl[k]; if (done || st !== "ask" || o.used) return; const [x, y] = g.at(k); if (o.s === w[0][i]) { o.used = true; i++; sfx.tap(); fx.burst(x + 42, y + 42, "#ffd23f", 6); if (i >= w[0].length) { st = "yes"; t = 0; n++; sfx.great(); fx.pop("맞았어요!", A.W / 2, 236, "#ffd23f", 26); show(); } } else { left -= 2; bad = k; t = 0; sfx.bad(); fx.shake(6); fx.pop("-2초", x + 42, y + 30, "#ff8a80", 24); } });
-    const skip = () => { if (done || st !== "ask") return; st = "skip"; t = 0; review(); sfx.bad(); };
+    const g = cells(4, 2, 12, 238, 84, k => { const o = tl[k]; if (done || st !== "ask" || o.used) return; const [x, y] = g.at(k); if (o.s === w[0][i]) { o.used = true; i++; sfx.tap(); fx.burst(x + 42, y + 42, "#ffd23f", 6); if (i >= w[0].length) { st = "yes"; t = 0; n++; A.stat.ok++; sfx.great(); fx.pop("맞았어요!", A.W / 2, 236, "#ffd23f", 26); show(); } } else { left -= 2; bad = k; t = 0; sfx.bad(); fx.shake(6); fx.pop("-2초", x + 42, y + 30, "#ff8a80", 24); } });
+    const skip = () => { if (done || st !== "ask") return; st = "skip"; t = 0; A.stat.no++; review(); sfx.bad(); };
     return {
       update(dt) { if (done) return; t += dt; if (t > .3) bad = -1; if (st === "ask") { left -= dt; show(); if (left <= 0) { done = true; review(); A.end(n, `다시 볼 낱말: ${miss.slice(-4).join(" / ")}`); } } else if (t > (st === "yes" ? .8 : 1.6)) mk(); },
       draw(c) {

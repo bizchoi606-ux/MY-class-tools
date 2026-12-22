@@ -5,13 +5,13 @@ game({id: "calc", kind: 2, name: "번개 셈", how: "40초 동안 계산 문제�
   icon(c) { box(c, 0, 0, 96, 56, "#ffd23f"); txt(c, "7×8", 48, 19, 26, "#fff", INK); ["54", "56"].forEach((s, i) => { box(c, 14 + i * 36, 35, 32, 17, PAPER, 2); txt(c, s, 30 + i * 36, 44, 12); }); },
   start(A) {
     let last = "";
-    return quiz(A, {time: 40, bg: "#ffd23f", title: "얼마일까요?", make(n) {
+    return quiz(A, {time: 40, bg: "#ffd23f", title: "얼마일까요?", review: "다시 볼 셈", make(n) {
       let s, v; do {
         const k = n < 4 ? 0 : n < 9 ? pick([1, 2]) : n < 16 ? pick([1, 2, 3]) : pick([2, 3, 4, 5]); let a, b, d;
         if (k === 0) { a = ri(3, 9); b = ri(3, 9); s = `${a} + ${b}`; v = a + b; } else if (k === 1) { a = ri(12, 58); b = ri(11, 39); s = `${a} + ${b}`; v = a + b; } else if (k === 2) { a = ri(31, 95); b = ri(11, a - 8); s = `${a} − ${b}`; v = a - b; }
         else if (k === 3) { a = ri(3, 9); b = ri(3, 9); s = `${a} × ${b}`; v = a * b; } else if (k === 4) { a = ri(3, 9); b = ri(3, 9); d = ri(2, 19); s = `${a} × ${b} + ${d}`; v = a * b + d; } else { b = ri(3, 9); v = ri(4, 15); s = `${b * v} ÷ ${b}`; }
       } while (s === last); last = s;
-      const w = new Set(); while (w.size < 3) { const x = v + pick([-10, -3, -2, -1, 1, 2, 3, 10]); if (x > 0) w.add(x); } return {...mix(String(v), [...w].map(String)), q: s, after: `${s} = ${v}`, big: 46};
+      const w = new Set(); while (w.size < 3) { const x = v + pick([-10, -3, -2, -1, 1, 2, 3, 10]); if (x > 0) w.add(x); } return {...mix(String(v), [...w].map(String)), q: s, after: `${s} = ${v}`, miss: `${s} = ${v}`, big: 46};
     }});
   }});
 

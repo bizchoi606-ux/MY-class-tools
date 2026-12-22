@@ -77,8 +77,8 @@ function cloud(ctx, x, y, s) { ctx.fillStyle = "#fff"; [[0, 6, 34, 6], [6, 0, 14
 
 /* 기록 (이 기기에만) */
 const KEY = "peanut-arcade:v1";
-let DB = {best: {}, sound: false};
-try { const d = JSON.parse(localStorage.getItem(KEY)); if (d && typeof d === "object") DB = {best: d.best && typeof d.best === "object" ? d.best : {}, sound: !!d.sound}; } catch (e) {}
+let DB = {best: {}, sound: false, log: []};
+try { const d = JSON.parse(localStorage.getItem(KEY)); if (d && typeof d === "object") DB = {best: d.best && typeof d.best === "object" ? d.best : {}, sound: !!d.sound, log: Array.isArray(d.log) ? d.log.filter(p => p && typeof p.g === "string" && typeof p.t === "number") : []}; } catch (e) {}
 function save() { try { localStorage.setItem(KEY, JSON.stringify(DB)); } catch (e) {} }
 
 /* 소리: 처음에는 꺼 둔다 */
@@ -115,6 +115,7 @@ const fx = {
    id 주소에 쓰는 영어 이름 · kind 아래 KINDS의 순서 · how 한 줄 설명 · keys 글자판 조작
    size(너비,높이) → [너비,높이] · low 낮을수록 좋은 기록 · fmt 기록 표시 · icon(ctx) 96×56 그림
    start(A) → {update(dt), draw(ctx), down(x,y,id,ev), move(x,y,id), up(id), key(code), keyup(code)}
+   A.stat = {ok, no, miss} 를 두면 정답률과 틀린 말이 보고서에 나온다. 별을 받는 점수는 report.js의 GOAL
    A: W, H, vs("friend"|"bot"), port(세로), hud(왼쪽,오른쪽), end(점수,덧붙일 말,쓴 글), win(이긴쪽,글)
    write: true 면 글쓰기 게임 (write.js 설명 참고). A.ui 에 글 쓰는 칸을 만들고 focus()를 돌려준다 */
 const KINDS = [["순발력", "#17a79f"], ["집중력", "#1796a6"], ["두뇌 회전", "#1b86ad"], ["어휘력", "#1f75ac"], ["글쓰기", "#2463a6"], ["고전 아케이드", "#265398"], ["둘이서 대결", "#26438a"]];

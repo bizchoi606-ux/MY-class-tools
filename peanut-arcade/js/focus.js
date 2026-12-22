@@ -58,10 +58,10 @@ function cup(c, x, y, s) { const a = s * .34, b = s * .46, h = s * .42, w = Math
 /* 보기 고르기 게임의 공통 틀
    make(맞힌 개수) → {q 질문, o 보기들, a 정답 번호, miss 끝날 때 다시 보여 줄 말, big 글자 크기, after 답을 고른 뒤 보여 줄 질문, draw(c) 질문 칸을 직접 그리기} */
 function quiz(A, {time, bg, title, make, review}) {
-  let left = time, n = 0, st = "ask", t = 0, q = make(0), chose = -1, done = false; const miss = [];
+  let left = time, n = 0, st = "ask", t = 0, q = make(0), chose = -1, done = false; const miss = []; A.stat = {ok: 0, no: 0, miss};
   const show = () => A.hud(n + "개", Math.ceil(Math.max(0, left)) + "초"); show(); const two = () => q.o.length === 4;
   const R = i => two() ? [12 + (i % 2) * 171, 268 + (i >> 1) * 100, 165, 90] : [12, 262 + i * (q.o.length === 2 ? 102 : 70), 336, q.o.length === 2 ? 90 : 62];
-  const hit = i => { if (done || st !== "ask" || i >= q.o.length) return; chose = i; t = 0; const [x, y, w, h] = R(i); if (i === q.a) { st = "yes"; n++; sfx.good(); fx.burst(x + w / 2, y + h / 2, "#ffd23f", 12); } else { st = "no"; sfx.bad(); fx.shake(7); if (q.miss && !miss.includes(q.miss)) miss.push(q.miss); } show(); };
+  const hit = i => { if (done || st !== "ask" || i >= q.o.length) return; chose = i; t = 0; const [x, y, w, h] = R(i); if (i === q.a) { st = "yes"; n++; A.stat.ok++; sfx.good(); fx.burst(x + w / 2, y + h / 2, "#ffd23f", 12); } else { st = "no"; A.stat.no++; sfx.bad(); fx.shake(7); if (q.miss && !miss.includes(q.miss)) miss.push(q.miss); } show(); };
   return {
     /* 답을 보여 주는 동안에는 시간이 흐르지 않는다 */
     update(dt) { if (done) return; t += dt; if (st === "ask") { left -= dt; show(); if (left <= 0) { done = true; A.end(n, miss.length ? `${review}: ${miss.slice(-4).join(" / ")}` : ""); } } else if (t > (st === "yes" ? .4 : 1.7)) { st = "ask"; q = make(n); chose = -1; } },

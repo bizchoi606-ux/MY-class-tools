@@ -310,12 +310,12 @@ function drawCut(c) {
   };
   const slide = (1 - ease(clamp(a / 13, 0, 1))) * 150;
   if (c.kind === "vs") {
-    band(66, 84, "#ff8a2a", () => at(88 - slide + a * 0.12, 72, -0.04, () => heroHead(C, null, 700, P), 9));
+    band(66, 84, "#ff8a2a", () => drawArt("face", 74 - slide + a * 0.12, 128, 126, artCol(c.weapon || player && player.weapon), true) || at(88 - slide + a * 0.12, 72, -0.04, () => heroHead(C, null, 700, P), 9));
     band(156, 84, curDef.col, () => { if (boss && boss.phase === 2) drawBossArt("core", 176 + slide, 176, -1, 2.2, { t: frame }); else { const [dx, , s] = PORT[curDef.art]; drawBossArt(curDef.art, 176 + slide - dx, 156 + 74 * s, -1, s * 2.1, { t: frame, rage: false }); } });
     if (a > 9) { const z = 1 + Math.max(0, 16 - a) * 0.12; T("VS", 128, 96, { size: 30 * z, align: "center", color: "#ffd34d", ink: "#7a300c", lw: 0.2 }); }
     T("반짝이", 246 + slide, 82, { size: 15, align: "right", color: "#ffffff" }); T(curDef.name, 10 - slide, 168, { size: 15, color: "#ffffff" });
   } else {
-    band(108, 104, aw ? "#ffb020" : C[1], () => at(118 - slide + a * 0.12, 118, -0.05, () => heroHead(C, null, 700, P), 11.5));
+    band(108, 104, aw ? "#ffb020" : C[1], () => { if (!drawArt("face", 88 - slide + a * 0.12, 180, 146, aw ? AWAKE : artCol(c.weapon), true)) at(118 - slide + a * 0.12, 118, -0.05, () => heroHead(C, null, 700, P), 11.5); else glow(128 - slide + a * 0.12, 113, 26 + Math.sin(a * 0.5) * 5, aw ? "#ffb020" : "#4ff0ff", 0.7); });
     T(aw ? "별빛 각성!" : WEAPONS[c.weapon].name, 244 + slide, 140, { size: 20, align: "right", color: aw ? "#ffe14a" : lite(C[1], 0.4), ink: "#3a1470", lw: 0.22 });
   }
 }

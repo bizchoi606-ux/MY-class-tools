@@ -154,11 +154,14 @@ function drawTitle() {
   const cy = (frame * 1.4) % 520; if (cy < 300) { for (let i = 0; i < 12; i++) glow(280 - cy + i * 5, cy * 0.4 - i * 2, 8 - i * 0.5, "#ffd34d", 0.5 - i * 0.04); }
   glow(62, 128, 92, "#7a4ae0", 0.65); disc(62, 214, 92, 26); ctx.fillStyle = "#1c1040"; ctx.fill(); disc(62, 212, 84, 20); ctx.fillStyle = "#3a2470"; ctx.fill();
   const f = frame % 260, shoot = f > 150 && f < 200;
-  show("title", 66, 208, 4.5, { pose: f > 210 && f < 250 ? "win" : "idle", shootAnim: shoot ? 5 : 0, muzzle: shoot && f % 16 < 5 ? 3 : 0 }, 0.9, 0);
-  if (shoot) for (let i = 0; i < 3; i++) { const x = 122 + ((f * 7 + i * 60) % 180); glow(x, 131, 10, "#ffb52e", 0.7); star(x, 131, 4, 1.8, 5, frame * 0.2); ctx.fillStyle = "#fff3bd"; ctx.fill(); }
+  const bob = Math.sin(frame * 0.035) * 1.2; if (ART.pose) {
+    glow(105, 101, 40 + Math.sin(frame * 0.09) * 7, "#ff8a2a", 0.55); drawArt("pose", 57, 216 + bob, 198, artCol()); glow(105, 101 + bob, 13 + Math.sin(frame * 0.17) * 3, "#fff3bd", 0.75);
+    for (let i = 0; i < 12; i++) { const k = ((frame * 0.006 + i * 0.083) % 1); ctx.globalAlpha = Math.sin(k * Math.PI) * 0.9; ctx.fillStyle = i % 3 ? "#ffb52e" : "#fff0a8"; disc(8 + (i * 41) % 112 - k * 18, 208 - k * 150, 0.7 + i % 3 * 0.35); ctx.fill(); } ctx.globalAlpha = 1;
+  } else show("title", 66, 208, 4.5, { pose: f > 210 && f < 250 ? "win" : "idle", shootAnim: shoot ? 5 : 0, muzzle: shoot && f % 16 < 5 ? 3 : 0 }, 0.9, 0);
+  if (shoot && !ART.pose) for (let i = 0; i < 3; i++) { const x = 122 + ((f * 7 + i * 60) % 180); glow(x, 131, 10, "#ffb52e", 0.7); star(x, 131, 4, 1.8, 5, frame * 0.2); ctx.fillStyle = "#fff3bd"; ctx.fill(); }
   T("별빛 로봇", 184, 16, { size: 24, align: "center", color: "#ffffff", ink: "#3a1470", lw: 0.24 });
   T("반짝", 184, 40, { size: 50, align: "center", color: "#ffc93c", ink: "#a8300c", lw: 0.18 });
-  T("여덟 보스와 이클립스 요새", 184, 100, { size: 10.5, align: "center", color: "#d8c8ff" });
+  T("여덟 보스와 이클립스 요새", 193, 101, { size: 9.5, align: "center", color: "#d8c8ff" });
   titleOpts().forEach((o, i) => { const y = TY0 + i * TYS, s = i === menuIdx; if (s) { panel(120, y - 1.8, 130, 14.6, true); } T(o.label, 185, y, { size: 11, align: "center", color: s ? "#ffffff" : "#b8acd8", max: 122 }); });
   star(134, 212, 4, 1.9); paint(cel(GOLD, 0, 208, 0, 216), 1); T(save.bits, 141, 207, { size: 10, color: "#ffe9a8" }); T(`별씨앗 ${save.seeds.length}/9`, 249, 207, { size: 10, align: "right", color: "#a8f0ff" });
 }
@@ -238,10 +241,10 @@ function drawEnding() {
   y += 26;
   BOSSES.forEach((b, i) => { if (y > -60 && y < SH + 60) { const l = i % 2; drawBossArt(b.art, l ? 190 : 66, y + 40, l ? -1 : 1, 1.1, { t: frame }); T(b.name, l ? 90 : 166, y + 8, { size: 15, align: "center" }); T(b.kind, l ? 90 : 166, y + 26, { size: 10, align: "center", color: "#b8acd8" }); } y += 58; });
   const ey = Math.max(84, y); T("고마워요, 반짝!", SW / 2, ey - 60 + 0, { size: 20, align: "center", color: "#ffd34d" });
-  glow(128, ey + 60, 80, "#ffd34d", 0.4); show("end", 128, ey + 98, 2.8, { pose: "win" }, 0.5, 0);
+  glow(128, ey + 60, 80, "#ffd34d", 0.4); if (!drawArt("pose", 128, ey + 112 + Math.sin(frame * 0.035), 150, artCol())) show("end", 128, ey + 98, 2.8, { pose: "win" }, 0.5, 0);
   if (st > 900) T("보스 러시가 열렸어요! · 눌러서 처음으로", SW / 2, 206, { size: 9, align: "center", color: "#b8acd8" });
 }
-function drawRushWin() { space(1); glow(128, 120, 90, "#ffd34d", 0.5); show("rush", 128, 156, 3.4, { pose: "win" }, 0.7, 0); T("보스 러시 완주!", SW / 2, 16, { size: 26, align: "center", color: "#ffd34d", ink: "#7a300c" }); T(`기록 ${fmt(clock)}`, SW / 2, 164, { size: 17, align: "center" }); T(`최고 기록 ${fmt(save.best || clock)}`, SW / 2, 186, { size: 11, align: "center", color: "#d8c8ff" }); }
+function drawRushWin() { space(1); glow(128, 120, 90, "#ffd34d", 0.5); if (!drawArt("dash", 132 + Math.sin(frame * 0.03) * 3, 158, 112, artCol())) show("rush", 128, 156, 3.4, { pose: "win" }, 0.7, 0); T("보스 러시 완주!", SW / 2, 16, { size: 26, align: "center", color: "#ffd34d", ink: "#7a300c" }); T(`기록 ${fmt(clock)}`, SW / 2, 164, { size: 17, align: "center" }); T(`최고 기록 ${fmt(save.best || clock)}`, SW / 2, 186, { size: 11, align: "center", color: "#d8c8ff" }); }
 
 /* ============ 캐릭터 도감 ============ */
 let dexPage = 0, dexPose = null; const DEX_PAGES = 5;

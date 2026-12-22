@@ -10,7 +10,7 @@
     --ui: "Do Hyeon", "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif;
     color-scheme: dark;
   }
-  html, body { height: 100%; }
+  html, body { height: 100%; margin: 0; }
   body {
     background: var(--night);
     color: var(--text);
@@ -108,6 +108,6 @@
     html.touch-on .right { order: 3; flex: 1; }
     html.touch-on .screen { order: 2; height: calc(100vh - 12px); height: calc(100dvh - 12px); width: auto; max-width: 62vw; }
     .dpad { --size: clamp(120px, 30vh, 170px); }
-    .big button { --b: clamp(60px, 19vh, 84px); }
+    .big { --b: clamp(58px, 19vh, 80px); }
   }
   button:focus-visible { outline: 3px solid var(--spark); outline-offset: 2px; }

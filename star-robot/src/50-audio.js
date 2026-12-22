@@ -39,6 +39,9 @@ function hiss(A, t, o) {
 const fxLast = {};
 const sfx = {}, FX = {
   shoot: (A, t) => { voice(A, t, { w: "square", f: 1500, f1: 420, d: 0.09, v: 0.07, lp: 5200, lp1: 1200 }); voice(A, t, { f: 520, f1: 160, d: 0.07, v: 0.12 }); hiss(A, t, { f: 3500, d: 0.03, v: 0.06 }); },
+  slash: (A, t) => { hiss(A, t, { ft: "bandpass", f: 5200, f1: 1400, d: 0.13, v: 0.2, a: 0.005, q: 1.1 }); voice(A, t, { w: "sawtooth", f: 1700, f1: 380, d: 0.12, v: 0.05, lp: 6000, lp1: 1500 }); },
+  punch: (A, t) => { voice(A, t, { f: 210, f1: 60, d: 0.11, v: 0.26 }); hiss(A, t, { f: 1300, d: 0.05, v: 0.16 }); },
+  bow: (A, t) => { voice(A, t, { w: "triangle", f: 420, f1: 1500, d: 0.06, v: 0.12 }); hiss(A, t, { ft: "bandpass", f: 3800, f1: 7000, d: 0.12, v: 0.1, a: 0.01, q: 1.3 }); },
   mid: (A, t) => { voice(A, t, { w: "sawtooth", f: 900, f1: 200, d: 0.18, v: 0.09, lp: 4200, lp1: 700, rev: 0.2 }); voice(A, t, { f: 300, f1: 80, d: 0.16, v: 0.2 }); hiss(A, t, { f: 1800, d: 0.07, v: 0.09 }); },
   big: (A, t) => { voice(A, t, { w: "sawtooth", f: 700, f1: 70, d: 0.42, v: 0.13, lp: 5000, lp1: 300, rev: 0.5 }); voice(A, t, { w: "sawtooth", f: 708, f1: 73, d: 0.42, v: 0.1, det: 14, lp: 4000, lp1: 300 }); voice(A, t, { f: 170, f1: 38, d: 0.4, v: 0.42 }); hiss(A, t, { ft: "bandpass", f: 2600, f1: 300, d: 0.3, v: 0.2, rev: 0.4 }); },
   charge: (A, t) => voice(A, t, { w: "triangle", f: 420 + Math.random() * 60, f1: 900, d: 0.12, v: 0.03, a: 0.03 }),

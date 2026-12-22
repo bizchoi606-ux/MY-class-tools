@@ -2,7 +2,7 @@
 const TS = 4, TXD = { fire: "#1c0612", ice: "#0a1c5c", bolt: "#080a30", wind: "#3a2a4a", water: "#04203c", leaf: "#06180c", rock: "#1e0a14", shadow: "#0e0826", final: "#08020c" };
 const tileMemo = {};
 function tileImg(th, id, kind, mask, v) {
-  const key = id + kind + mask + "_" + v + (texReady(id) ? "t" : ""); if (tileMemo[key]) return tileMemo[key];
+  const key = id + kind + mask + "_" + v + (texReady(id) ? "t" : "") + (ART.i_crack && ART.i_spikes ? "i" : ""); if (tileMemo[key]) return tileMemo[key];
   const c = tileMemo[key] = mk(16 * TS, 22 * TS), [L, M, D] = th.blk, [t1, t2] = th.top, R = mulberry(v * 97 + mask * 13 + 5);
   onCanvas(c, TS, () => {
     ctx.translate(0, 3); // 윗면 장식이 위로 살짝 튀어나와요
@@ -29,12 +29,34 @@ function tileImg(th, id, kind, mask, v) {
       const l = Lf ? 0 : 1, r = Rt ? 16 : 15; ctx.fillStyle = INK; rrect(l - (Lf ? 0 : 1), -1.4, r - l + (Rt ? 0 : 1) + (Lf ? 0 : 1), 8.4, Lf || Rt ? 0 : 3); ctx.fill();
       ctx.fillStyle = cel([L, M, D], 0, 0, 0, 6); ctx.fillRect(l, -0.4, r - l, 6.4); if (texReady(id)) { ctx.save(); ctx.beginPath(); ctx.rect(l, -0.4, r - l, 6.4); ctx.clip(); texTile(id, v % 8, v >> 3); ctx.fillStyle = rgba(L, 0.16); ctx.fillRect(0, -1, 16, 8); ctx.restore(); } ctx.fillStyle = t1; ctx.fillRect(l, -0.4, r - l, 1.6); ctx.fillStyle = D; for (let i = 2; i < 15; i += 4) { disc(i + 1.5, 3.8, 0.8); ctx.fill(); }
       if (!Lf || !Rt) { ctx.fillStyle = INK; poly([[Lf ? 9 : 4, 6.8], [Lf ? 13 : 8, 6.8], [Lf ? 13 : 4, 11]]); ctx.fill(); }
-    } else if (kind === "spike") { for (let i = 0; i < 3; i++) { poly([[i * 5.33 + 0.3, 16], [i * 5.33 + 2.67, 1.6], [i * 5.33 + 5, 16]]); paint(cel(["#ffffff", "#ccd4ee", "#7e88b8"], i * 5.33 + 1, 0, i * 5.33 + 5, 2), 1.3); } ctx.fillStyle = D; ctx.fillRect(0, 13.6, 16, 2.4); ctx.fillStyle = INK; ctx.fillRect(0, 13, 16, 0.8); }
+    } else if (kind === "spike" && ART.i_spikes) { ctx.imageSmoothingQuality = "high"; ctx.drawImage(ART.i_spikes, 0, 0, 128, 72, -0.3, 2.6, 16.6, 13.6); }
+    else if ((kind === "break" || kind === "crumble") && ART.i_crack) { const b = kind === "break", H = b ? 16 : 10; ctx.imageSmoothingQuality = "high"; ctx.drawImage(ART.i_crack, 0, 0, 108, b ? 108 : 66, 0, b ? 0 : -0.6, 16, H); ctx.globalCompositeOperation = "source-atop"; ctx.fillStyle = rgba(L, b ? 0.24 : 0.3); ctx.fillRect(0, -1, 16, 18); ctx.globalCompositeOperation = "source-over"; if (!b) { ctx.fillStyle = t1; ctx.fillRect(0.8, -0.6, 14.4, 1.4); } }
+    else if (kind === "spike") { for (let i = 0; i < 3; i++) { poly([[i * 5.33 + 0.3, 16], [i * 5.33 + 2.67, 1.6], [i * 5.33 + 5, 16]]); paint(cel(["#ffffff", "#ccd4ee", "#7e88b8"], i * 5.33 + 1, 0, i * 5.33 + 5, 2), 1.3); } ctx.fillStyle = D; ctx.fillRect(0, 13.6, 16, 2.4); ctx.fillStyle = INK; ctx.fillRect(0, 13, 16, 0.8); }
     else if (kind === "break") { rrect(0.7, 0.7, 14.6, 14.6, 2); paint(cel([lite(L, 0.2), L, M], 2, 0, 12, 16), 1.4); ctx.strokeStyle = INK; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(4, 1); ctx.lineTo(6.4, 5); ctx.lineTo(4.6, 8); ctx.lineTo(8.6, 10.6); ctx.lineTo(7.4, 15); ctx.moveTo(6.4, 5); ctx.lineTo(11, 4); ctx.lineTo(14.6, 6.4); ctx.moveTo(8.6, 10.6); ctx.lineTo(13, 11.6); ctx.stroke(); }
     else if (kind === "crumble") { rrect(0.6, -0.4, 14.8, 9, 2); paint(cel([L, M, D], 0, 0, 0, 9), 1.4); ctx.fillStyle = t1; rrect(1.2, 0, 13.6, 1.8, 0.8); ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = 0.8; ctx.beginPath(); ctx.moveTo(5, 2); ctx.lineTo(7, 5); ctx.lineTo(5.6, 8); ctx.moveTo(10.6, 2); ctx.lineTo(9.6, 4.6); ctx.lineTo(12, 8); ctx.stroke(); }
     else if (kind === "gate") { ctx.fillStyle = INK; ctx.fillRect(0, 0, 16, 16); ctx.fillStyle = cel(["#cfd6f0", "#8a92b8", "#4a5078"], 0, 0, 16, 0); ctx.fillRect(1.4, 0.8, 13.2, 14.4); ctx.fillStyle = INK; ctx.fillRect(1.4, 7.4, 13.2, 1.2); ctx.fillStyle = "#ff4a6a"; disc(8, 4.2, 1.6); ctx.fill(); disc(8, 11.8, 1.6); ctx.fill(); }
   });
   return c;
+}
+/* ============ 소품 그림: 크기에 맞춰 미리 줄여 둬서 또렷해요 ============ */
+const icoC = new Map();
+function ico(k, x, y, h, sx, rot, sil) {
+  const im = ART[k]; if (!im) return false; const ph = Math.max(4, Math.round(h * SC * 1.25)), key = k + "|" + ph + "|" + (sil || ""); let c = icoC.get(key);
+  if (!c) { if (icoC.size > 400) icoC.clear(); let u = im; while (u.height > ph * 2) { const n = C2(u.width / 2, u.height / 2); n.getContext("2d").drawImage(u, 0, 0, n.width, n.height); u = n; } if (sil) { c = C2(u.width, u.height); const g = c.getContext("2d"); g.drawImage(u, 0, 0); g.globalCompositeOperation = "source-in"; g.fillStyle = sil; g.fillRect(0, 0, c.width, c.height); } else c = u; icoC.set(key, c); }
+  const w = im.width / im.height * h; ctx.save(); ctx.translate(x, y); if (rot) ctx.rotate(rot); if (sx && sx !== 1) ctx.scale(sx, 1); ctx.drawImage(c, -w / 2, -h / 2, w, h); ctx.restore(); return true;
+}
+/* 용암: 출렁이는 띠 두 겹을 서로 다른 빠르기로 흘려요 */
+let lavaCv = null;
+function lavaBand() { if (lavaCv) return lavaCv; const im = ART.q_lava; if (!im) return null; const c = C2(im.width * 2, im.height), g = c.getContext("2d"); g.drawImage(im, 0, 0); g.translate(im.width * 2, 0); g.scale(-1, 1); g.drawImage(im, 0, 0); return (lavaCv = c); }
+const lavaY = (wx, t) => Math.sin(wx * 0.09 + t * 0.05) * 1.3 + Math.sin(wx * 0.21 - t * 0.08) * 0.7;
+function lavaStrip(x, y, w, h, wx, deep) { // deep: 겉면에서 얼마나 깊은 곳인지
+  const L = lavaBand(); if (!L) { ctx.fillStyle = "#ff5a1f"; ctx.fillRect(x, y, w, h); return; } const K = 3.4, T0 = 12, sy = clamp(T0 + deep * K, 0, L.height - 4), sh = Math.min(h * K, L.height - sy), per = L.width - w * K - 1, s1 = (((wx + frame * 0.16) * K) % per + per) % per;
+  ctx.drawImage(L, s1, sy, w * K, sh, x, y, w + 0.1, h + 0.1); const a = ctx.globalAlpha, s2 = (((wx * 1.3 - frame * 0.34 + 90) * K) % per + per) % per; ctx.globalAlpha = a * 0.34; ctx.globalCompositeOperation = "lighter"; ctx.drawImage(L, s2, Math.min(sy + 8, L.height - sh), w * K, sh, x, y, w + 0.1, h + 0.1); ctx.globalCompositeOperation = "source-over"; ctx.globalAlpha = a;
+}
+function lavaTile(tx, ty, x, y) {
+  let d = 0; while (d < 5 && tileAt(tx, ty - 1 - d) === "~") d++; const top = d === 0;
+  for (let i = 0; i < 16; i += 2) { const wx = tx * 16 + i, o = top ? 2.4 + lavaY(wx, frame) : 0; lavaStrip(x + i, y + o, 2, 16.1 - o, wx, d * 16 - (top ? 0 : 2.4)); if (top) { ctx.fillStyle = "#fff0a0"; ctx.fillRect(x + i, y + o - 0.5, 2.1, 1.1); } }
+  if (top) { if (tx % 2 === 0) glow(x + 8, y + 1, 30, "#ff6a1f", 0.5 + 0.12 * Math.sin(frame * 0.05 + tx)); const q = (frame + tx * 47) % 130; if (q < 26) { disc(x + 5 + (tx * 5) % 7, y + 3.4 - q * 0.05, 1 + q * 0.09); ctx.fillStyle = "#ffd34d"; ctx.fill(); ctx.strokeStyle = "#fff6c8"; ctx.lineWidth = 0.6; ctx.stroke(); } if (q === 26) for (let i = 0; i < 4; i++) parts.push({ x: tx * 16 + 8, y: y + 1, vx: rnd(-0.8, 0.8), vy: -rnd(0.8, 2.2), life: 24, max: 24, color: i % 2 ? "#ffd34d" : "#ff7a2e", size: 1.6 }); }
 }
 function drawTiles() {
   const th = stage.th, id = stage.def.theme, x0 = Math.max(0, Math.floor(cam.x / TILE)), x1 = Math.min(stage.W - 1, x0 + 17);
@@ -59,9 +81,7 @@ function drawTiles() {
       rrect(x + 0.8, y + 0.4, 14.4, 9, 2.6); if (on) { paint(cel([lite(col, 0.6), col, dark(col, 0.3)], x, y, x, y + 9), 1.4); glow(x + 8, y + 5, 14, col, 0.35); } else { ctx.setLineDash([2, 2]); ctx.strokeStyle = col; ctx.lineWidth = 1; ctx.stroke(); }
       ctx.restore();
     } else if (c === "~") {
-      const top = tileAt(tx, ty - 1) !== "~"; const g = ctx.createLinearGradient(0, y, 0, y + 16); g.addColorStop(0, "#ffb52e"); g.addColorStop(0.35, "#ff6a1f"); g.addColorStop(1, "#c4240c"); ctx.fillStyle = g;
-      if (top) { ctx.beginPath(); ctx.moveTo(x - 0.1, y + 17); for (let i = 0; i <= 16; i += 4) ctx.lineTo(x + i, y + 2 + Math.sin((tx * 16 + i) * 0.2 + frame * 0.07) * 1.3); ctx.lineTo(x + 16.1, y + 17); ctx.fill(); ctx.strokeStyle = "#fff3a8"; ctx.lineWidth = 1.2; ctx.beginPath(); for (let i = 0; i <= 16; i += 4) ctx.lineTo(x + i, y + 2 + Math.sin((tx * 16 + i) * 0.2 + frame * 0.07) * 1.3); ctx.stroke(); if (tx % 2 === 0) glow(x + 8, y + 2, 24, "#ff6a1f", 0.45); }
-      else ctx.fillRect(x, y, 16.1, 16.1);
+      lavaTile(tx, ty, x, y);
     }
   }
 }
@@ -190,14 +210,16 @@ function drawBoss() {
 }
 function crystal(x, y, r, c, rot) { at(x, y, rot, () => { poly([[r * 1.35, 0], [r * 0.2, -r * 0.7], [-r, 0], [r * 0.2, r * 0.7]]); paint(cel(["#ffffff", c, dark(c, 0.3)], 0, -r, 0, r), 1); }); }
 function swirl(x, y, h, w, c) { for (let i = 0; i < 6; i++) { const k = i / 5; disc(x + Math.sin(frame * 0.35 + i * 0.9) * 2.4, y - h * k, w * (0.25 + k * 0.75), 2.3); paint(i % 2 ? c : "#ffffff", 0.9); } }
+function drawPelletArt(x, y, d, el) { const E = elC(el, "", "#ffd34d", "#c4460c"); glow(x, y, 9, E[1], 0.8); blob([[x + d * 5, y], [x + d, y - 2.6], [x - d * 6, y, 1], [x + d, y + 2.6]]); paint(E[1], 0.9, E[2]); disc(x + d * 1.4, y, 1.6, 1.2); paint("#ffffff", 0); }
 function drawProjectiles() {
   for (const b of pBullets) {
     const x = b.x - cam.x + b.w / 2, y = b.y + b.h / 2, d = b.vx < 0 ? -1 : 1, t = frame;
     switch (b.kind) {
       case "meteor": case "wisp": case "aurora": case "comet": case "quake": case "nova": case "slug": case "needle": case "flare": case "ram": drawArmorShot(b, x, y, d, t); break;
-      case "pellet": glow(x, y, 9, "#ffb52e", 0.8); blob([[x + d * 5, y], [x + d, y - 2.6], [x - d * 6, y, 1], [x + d, y + 2.6]]); paint("#ffd34d", 0.9, "#c4460c"); disc(x + d * 1.4, y, 1.6, 1.2); paint("#ffffff", 0); break;
-      case "mid": glow(x, y, 16, "#ff8a2a", 0.9); blob([[x + d * 7, y], [x + d, y - 4.8], [x - d * 9, y - 2, 1], [x - d * 5, y], [x - d * 9, y + 2, 1], [x + d, y + 4.8]]); paint("#ffb52e", 1.1, "#c4460c"); disc(x + d * 1.6, y, 2.9, 2.6); paint("#ffffff", 0); break;
-      case "charged": { glow(x, y, 32, "#ff8a2a", 0.95); const w = Math.sin(t * 0.8) * 1.4; blob([[x + d * 12, y], [x + d * 4, y - 9.4], [x - d * 7, y - 7 + w, 1], [x - d * 4, y - 3], [x - d * 17, y - w, 1], [x - d * 4, y + 3], [x - d * 7, y + 7 - w, 1], [x + d * 4, y + 9.4]]); paint("#ff8a2a", 1.4, "#a8300c"); disc(x + d * 3, y, 7.4, 7); paint("#ffd34d", 0); star(x + d * 3.4, y, 6, 2.8, 5, t * 0.35 * d); paint("#ffffff", 0); break; }
+      case "slash": case "wave": case "arrow": case "arrowbig": case "shell": case "shellbig": case "blast": case "moon": case "moonbig": case "jab": case "rocket": case "orb": drawCrewShot(b, x, y, d, t); break;
+      case "pellet": drawPelletArt(x, y, d, b.el); if (b.el) elSpark(x, y, 7, b.el, t); break;
+      case "mid": { const E = elC(b.el, "#ffffff", "#ffb52e", "#c4460c"); glow(x, y, 16, E[1], 0.9); blob([[x + d * 7, y], [x + d, y - 4.8], [x - d * 9, y - 2, 1], [x - d * 5, y], [x - d * 9, y + 2, 1], [x + d, y + 4.8]]); paint(E[1], 1.1, E[2]); disc(x + d * 1.6, y, 2.9, 2.6); paint("#ffffff", 0); if (b.el) elSpark(x, y, 11, b.el, t); break; }
+      case "charged": { const E = elC(b.el, "#ffd34d", "#ff8a2a", "#a8300c"); glow(x, y, 32, E[1], 0.95); const w = Math.sin(t * 0.8) * 1.4; blob([[x + d * 12, y], [x + d * 4, y - 9.4], [x - d * 7, y - 7 + w, 1], [x - d * 4, y - 3], [x - d * 17, y - w, 1], [x - d * 4, y + 3], [x - d * 7, y + 7 - w, 1], [x + d * 4, y + 9.4]]); paint(E[1], 1.4, E[2]); disc(x + d * 3, y, 7.4, 7); paint(E[0], 0); star(x + d * 3.4, y, 6, 2.8, 5, t * 0.35 * d); paint("#ffffff", 0); if (b.el) elSpark(x, y, 18, b.el, t); break; }
       case "flame": flameTip(x, b.y + b.h - 3, 1.35, t, d * -0.35); break;
       case "ice": glow(x, y, 10, "#5fc8ff", 0.7); crystal(x, y, 4.6, "#8fe0ff", Math.atan2(b.vy, b.vx)); break;
       case "bolt": glow(x, y, 17, "#ffe14a", 0.9); disc(x, y, 5.6); paint("#ffe14a", 1.1, "#b8780c"); disc(x, y, 3); paint("#ffffff", 0); ctx.strokeStyle = "#fff9c8"; ctx.lineWidth = 0.9; for (let i = 0; i < 3; i++) { const a = t * 0.5 + i * 2.1; ctx.beginPath(); ctx.moveTo(x + Math.cos(a) * 5, y + Math.sin(a) * 5); ctx.lineTo(x + Math.cos(a + 0.4) * 8, y + Math.sin(a + 0.4) * 8); ctx.lineTo(x + Math.cos(a) * 11, y + Math.sin(a) * 11); ctx.stroke(); } break;
@@ -265,11 +287,12 @@ function drawPickup(k) {
   if (k.life > 0 && k.life < 90 && (frame >> 2) % 2) return;
   const x = k.x + k.w / 2 - cam.x, y = k.y + k.h / 2 + (k.fix ? Math.sin(frame * 0.08 + k.x) * 1.2 : 0); if (x < -20 || x > SW + 20) return;
   if (k.kind === "part") { drawCapsule(k, x, y); return; }
-  if (k.kind === "bit") { glow(x, y, 9, "#ffd34d", 0.45); ctx.save(); ctx.translate(x, y); ctx.scale(Math.cos(frame * 0.08 + k.x) * 0.75 + (Math.cos(frame * 0.08 + k.x) < 0 ? -0.25 : 0.25), 1); star(0, 0, 4.4, 2.1); paint(cel(GOLD, 0, -4, 0, 4), 1); ctx.restore(); }
-  else if (k.kind === "seed") { glow(x, y, 24 + Math.sin(frame * 0.1) * 4, "#8ff0ff", 0.8); at(x, y, Math.sin(frame * 0.05) * 0.2, () => { blob([[0, -8, 1], [5.4, 0], [3.4, 6], [-3.4, 6], [-5.4, 0]]); paint(cel(["#ffffff", "#8ff0ff", "#3f9fe8"], 2, -8, -2, 6), 1.4); star(0, 1.6, 3, 1.3); paint("#ffffff", 0); }); }
-  else if (k.kind === "goal") { glow(x, y, 44, "#ffd34d", 0.7); for (let i = 0; i < 6; i++) glow(x + Math.cos(frame * 0.05 + i) * 22, y + Math.sin(frame * 0.05 + i) * 22, 5, "#ffffff", 0.9); star(x, y, 14, 6.6, 5, Math.sin(frame * 0.05) * 0.2); paint(cel(GOLD, x, y - 13, x, y + 13), 2); }
-  else if (k.kind === "hp") { const s = k.amt > 6 ? 1.25 : 0.85; glow(x, y, 12 * s, "#5aff8a", 0.5); at(x, y, 0, () => { blob([[0, 5.4, 1], [-5.6, -0.6], [-3, -5], [0, -2.8, 1], [3, -5], [5.6, -0.6]]); paint(cel(["#c8ffd0", "#4fe07a", "#1f9a5a"], 0, -5, 0, 5), 1.3); disc(-2.2, -2.2, 1); paint("#ffffff", 0); }, s); }
-  else { const s = k.amt > 6 ? 1.25 : 0.85; glow(x, y, 12 * s, "#5fc8ff", 0.5); at(x, y, 0, () => { rrect(-3.4, -5, 6.8, 10, 2); paint(cel(["#d8f4ff", "#5fc8ff", "#1c62d8"], -3, 0, 3, 0), 1.3); rrect(-1.6, -6.6, 3.2, 1.8, 0.6); paint("#e8ecff", 0.9); poly([[0.8, -3], [-1.8, 0.6], [0, 0.6], [-0.8, 3.2], [1.9, -0.6], [0.1, -0.6]]); paint("#ffffff", 0); }, s); }
+  const T2 = frame * 0.08 + k.x, big = k.amt > 6;
+  if (k.kind === "bit") { glow(x, y, 9, "#ffd34d", 0.5); const c = Math.cos(T2); ico("i_star", x, y, 10.5, (c < 0 ? -1 : 1) * Math.max(0.25, Math.abs(c))); }
+  else if (k.kind === "seed") { glow(x, y, 25 + Math.sin(frame * 0.1) * 4, "#8ff0ff", 0.85); for (let i = 0; i < 4; i++) { const a = frame * 0.05 + i * TAU / 4; glow(x + Math.cos(a) * 13, y + Math.sin(a) * 7, 3, "#ffffff", 0.9); } const c = Math.cos(frame * 0.05); ico("i_coin", x, y, 18, (c < 0 ? -1 : 1) * Math.max(0.3, Math.abs(c))); }
+  else if (k.kind === "goal") { glow(x, y, 46, "#ffd34d", 0.75); rays(x, y, "#ffd34d", 0.5); for (let i = 0; i < 6; i++) glow(x + Math.cos(frame * 0.05 + i) * 24, y + Math.sin(frame * 0.05 + i) * 24, 5, "#ffffff", 0.9); ico("i_coin", x, y, 34, 1, Math.sin(frame * 0.05) * 0.12); }
+  else if (k.kind === "hp") { glow(x, y, big ? 17 : 10, "#ff4a7a", 0.55 + 0.15 * Math.sin(T2)); ico(big ? "i_heartbig" : "i_heart", x, y - (big ? 2 : 0), big ? 18 : 11, 1 + Math.sin(T2 * 1.4) * 0.05); }
+  else { glow(x, y, big ? 16 : 10, "#5fc8ff", 0.55 + 0.15 * Math.sin(T2)); ico(big ? "i_canbig" : "i_can", x, y - (big ? 3 : 0.5), big ? 19 : 12.5); }
 }
 function drawWorld() {
   const th = stage.th; cam.x = Math.round(cam.x * SC) / SC;
@@ -281,11 +304,11 @@ function drawWorld() {
   }
   drawTiles();
   for (const b of beams) { const x = b.x - cam.x; for (const [y, s] of [[0, 1], [192, -1]]) { ctx.save(); ctx.translate(x + 4, y); ctx.scale(1, s); blob([[-8, -1, 1], [8, -1, 1], [6, 6], [3, 9, 1], [-3, 9, 1], [-6, 6]]); paint(cel(["#cfd6f0", "#8a92b8", "#4a5078"], -7, 0, 7, 0), 1.4); disc(0, 5, 2); paint(b.on || b.warn ? "#5cf4ff" : "#2a2c50", 0.8); ctx.restore(); } }
-  for (const s of springs) { const x = s.x - cam.x, k = s.t > 0 ? -4 * s.t / 14 : 0; ctx.strokeStyle = INK; for (const [w, c] of [[2.8, INK], [1.4, "#e8ecff"]]) { ctx.strokeStyle = c; ctx.lineWidth = w; ctx.beginPath(); for (let i = 0; i <= 5; i++) ctx.lineTo(x + 8 + (i % 2 ? 4 : -4), s.y + 9.4 - (5.4 - k) * i / 5); ctx.stroke(); } rrect(x + 0.6, s.y + 0.6 + k, 14.8, 4, 2); paint(cel(["#ffb0c0", "#ff4a6a", "#a8143a"], 0, s.y + k, 0, s.y + 4 + k), 1.3); }
+  for (const s of springs) { const x = s.x + 8 - cam.x, h = s.t > 0 ? 15 + 8 * Math.sin(s.t / 14 * Math.PI) : 15; if (x < -20 || x > SW + 20) continue; glow(x, s.y + 4, 15, "#7af4ff", s.t > 0 ? 0.4 + s.t / 24 : 0.4); ctx.save(); ctx.translate(x, s.y + 10.4); ctx.scale(1.06, h / 15); ico("i_spring", 0, -7.5, 15); ctx.restore(); }
   for (const i of icicles) { if (i.gone) continue; const j = i.t && i.t < 22 ? Math.sin(frame * 1.8) * 0.9 : 0; at(i.x + 5 - cam.x + j, i.y, 0, () => { poly([[-5.4, -0.6], [5.4, -0.6], [1.4, 12], [0, 18.4], [-1.8, 11]]); paint(cel(["#ffffff", "#a8e0ff", "#4f9ae0"], -4, 0, 5, 2), 1.3); }); }
-  for (const m of movers) { if (m.worm !== undefined) continue; const x = m.x - cam.x, dd = m.w > 200 ? [30, 90, 166, 226] : [8, m.w - 8]; for (const d of dd) glow(x + d, m.y + 10, 9, "#5cf4ff", 0.6 + 0.3 * Math.sin(frame * 0.3)); rrect(x + 0.6, m.y + 0.2, m.w - 1.2, 8, 3.4); paint(cel([lite(th.blk[0], 0.3), th.blk[0], th.blk[1]], 0, m.y, 0, m.y + 8), 1.5); ctx.fillStyle = th.top[0]; rrect(x + 2.4, m.y + 0.8, m.w - 5, 1.8, 0.9); ctx.fill(); for (const d of dd) { disc(x + d, m.y + 5, 1.5); paint("#5cf4ff", 0.8); } }
-  for (const f of flags) { const x = f.x - cam.x, y = f.y; limb(x + 1, y + 1, x + 1, y + 32, 1, 1, "#e8ecff", 1.3); const w = Math.sin(frame * 0.12); blob([[x + 2, y + 1, 1], [x + 8, y + 1.4 + w], [x + 18, y + 2 - w, 1], [x + 15, y + 7], [x + 18, y + 12 - w, 1], [x + 8, y + 11.4 + w], [x + 2, y + 12, 1]]); paint(f.on ? cel(GOLD, 0, y, 0, y + 12) : "#8a86a4", 1.3); star(x + 8.4, y + 6.4, 3, 1.4); paint("#ffffff", 0); star(x + 1, y - 1, 3.4, 1.6); paint(f.on ? GOLD[1] : "#c0bcd8", 1); if (f.on) glow(x + 8, y + 6, 20, "#ffd34d", 0.4); }
-  for (const s of signs) { const x = s.x + 8 - cam.x; if (x < -20 || x > SW + 20) continue; limb(x, s.y + 6, x, s.y + 16, 1, 1, th.blk[1], 1.2); rrect(x - 8, s.y - 3, 16, 10, 2); paint(cel(["#fff3d8", "#e8c88a", "#b88a4a"], 0, s.y - 3, 0, s.y + 7), 1.3); T("!", x, s.y - 3, { size: 9, align: "center", color: "#a8143a", lw: 0.01 }); }
+  for (const m of movers) { if (m.worm !== undefined) continue; const x = m.x - cam.x, n = Math.max(1, Math.round(m.w / 48)), w = m.w / n; for (let i = 0; i < n; i++) { const X = x + w * (i + 0.5); if (X < -40 || X > SW + 40) continue; const f = 0.6 + 0.3 * Math.sin(frame * 0.3 + i); for (const d of [-0.33, 0.33]) glow(X + w * d, m.y + 15, 9, "#5cf4ff", f); ctx.save(); ctx.translate(X, m.y + 11); ctx.scale(w / 48, 1); ico("i_hover", 0, 0, 24); ctx.restore(); } }
+  for (const f of flags) { const x = f.x + 1 - cam.x, y = f.y + 32.5; if (x < -40 || x > SW + 40) continue; if (f.on) { glow(x + 8, y - 28, 24, "#4fe0ff", 0.55); ico("i_beacon1", x + 6.4, y - 19, 38, 1 + Math.sin(frame * 0.12) * 0.03); } else ico("i_beacon0", x, y - 19, 38); }
+  for (const s of signs) { const x = s.x + 8 - cam.x; if (x < -20 || x > SW + 20) continue; glow(x, s.y - 2, 15, "#7af4ff", 0.35 + 0.15 * Math.sin(frame * 0.08)); ico("i_sign", x, s.y + 2.4, 28); }
   for (const k of pickups) drawPickup(k);
   for (const e of enemies) { if (e.type === "lava" && e.y >= e.y0) continue; const x = e.x + e.w / 2 - cam.x; if (x > -40 && x < SW + 40) drawEnemyArt(e, x, e.type === "diver" && !e.mode ? e.y0 + 14 : e.y + e.h, 1); }
   drawBoss(); drawPlayer(); drawHazards(); drawProjectiles(); drawParts(); drawZoneFront(); drawAmbient(th, cam.x + bgShift, true);
@@ -321,13 +344,13 @@ function drawCut(c) {
   };
   const slide = (1 - ease(clamp(a / 13, 0, 1))) * 150;
   if (c.kind === "vs") {
-    band(66, 84, "#ff8a2a", () => drawArt("face", 74 - slide + a * 0.12, 128, 126, artCol(c.weapon || player && player.weapon), true) || at(88 - slide + a * 0.12, 72, -0.04, () => heroHead(C, null, 700, P), 9));
+    band(66, 84, HERO.col, () => drawFace(74 - slide + a * 0.12, 150, 128) || at(88 - slide + a * 0.12, 72, -0.04, () => heroHead(C, null, 700, P), 9));
     band(156, 84, curDef.col, () => { if (boss && boss.phase === 2) drawBossArt("core", 176 + slide, 176, -1, 2.2, { t: frame }); else { const [dx, , s] = PORT[curDef.art]; drawBossArt(curDef.art, 176 + slide - dx, 156 + 74 * s, -1, s * 2.1, { t: frame, rage: false }); } });
     if (a > 9) { const z = 1 + Math.max(0, 16 - a) * 0.12; T("VS", 128, 96, { size: 30 * z, align: "center", color: "#ffd34d", ink: "#7a300c", lw: 0.2 }); }
-    T("반짝이", 246 + slide, 82, { size: 15, align: "right", color: "#ffffff" }); T(curDef.name, 10 - slide, 168, { size: 15, color: "#ffffff" });
+    T(HERO.name, 246 + slide, 82, { size: 15, align: "right", color: "#ffffff" }); T(curDef.name, 10 - slide, 168, { size: 15, color: "#ffffff" });
   } else {
-    band(108, 104, aw ? "#ffb020" : C[1], () => { if (!drawArt("face", 88 - slide + a * 0.12, 180, 146, aw ? AWAKE : artCol(c.weapon), true)) at(118 - slide + a * 0.12, 118, -0.05, () => heroHead(C, null, 700, P), 11.5); else glow(128 - slide + a * 0.12, 113, 26 + Math.sin(a * 0.5) * 5, aw ? "#ffb020" : "#4ff0ff", 0.7); });
-    T(aw ? "별빛 각성!" : WEAPONS[c.weapon].name, 244 + slide, 140, { size: 20, align: "right", color: aw ? "#ffe14a" : lite(C[1], 0.4), ink: "#3a1470", lw: 0.22 });
+    band(108, 104, aw ? "#ffb020" : C[1], () => { if (!drawFace(84 - slide + a * 0.12, 198, 146)) at(118 - slide + a * 0.12, 118, -0.05, () => heroHead(C, null, 700, P), 11.5); });
+    T(aw ? "별빛 각성!" : wpnName(c.weapon), 244 + slide, 140, { size: 20, align: "right", color: aw ? "#ffe14a" : lite(C[1], 0.4), ink: "#3a1470", lw: 0.22 });
   }
 }
 
@@ -345,12 +368,12 @@ function drawHUD() {
   disc(14, 14, 10); paint("rgba(12,6,32,0.8)", 1.2, C.O); ctx.save(); disc(14, 14, 9.4); ctx.clip(); at(12.6, 15.8, 0, () => heroHead(p.awake > 0 ? AWAKE : heroCol(p.weapon), p.stun > 0 ? "hurt" : null, frame, p), 1.15); ctx.restore();
   { const v = p.awake > 0 ? p.awake / AWAKE_T : p.star / 100, full = p.star >= 100; if (v > 0) { ctx.lineCap = "round"; ctx.beginPath(); ctx.arc(14, 14, 11.6, -Math.PI / 2, -Math.PI / 2 + TAU * v); ctx.strokeStyle = p.awake > 0 || (full && (frame >> 3) % 2) ? "#ffffff" : "#ffd23a"; ctx.lineWidth = full || p.awake > 0 ? 2.6 : 1.8; ctx.stroke(); if (full) { glow(14, 14, 22, "#ffd23a", 0.5 + 0.3 * Math.sin(frame * 0.2)); star(23, 23, 4.4, 2, 5, frame * 0.05); paint(cel(GOLD, 0, 19, 0, 27), 1); } } }
   if (p.weapon !== "buster") bar(26, 17.6, 50, 3.6, energy[p.weapon], 28, C.O);
-  T(`♥${Math.max(0, lives)}`, 26, p.weapon !== "buster" ? 24 : 18, { size: 8, color: "#ffc0c8" });
-  if (AR.full) { const A = ARMORS[AR.set], k = 1 - p.skCd / A.cd, X = 46, Y = p.weapon !== "buster" ? 28.4 : 22.4, on = p.skCd <= 0; if (on) glow(X, Y, 11, A.col, 0.6 + 0.3 * Math.sin(frame * 0.12)); disc(X, Y, 4.4); paint("rgba(12,6,32,0.85)", 1, "#4a4080"); ctx.beginPath(); ctx.moveTo(X, Y); ctx.arc(X, Y, 3.8, -Math.PI / 2, -Math.PI / 2 + TAU * k); ctx.closePath(); ctx.fillStyle = A.col; ctx.fill(); if (on) T("위+발사", X + 7, Y - 4.4, { size: 8, color: lite(A.col, 0.5) }); }
-  star(SW - 38, 11.4, 4.2, 2); paint(cel(GOLD, 0, 7, 0, 15), 1); T(save.bits, SW - 31, 6.6, { size: 10, color: "#ffe9a8" });
+  { const y = p.weapon !== "buster" ? 28.4 : 22.4; ico("i_helm", 31.5, y + 0.8, 11); T(`×${Math.max(0, lives)}`, 38.4, y - 3.4, { size: 8.6, color: "#ffffff" }); }
+  if (AR.full) { const A = ARMORS[AR.set], k = 1 - p.skCd / A.cd, X = 56, Y = p.weapon !== "buster" ? 28.4 : 22.4, on = p.skCd <= 0; if (on) glow(X, Y, 11, A.col, 0.6 + 0.3 * Math.sin(frame * 0.12)); disc(X, Y, 4.4); paint("rgba(12,6,32,0.85)", 1, "#4a4080"); ctx.beginPath(); ctx.moveTo(X, Y); ctx.arc(X, Y, 3.8, -Math.PI / 2, -Math.PI / 2 + TAU * k); ctx.closePath(); ctx.fillStyle = A.col; ctx.fill(); if (on) T("위+공격", X + 7, Y - 4.4, { size: 8, color: lite(A.col, 0.5) }); }
+  ico("i_star", SW - 38, 11.2, 10); T(save.bits, SW - 31, 6.6, { size: 10, color: "#ffe9a8" });
   if (rush >= 0) T(`러시 ${rush + 1}/${ALL.length}  ${fmt(clock)}`, SW / 2, 4, { size: 9, align: "center", color: "#ffd34d" });
   if (boss && !boss.gone) { const b = boss; bShow = bShow < b.hp ? b.hp : lerp(bShow, b.hp, 0.07); T(b.phase === 2 ? "이클립스 · 개기일식" : b.def.name, SW / 2, 198.5, { size: 9, align: "center", color: b.rage ? "#ff8a8a" : "#ffffff" }); bar(48, 211, 160, 6, b.hp, b.max, b.rage ? "#ff3a5a" : b.def.col === "#8a86a4" ? "#b8a0d8" : b.def.col, bShow); }
-  if (weaponMsg > 0) T(C.name, 30, 34, { size: 10, color: lite(C.O, 0.3), alpha: Math.min(1, weaponMsg / 20) });
+  if (weaponMsg > 0) T(wpnName(p.weapon), 30, 34, { size: 10, color: lite(C.O, 0.3), alpha: Math.min(1, weaponMsg / 20) });
   if (toast) T(toast.s, SW / 2, 66 - (toast.t > 100 ? (toast.t - 100) * -0.8 : 0), { size: 13, align: "center", color: toast.c || "#ffffff", alpha: Math.min(1, toast.t / 20), max: SW - 20 });
   if (windOn()) T("◀ 바람 ◀", SW / 2, 30, { size: 9, align: "center", color: "#d8fff0", alpha: 0.6 + 0.4 * Math.sin(frame * 0.2) });
   if (muted) T("소리 끔", SW - 6, 20, { size: 8, align: "right", color: "#a8a0d8" });

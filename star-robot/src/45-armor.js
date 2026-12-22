@@ -20,7 +20,7 @@ const calcAR = () => { AR = gearFor(save.wear); };
 const pw = (set, k) => (AR.set === set || AR.set === "nova") && AR[k]; // 그 파츠의 힘이 지금 켜져 있나요?
 const airDashes = () => pw("meteor", "leg") ? 2 : 1;
 
-const airJumps = () => (has("double") ? 1 : 0) + (pw("aurora", "leg") ? 1 : 0);
+const airJumps = () => (has("double") ? 1 : 0) + (pw("aurora", "leg") ? 1 : 0) + (HERO.jump || 0);
 /* 팔 파츠: 아머마다 보통 쏘기가 달라요 */
 function armorShot(q) {
   const p = player, n = k => pBullets.filter(b => b.kind === k).length, S = AR.set;
@@ -83,38 +83,41 @@ function drawArmorShot(b, x, y, d, t) {
   return true;
 }
 /* 파츠 그림 (캡슐과 메뉴에 써요) */
-function partIcon(k, x, y, s, col, off) {
-  const C = off ? ["#6a62a0", "#443c78", "#2c2558"] : [lite(col, 0.65), col, dark(col, 0.45)], gem = off ? "#5a5290" : "#ffffff";
-  at(x, y, 0, () => {
-    if (k === "head") { blob([[-5, 4.6, 1], [-5.6, -1], [-2.6, -5], [2.4, -5.2], [5.4, -1.4], [5.4, 1.4, 1], [1.4, 1.2, 1], [1, 4.8, 1]]); paint(cel(C, 0, -5, 0, 5), 1.1); poly([[-4.4, -3], [-9, -7.4], [-2, -5]]); paint(C[1], 0.9); ctx.fillStyle = gem; ctx.fillRect(1.4, -1.8, 3.6, 1.6); }
-    else if (k === "body") { blob([[-6.6, -4.4, 1], [-2, -5], [0, -3.4], [2, -5], [6.6, -4.4, 1], [5, 1], [2.6, 5.4, 1], [-2.6, 5.4, 1], [-5, 1]]); paint(cel(C, 0, -5, 0, 5), 1.1); star(0, 0, 2.6, 1.1); ctx.fillStyle = gem; ctx.fill(); }
-    else if (k === "arm") { blob([[-7, -2.4], [-3, -4.4], [2.4, -4], [7.4, -3, 1], [7.4, 3, 1], [2.4, 4], [-3, 4.4], [-7, 2.4]]); paint(cel(C, 0, -4, 0, 4), 1.1); disc(6.4, 0, 1.4, 2.2); ctx.fillStyle = gem; ctx.fill(); ctx.fillStyle = C[2]; ctx.fillRect(-2.6, -4, 1.4, 8); }
-    else { blob([[-3.4, -6, 1], [2, -6, 1], [2.6, 0.6], [7, 3.4], [7.2, 5.8, 1], [-4.6, 5.8, 1], [-4, 0]]); paint(cel(C, -3, -6, 3, 6), 1.1); poly([[-3.6, 1], [-8, -2.4], [-3.8, -2]]); paint(C[1], 0.9); ctx.fillStyle = gem; ctx.fillRect(-2, -3.6, 3, 1.4); }
-  }, s);
+const PIMG = { head: "head", body: "body", arm: "fa", leg: "leg" };
+function partIcon(set, k, x, y, h, off, rot) { // h: 긴 쪽 길이
+  const n = `h_${set}_${PIMG[k]}`, im = ART[n]; if (!im) return; if (!off) glow(x, y, h * 0.75, ARMORS[set].col, 0.4); ico(n, x, y, im.width > im.height ? h * im.height / im.width : h, 1, rot || 0, off ? "#51488a" : null);
+}
+function drawTube(x, b, h, col, fn) { // 아머 캡슐: 빛기둥, 유리관, 안에 든 물건
+  const g = ctx.createLinearGradient(0, b - h * 2.4, 0, b); g.addColorStop(0, rgba(col, 0)); g.addColorStop(1, rgba(col, 0.42)); ctx.fillStyle = g; ctx.fillRect(x - h * 0.26, b - h * 2.4, h * 0.52, h * 2.4); glow(x, b - h * 0.5, h * 0.95 + Math.sin(frame * 0.1) * 3, col, 0.75);
+  ico("i_tube", x, b - h / 2, h); fn(); ctx.fillStyle = "rgba(255,255,255,0.4)"; ctx.fillRect(x - h * 0.145, b - h * 0.74, h * 0.035, h * 0.46);
 }
 function drawCapsule(k, x, y) { // 스테이지에 숨은 캡슐
-  const [set, pk] = PART_AT[k.id], col = ARMORS[set].col, b = k.y + k.h; const g = ctx.createLinearGradient(0, b - 90, 0, b); g.addColorStop(0, rgba(col, 0)); g.addColorStop(1, rgba(col, 0.45)); ctx.fillStyle = g; ctx.fillRect(x - 11, b - 90, 22, 90); glow(x, b - 14, 36 + Math.sin(frame * 0.1) * 5, col, 0.8);
-  rrect(x - 9, b - 28, 18, 25, 7); ctx.fillStyle = rgba(lite(col, 0.6), 0.35); ctx.fill(); ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 1.1; ctx.stroke(); partIcon(pk, x, b - 15 + Math.sin(frame * 0.07) * 1.6, 0.85, col); ctx.fillStyle = "rgba(255,255,255,0.6)"; ctx.fillRect(x - 6.4, b - 24, 1.6, 13);
-  for (const yy of [b - 5, b - 31]) { rrect(x - 11, yy, 22, 5, 1.6); paint(cel(["#e8ecff", "#7f88c0", "#3a3f78"], 0, yy, 0, yy + 5), 1.1); } if (frame % 9 === 0) parts.push({ x: x + cam.x + rnd(-9, 9), y: b - 4, vx: 0, vy: -rnd(0.5, 1.2), life: 40, max: 40, color: col, size: 1.4, keep: true });
+  const [set, pk] = PART_AT[k.id], col = ARMORS[set].col, b = k.y + k.h; drawTube(x, b + 1, 40, col, () => partIcon(set, pk, x, b - 19 + Math.sin(frame * 0.07) * 1.4, 15));
+  if (frame % 9 === 0) parts.push({ x: x + cam.x + rnd(-9, 9), y: b - 4, vx: 0, vy: -rnd(0.5, 1.2), life: 40, max: 40, color: col, size: 1.4, keep: true });
 }
 
 /* ============ 파츠를 얻은 화면 ============ */
-function updateGetPart(t) { if (st > 50 && (ok() || t)) { state = "play"; player.inv = Math.max(player.inv, 60); prevKeys.shoot = prevKeys.jump = true; sfx.select(); } }
+function updateGetPart(t) { if (st > 60 && (ok() || t)) { state = "play"; player.inv = Math.max(player.inv, 60); prevKeys.shoot = prevKeys.jump = true; sfx.select(); } }
 function rays(x, y, col, k) { for (let i = 0; i < 12; i++) at(x, y, i / 12 * TAU + frame * 0.006, () => { poly([[20, -2], [180, -13], [180, 13], [20, 2]]); ctx.fillStyle = rgba(col, 0.1 * k); ctx.fill(); }); }
 function armorArt(set, x, y, h, off) {
-  const A = ARMORS[set]; if (!A) return drawArt("pose", x, y, h, artCol()); const k = A.art + "_0"; if (!ART[k]) return false;
+  const A = ARMORS[set]; if (!A) return heroArt(x, y, h); const k = A.art + "_0"; if (!ART[k]) return false;
   if (!off) return drawArt(k, x, y, h); const c = sprPix(k, 300, null, "#3a3074"); if (!c) return false; const w = c.width / c.height * h; ctx.drawImage(c, x - w / 2, y - h, w, h); return true;
 }
 function drawGetPart() {
-  const [set, k] = PART_AT[gotPart], nova = novaOpen(), A = ARMORS[nova ? "nova" : set], e = ease(clamp(st / 30, 0, 1)), n = partN(set); space(0.8); rays(66, 116, A.col, e); glow(66, 116, 100, A.col, 0.55 * e);
-  armorArt(nova ? "nova" : set, 66 - (1 - e) * 120, 218, 206, n < 4 && !nova); if (n < 4) partIcon(k, 66, 112 + Math.sin(frame * 0.06) * 3, 3.6 * (st < 40 ? e : 1), A.col);
-  T(n === 4 ? "아머 완성!" : "파츠 획득!", 186, 14, { size: 22, align: "center", color: "#ffd34d", ink: "#7a300c" }); T(ARMORS[set].name, 186, 44, { size: 15, align: "center", color: lite(ARMORS[set].col, 0.5) });
-  PKEYS.forEach((q, i) => { const x = 144 + i * 28, on = hasPart(set, q); panel(x - 12, 64, 24, 24, q === k, ARMORS[set].col); partIcon(q, x, 76, 1.05, ARMORS[set].col, !on); });
-  T(`${PNAME[k]} 파츠`, 186, 96, { size: 12, align: "center", color: "#ffffff" }); T(ARMORS[set].fx[k], 186, 112, { size: 10, align: "center", color: "#fff3bd", max: 128 });
-  if (n === 4) { panel(122, 130, 128, 44, true, A.col); T(`새 기술 · ${A.skill}`, 186, 135, { size: 12, align: "center", color: "#ffffff", max: 120 }); T("위 + 발사", 186, 150, { size: 13, align: "center", color: "#ffd34d" }); T(A.sdesc, 186, 165, { size: 8, align: "center", color: "#d8ccf4", max: 122 }); if (nova) T("두 아머가 합쳐져 초신성 아머가 됐어요!", 186, 180, { size: 9, align: "center", color: "#ffd34d", max: 130 }); }
-  else { glow(186, 176, 34, ARMORS[set].col, 0.5); show("gotpart", 186, 198, 1.5, { pose: "run", weapon: "buster", wear: gearFor(set) }, 1.4, 0); }
-  if (n < 4) T(`${4 - n}개 더 모으면 아머가 완성돼요`, 186, 130, { size: 9.5, align: "center", color: "#d8c8ff", max: 128 });
-  if (st > 50 && (frame >> 4) % 2) T("눌러서 계속", 186, 204, { size: 9, align: "center", color: "#b8acd8" });
+  const [set, k] = PART_AT[gotPart], nova = novaOpen(), W = nova ? "nova" : set, A = ARMORS[W], S = ARMORS[set], n = partN(set), full = n === 4, open = ease(clamp((st - 26) / 26, 0, 1)), wear = ease(clamp((st - 78) / 20, 0, 1));
+  space(0.8); rays(66, 118, A.col, 0.6 + open); glow(66, 118, 110, A.col, 0.55);
+  if (full && wear > 0) { ctx.globalAlpha = wear; armorArt(W, 66, 220, 200 + (1 - wear) * 20); ctx.globalAlpha = 1; }
+  else {
+    if (open < 1) { ctx.globalAlpha = 1 - open; drawTube(66, 208, 158, S.col, () => {}); ctx.globalAlpha = 1; } else { disc(66, 204, 46, 8); ctx.fillStyle = "rgba(8,4,26,0.5)"; ctx.fill(); for (let i = 0; i < 3; i++) { ctx.strokeStyle = rgba(S.col, 0.6 - i * 0.18); ctx.lineWidth = 1.4; disc(66, 204, 40 - i * 11 + Math.sin(frame * 0.08) * 2, 7 - i * 2); ctx.stroke(); } }
+    const h = lerp(58, 104, open), y = 118 + Math.sin(frame * 0.05) * 3; for (let i = 0; i < 10; i++) { const a = i / 10 * TAU + frame * 0.02, r = 66 + Math.sin(frame * 0.05 + i) * 6; glow(66 + Math.cos(a) * r * 0.9, y + Math.sin(a) * r * 0.75, 5, lite(S.col, 0.5), open); } partIcon(set, k, 66, y, h, false, Math.sin(frame * 0.03) * 0.06);
+  }
+  if (st > 26 && st < 40) { ctx.fillStyle = `rgba(255,255,255,${(40 - st) / 14 * 0.85})`; ctx.fillRect(0, 0, SW, SH); }
+  T(full ? "아머 완성!" : "파츠 획득!", 186, 12, { size: 23, align: "center", color: "#ffd34d", ink: "#7a300c" }); T(`${S.name} · ${PNAME[k]}`, 186, 41, { size: 13.5, align: "center", color: lite(S.col, 0.55) });
+  PKEYS.forEach((q, i) => { const x = 143.5 + i * 28.4, on = hasPart(set, q); panel(x - 13, 60, 26, 28, q === k, S.col); partIcon(set, q, x, 74, 20, !on); });
+  panel(124, 94, 125, 21, false); T(S.fx[k], 186.5, 99.5, { size: 10, align: "center", color: "#fff3bd", max: 118 });
+  if (full) { panel(124, 119, 125, 46, true, A.col); T(`새 기술 · ${A.skill}`, 186, 124, { size: 12, align: "center", color: "#ffffff", max: 118 }); T("위 + 공격", 186, 139, { size: 12, align: "center", color: "#ffd34d" }); T(A.sdesc, 186, 153.5, { size: 8.4, align: "center", color: "#d8ccf4", max: 118 }); if (nova) T("두 아머가 합쳐져 초신성 아머가 됐어요!", 186, 169, { size: 8.6, align: "center", color: "#ffd34d", max: 126 }); }
+  else { glow(186, 172, 40, S.col, 0.5); disc(186, 193, 22, 4); ctx.fillStyle = "rgba(8,4,26,0.5)"; ctx.fill(); show("gotpart", 186, 193, 1.55, { pose: "run", weapon: "buster", wear: gearFor(set), white: st > 26 && st < 42 && (st >> 1) % 2 }, 1.4, 0); T(`${4 - n}개 더 모으면 완성!`, 186, 121, { size: 10, align: "center", color: "#d8c8ff", max: 124 }); }
+  if (st > 60 && (frame >> 4) % 2) T("눌러서 계속", 186, 206, { size: 9, align: "center", color: "#b8acd8" });
 }
 /* ============ 아머 고르기 화면 ============ */
 const WEARS = ["base", "meteor", "aurora", "nova"]; let wearSel = 0;
@@ -128,13 +131,13 @@ function updateArmor(t) {
   save.wear = w; calcAR(); writeSave(); sfx.win(); say(w === "base" ? "기본 모습으로!" : ARMORS[w].name + " 장착!", "#ffd34d"); flash = 0.4;
 }
 function drawArmor() {
-  const w = WEARS[wearSel], A = ARMORS[w], col = A ? A.col : "#ff8a2a", open = canWear(w), n = A ? partN(w) : 4; space(0.2); glow(60, 120, 100, col, 0.5); if (open) rays(60, 120, col, 0.7);
-  WEARS.forEach((s, i) => { panel(4 + i * 62, 6, 60, 19, i === wearSel, ARMORS[s] ? ARMORS[s].col : "#ff8a2a"); T((canWear(s) ? "" : "🔒 ") + (ARMORS[s] ? ARMORS[s].name : "기본"), 34 + i * 62, 10.5, { size: 10, align: "center", color: i === wearSel ? "#fff" : save.wear === s ? "#6aff9a" : "#b8acd8", max: 55 }); });
+  const w = WEARS[wearSel], A = ARMORS[w], col = A ? A.col : HERO.col, open = canWear(w), n = A ? partN(w) : 4; space(0.2); glow(60, 120, 100, col, 0.5); if (open) rays(60, 120, col, 0.7);
+  WEARS.forEach((s, i) => { panel(4 + i * 62, 6, 60, 19, i === wearSel, ARMORS[s] ? ARMORS[s].col : HERO.col); T((canWear(s) ? "" : "🔒 ") + (ARMORS[s] ? ARMORS[s].name : "기본"), 34 + i * 62, 10.5, { size: 10, align: "center", color: i === wearSel ? "#fff" : save.wear === s ? "#6aff9a" : "#b8acd8", max: 55 }); });
   armorArt(w, 56, 212, 176, !open); if (A) T(A.style, 58, 214, { size: 9, align: "center", color: lite(col, 0.55), max: 112 }); if (open) { glow(100, 190, 24, col, 0.6); show("wear" + w, 100, 206, 1.15, { pose: (frame >> 7) % 3 === 2 ? "idle" : "run", weapon: "buster", shootAnim: (frame >> 6) % 3 === 1 ? 9 : 0, wear: A ? gearFor(w) : NOGEAR }, 1.4, 0); }
-  if (!A) { T("별빛 버스터의 기본 모습", 184, 40, { size: 12, align: "center", color: "#ffe9a8", max: 128 }); ["스테이지마다 숨은 캡슐에", "아머 파츠가 하나씩 있어요.", "네 개를 모으면 아머 완성!", "새 기술도 쓸 수 있어요."].forEach((s, i) => T(s, 184, 70 + i * 18, { size: 10.5, align: "center", color: "#d8ccf4", max: 128 })); T(`찾은 파츠 ${save.parts.length}/8`, 184, 156, { size: 12, align: "center", color: "#ffd34d" }); }
+  if (!A) { T(`${HERO.name} · ${HERO.wname}`, 184, 40, { size: 12, align: "center", color: "#ffe9a8", max: 128 }); ["스테이지마다 숨은 캡슐에", "아머 파츠가 하나씩 있어요.", "네 개를 모으면 아머 완성!", "새 기술도 쓸 수 있어요."].forEach((s, i) => T(s, 184, 70 + i * 18, { size: 10.5, align: "center", color: "#d8ccf4", max: 128 })); T(`찾은 파츠 ${save.parts.length}/8`, 184, 156, { size: 12, align: "center", color: "#ffd34d" }); }
   else {
-    PKEYS.forEach((k, i) => { const y = 31 + i * 29, on = hasPart(w, k), id = partHome(w, k), b = BOSSES.find(q => q.id === id); panel(118, y, 132, 27, false); partIcon(k, 131, y + 13.5, 1.05, col, !on); T(PNAME[k], 145, y + 3.5, { size: 9.5, color: on ? "#ffffff" : "#8a7ec0" }); T(on ? A.fx[k] : b ? `${b.name} 스테이지에 숨어 있어요` : "파츠 여덟 개를 모두 모으면", 145, y + 15, { size: 8.5, color: on ? "#fff3bd" : "#8a7ec0", max: 102 }); });
-    panel(118, 148, 132, 34, n === 4, col); T(`기술 · ${n === 4 ? A.skill : "???"}`, 184, 152, { size: 10.5, align: "center", color: n === 4 ? "#ffffff" : "#8a7ec0" }); T(n === 4 ? "위 + 발사 · " + A.sdesc : w === "nova" ? "유성과 오로라를 모두 완성하면 열려요" : `파츠 ${n}/4`, 184, 167, { size: 8.5, align: "center", color: n === 4 ? "#ffd34d" : "#8a7ec0", max: 124 });
+    PKEYS.forEach((k, i) => { const y = 31 + i * 29, on = hasPart(w, k), id = partHome(w, k), b = BOSSES.find(q => q.id === id); panel(118, y, 132, 27, false); partIcon(w, k, 131, y + 13.5, 20, !on); T(PNAME[k], 145, y + 3.5, { size: 9.5, color: on ? "#ffffff" : "#8a7ec0" }); T(on ? A.fx[k] : b ? `${b.name} 스테이지에 숨어 있어요` : "파츠 여덟 개를 모두 모으면", 145, y + 15, { size: 8.5, color: on ? "#fff3bd" : "#8a7ec0", max: 102 }); });
+    panel(118, 148, 132, 34, n === 4, col); T(`기술 · ${n === 4 ? A.skill : "???"}`, 184, 152, { size: 10.5, align: "center", color: n === 4 ? "#ffffff" : "#8a7ec0" }); T(n === 4 ? "위 + 공격 · " + A.sdesc : w === "nova" ? "유성과 오로라를 모두 완성하면 열려요" : `파츠 ${n}/4`, 184, 167, { size: 8.5, align: "center", color: n === 4 ? "#ffd34d" : "#8a7ec0", max: 124 });
   }
   panel(118, 190, 90, 20, menuIdx === 0); T(save.wear === w ? "입고 있어요" : "입기", 163, 194.5, { size: 11, align: "center", color: open ? "#fff" : "#8a7ec0" }); panel(212, 190, 38, 20, menuIdx === 1); T("◀ 뒤로", 231, 195, { size: 9.5, align: "center" });
 }

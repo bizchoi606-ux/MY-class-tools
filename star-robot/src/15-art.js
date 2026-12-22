@@ -1,4 +1,4 @@
-/* ============ 일러스트: 제목·클로즈업·마무리 화면에 쓰는 반짝이 그림 ============
+/* ============ 일러스트: 제목·클로즈업·마무리 화면에 쓰는 그림 ============
    art 폴더의 그림을 build.py가 넣어 줘요. 주황색 부분은 무기 색으로 물들여요. */
 const ART_SRC = /*ART*/{}/*ART*/, ART = {}, ART_C = new Map();
 let ART_N = 0;
@@ -25,5 +25,3 @@ function drawArt(k, x, y, h, C, flip, white) {
   const im = tintArt(k, C); if (!im) return false; const w = im.width / im.height * h;
   ctx.save(); ctx.translate(x, y); if (flip) ctx.scale(-1, 1); if (white) ctx.filter = "brightness(3)"; ctx.imageSmoothingQuality = "high"; ctx.drawImage(im, -w / 2, -h, w, h); ctx.restore(); return true;
 }
-/* 지금 입은 옷에 맞는 색 (기본 옷이면 원래 그림 그대로) */
-const artCol = w => p2(w || "buster"), p2 = w => w === "buster" && (mySkin().id === "comet" || mySkin().rb) ? null : heroCol(w);

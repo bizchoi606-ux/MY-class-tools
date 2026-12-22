@@ -1,4 +1,4 @@
-/* ============ 주인공 반짝: 뼈대로 움직이는 혜성 로봇 ============
+/* ============ 주인공: 뼈대로 움직이는 혜성 로봇 ============
    좌표 원점은 두 발 사이 바닥. 오른쪽을 보는 모습으로 그리고, 왼쪽은 뒤집어요. */
 let CREAM = ["#ffffff", "#e9e6f4", "#a79fcb"], NAVY = ["#4d4691", "#2c2560", "#1a1440"], GOLD = ["#fff2b0", "#ffc93c", "#d98a14"];
 const TH = 7.8, SHN = 8.8, UA = 5.3, FA = 5.6, HS = 0.88; // 허벅지·종아리·위팔·아래팔 길이, 전체 크기
@@ -213,7 +213,8 @@ function heroBodyV(p, C, t) {
 const AWAKE = ["#fffbe0", "#ffd23a", "#f0901a"];
 const heroCol = w => { const wp = WEAPONS[w]; return wp.C || (wp.C = [lite(wp.O, 0.45), wp.O, wp.o]); };
 function drawHero(p, x, y, scale, white) {
-  let C = p.awake > 0 ? AWAKE : heroCol(p.weapon || "buster");
+  const own = CREW_BY[p.hero], w0 = !p.weapon || p.weapon === "buster";
+  let C = p.awake > 0 ? AWAKE : own && own !== HERO && w0 ? own.C : heroCol(p.weapon || "buster");
   const t = p.t === undefined ? frame : p.t, ch = p.charge || 0;
   if (ch > 24 && (t >> (ch >= CH_BIG ? 1 : 2)) % 2) C = ch >= CH_BIG ? ["#ffffff", "#fff3bd", "#ffc93c"] : ["#ffffff", C[0], C[1]];
   const sq = p.squash || 0;

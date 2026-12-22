@@ -279,9 +279,11 @@ function drawDex() {
 }
 
 /* ============ 그리기와 루프 ============ */
-const dotCv = mk(SW, SH), dotCtx = dotCv.getContext("2d", { willReadFrequently: false });
+/* 도트 모드: 화면을 2배 크기로만 그리고 또렷하게 키워요 */
+let sideN = 0;
+function syncDot() { if (!!save.dot === document.documentElement.classList.contains("dot")) return; document.documentElement.classList.toggle("dot", !!save.dot); setRes(save.dot ? 2 : 4); }
 function draw() {
-  ctx = mainCtx; ctx.setTransform(SC, 0, 0, SC, 0, 0); ctx.globalAlpha = 1; OV = null;
+  syncDot(); if (++sideN % 10 === 0) drawSides(); ctx = mainCtx; ctx.setTransform(SC, 0, 0, SC, 0, 0); ctx.globalAlpha = 1; OV = null;
   ctx.save();
   if (shake > 0 && !REDUCED && !save.calm) ctx.translate(rnd(-1, 1) * Math.min(shake, 5) * 0.5, rnd(-1, 1) * Math.min(shake, 5) * 0.5);
   const S = { title: drawTitle, select: drawSelect, shop: drawShop, intro: drawIntro, getweapon: drawGetWeapon, gameover: drawGameOver, ending: drawEnding, story: drawStory, result: drawResult, deco: drawDeco, settings: drawSettings, practiced: drawPracticed, rushwin: drawRushWin, dex: drawDex }[state];
@@ -295,7 +297,6 @@ function draw() {
   if (toast && (S || state === "menu")) T(toast.s, SW / 2, 100, { size: 14, align: "center", color: toast.c, alpha: Math.min(1, toast.t / 20), max: 240 });
   if (flash > 0 && !REDUCED) { ctx.fillStyle = `rgba(255,255,255,${flash * 0.7})`; ctx.fillRect(0, 0, SW, SH); }
   drawAch(); ctx.restore();
-  if (save.dot) { dotCtx.imageSmoothingEnabled = true; dotCtx.imageSmoothingQuality = "medium"; dotCtx.drawImage(scr, 0, 0, SW, SH); ctx.imageSmoothingEnabled = false; ctx.drawImage(dotCv, 0, 0, SW, SH); ctx.imageSmoothingEnabled = true; }
   ctx.setTransform(1, 0, 0, 1, 0, 0); flushText();
 }
 let last = performance.now(), acc = 0, fpsN = 0, fpsT = 0, cpu = 0;
@@ -304,7 +305,7 @@ function loop(now) {
   while (acc >= 1000 / 60) { update(); acc -= 1000 / 60; }
   const t0 = performance.now(); draw(); cpu += performance.now() - t0;
   // 느린 기기에서는 해상도를 조금 낮춰서 부드럽게
-  if (dt < 200) { fpsT += dt; if (++fpsN >= 150) { const a = fpsT / fpsN, c = cpu / fpsN; if (SC > 3 && a > 21) setRes(3); else if (SC > 2 && a > 24 && c > 10) setRes(2); fpsN = fpsT = cpu = 0; } }
+  if (dt < 200 && !save.dot) { fpsT += dt; if (++fpsN >= 150) { const a = fpsT / fpsN, c = cpu / fpsN; if (SC > 3 && a > 21) setRes(3); else if (SC > 2 && a > 24 && c > 10) setRes(2); fpsN = fpsT = cpu = 0; } }
   requestAnimationFrame(loop);
 }
 if (document.fonts && document.fonts.load) document.fonts.load('24px "Do Hyeon"').catch(() => {});

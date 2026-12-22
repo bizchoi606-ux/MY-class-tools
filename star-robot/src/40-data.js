@@ -57,13 +57,13 @@ const ALL = [...BOSSES, FINAL];
 const THEMES = {
   fire:   { sky: ["#2a0a24", "#7a1a2a", "#ff7a2e"], far: ["#5a142c", "#3f0e26", "#280a1e"], blk: ["#8a4a42", "#5c2a34", "#341626"], top: ["#ffb52e", "#ff6a1f"], style: "rock", bg: "volcano", amb: "ember", en: { a: "#e8542a", b: "#6a2a4a", c: "#ffd34d" } },
   ice:    { sky: ["#1c3f9a", "#4f9fe8", "#d8f4ff"], far: ["#8fc4f0", "#5f9ade", "#3a6fc0"], blk: ["#a8dcff", "#5fa4e0", "#2f5cae"], top: ["#ffffff", "#d0f0ff"], style: "ice", bg: "peaks", amb: "snow", en: { a: "#5a8af0", b: "#2f3f9a", c: "#ffffff" }, ice: true },
-  bolt:   { sky: ["#0c0a2c", "#2a1f66", "#6a3fae"], far: ["#2c2460", "#1f1a4a", "#141034"], blk: ["#6a6f9e", "#40446e", "#23254a"], top: ["#ffe14a", "#f0a01e"], style: "metal", bg: "city", amb: "spark", en: { a: "#f0b01e", b: "#40446e", c: "#5cf4ff" } },
+  bolt:   { mech: true, deck: true, sky: ["#1a1450", "#54308e", "#e0709a"], far: ["#2c2460", "#1f1a4a", "#141034"], blk: ["#8fb0f0", "#4a62b4", "#262f70"], top: ["#ffe14a", "#f0a01e"], style: "metal", bg: "city", amb: "spark", en: { a: "#f0b01e", b: "#40446e", c: "#5cf4ff" } },
   wind:   { sky: ["#2a8ae8", "#7fcaff", "#fff3d0"], far: ["#ffffff", "#e4f4ff", "#bfe0f8"], blk: ["#d8b88a", "#a87e56", "#6a4a3e"], top: ["#8fe85a", "#3fae4a"], style: "brick", bg: "clouds", amb: "leaf", en: { a: "#2fae8a", b: "#2a5a7a", c: "#ffffff" }, wind: true },
   water:  { sky: ["#0a2a6e", "#1266a8", "#2fc0c8"], far: ["#125a90", "#0e447a", "#0a305e"], blk: ["#4fa89a", "#2a7480", "#164a60"], top: ["#ff8ac8", "#d84a98"], style: "rock", bg: "sea", amb: "bubble", en: { a: "#f0788a", b: "#5a3a8a", c: "#fff0a0" }, water: true },
   leaf:   { sky: ["#0f4a4a", "#2f9a6a", "#d8f0a0"], far: ["#2f8a62", "#1f6a52", "#134a42"], blk: ["#a87848", "#75492f", "#452a28"], top: ["#a8e84a", "#4fae3a"], style: "brick", bg: "trees", amb: "leaf", en: { a: "#e8982a", b: "#5a4a2a", c: "#d8ff8a" } },
   rock:   { sky: ["#3a1f4a", "#a04a5a", "#ffb87a"], far: ["#8a4a5e", "#66344e", "#44223c"], blk: ["#b89a8a", "#80645e", "#4a383e"], top: ["#e8c89a", "#c0906a"], style: "rock", bg: "mesa", amb: "dust", en: { a: "#b8743a", b: "#4a3a4e", c: "#5fe8b0" }, rocks: true },
   shadow: { sky: ["#0a0620", "#24104e", "#5a2a8a"], far: ["#2f1a62", "#20124a", "#140b32"], blk: ["#6a5a9e", "#40326e", "#221a44"], top: ["#c08cff", "#7a4ae0"], style: "brick", bg: "castle", amb: "wisp", en: { a: "#7a4ae0", b: "#2f2454", c: "#ff8ad8" }, dark: true },
-  final:  { sky: ["#06030f", "#2a0a2c", "#8a1438"], far: ["#3a1030", "#280a26", "#18061c"], blk: ["#6a6484", "#3c3854", "#1f1c34"], top: ["#ff4a6a", "#a8143a"], style: "metal", bg: "throne", amb: "ember", en: { a: "#b81e44", b: "#3a3050", c: "#ffc93c" } },
+  final:  { deck: true, sky: ["#06030f", "#2a0a2c", "#8a1438"], far: ["#3a1030", "#280a26", "#18061c"], blk: ["#a08ab8", "#5a4878", "#2a2040"], top: ["#ff4a6a", "#a8143a"], style: "metal", bg: "throne", amb: "ember", en: { a: "#b81e44", b: "#3a3050", c: "#ffc93c" } },
 };
 
 /* ============ 스테이지 조각 ============

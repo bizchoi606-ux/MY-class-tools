@@ -7,7 +7,8 @@ function tileImg(th, id, kind, mask, v) {
   onCanvas(c, TS, () => {
     ctx.translate(0, 3); // 윗면 장식이 위로 살짝 튀어나와요
     const U = mask & 1, Rt = mask & 2, Dn = mask & 4, Lf = mask & 8; // 옆에 벽이 있으면 켜짐
-    if (kind === "solid") {
+    if (kind === "solid" && th.deck) deckTile(th, v, mask);
+    else if (kind === "solid") {
       const g = ctx.createLinearGradient(0, 0, 0, 16); g.addColorStop(0, U ? mix(M, D, 0.45) : M); g.addColorStop(1, mix(M, D, U ? 0.45 : 0.4)); ctx.fillStyle = g; ctx.fillRect(0, 0, 16, 16);
       if (th.style === "rock") { for (let i = 0; i < 3; i++) { const x = R() * 12 + 2, y = R() * 10 + 4, r = 1.6 + R() * 2.4; blob([[x - r, y], [x - r * 0.3, y - r * 0.8], [x + r, y - r * 0.3], [x + r * 0.6, y + r * 0.7], [x - r * 0.6, y + r * 0.6]]); ctx.fillStyle = mix(M, i % 2 ? L : D, 0.3); ctx.fill(); } }
       else if (th.style === "ice") { ctx.fillStyle = rgba(L, 0.3); poly([[2 + v * 3, 0], [7 + v * 3, 0], [v * 3 - 3, 16], [v * 3 - 8, 16]]); ctx.fill(); ctx.fillStyle = rgba("#ffffff", 0.35); poly([[10, 3], [11.4, 3], [6, 13], [4.6, 13]]); ctx.fill(); }
@@ -42,7 +43,8 @@ function drawTiles() {
     const x = tx * TILE - cam.x, y = ty * TILE, v = (tx * 7 + ty * 13) % 4;
     if (c === "#" || c === "<" || c === ">") {
       const m = (S(tx, ty - 1) ? 1 : 0) | (S(tx + 1, ty) ? 2 : 0) | (S(tx, ty + 1) ? 4 : 0) | (S(tx - 1, ty) ? 8 : 0);
-      put(tileImg(th, id, "solid", m, v), x, y);
+      let vv = v; if (th.deck) { let d = 0; while (d < 5 && S(tx, ty - 1 - d) && ty - 1 - d >= 0) d++; vv = tx % 8 + 8 * (d > 3 ? 2 + d % 2 : d); }
+      put(tileImg(th, id, "solid", m, vv), x, y);
       if (c !== "#") { const d = c === ">" ? 1 : -1, o = (frame * 0.8 * d % 8 + 8) % 8; ctx.fillStyle = INK; ctx.fillRect(x, y - 1.6, 16.1, 6.4); ctx.fillStyle = "#4a5078"; ctx.fillRect(x, y - 0.6, 16.1, 4.4); ctx.save(); ctx.beginPath(); ctx.rect(x, y - 0.6, 16.1, 4.4); ctx.clip(); ctx.fillStyle = th.top[0]; for (let i = -8; i < 24; i += 8) { const q = x + i + o; poly(d > 0 ? [[q, y - 0.6], [q + 3, y - 0.6], [q + 5.2, y + 1.6], [q + 3, y + 3.8], [q, y + 3.8], [q + 2.2, y + 1.6]] : [[q + 5.2, y - 0.6], [q + 2.2, y - 0.6], [q, y + 1.6], [q + 2.2, y + 3.8], [q + 5.2, y + 3.8], [q + 3, y + 1.6]]); ctx.fill(); } ctx.restore(); }
     } else if (c === "=") put(tileImg(th, id, "plat", (tileAt(tx + 1, ty) === "=" || tileAt(tx + 1, ty) === "#" ? 2 : 0) | (tileAt(tx - 1, ty) === "=" || tileAt(tx - 1, ty) === "#" ? 8 : 0), 0), x, y);
     else if (c === "^") put(tileImg(th, id, "spike", 0, 0), x, y);
@@ -72,12 +74,13 @@ function fillRidge(f, c0, c1, y1) { ctx.beginPath(); ctx.moveTo(0, SH); for (let
 const rep = (x, fn) => { for (const o of [-BGW, 0, BGW]) { ctx.save(); ctx.translate(x + o, 0); fn(); ctx.restore(); } };
 function makeBg(th, id) {
   if (bgMemo[id]) return bgMemo[id];
-  const R = mulberry(id.charCodeAt(0) * 777 + id.length), lay = [], [f1, f2, f3] = th.far;
+  const R = mulberry(id.charCodeAt(0) * 777 + id.length), lay = [], live = [], [f1, f2, f3] = th.far;
   const sky = mk(SW * 3, SH * 3);
   onCanvas(sky, 3, () => {
     const g = ctx.createLinearGradient(0, 0, 0, 200); g.addColorStop(0, th.sky[0]); g.addColorStop(0.55, th.sky[1]); g.addColorStop(1, th.sky[2]); ctx.fillStyle = g; ctx.fillRect(0, 0, SW, SH);
     const stars = n => { for (let i = 0; i < n; i++) { ctx.fillStyle = rgba("#ffffff", 0.3 + R() * 0.7); disc(R() * SW, R() * 130, R() < 0.1 ? 1.1 : 0.5); ctx.fill(); } };
     if (["bolt", "shadow", "final", "fire"].includes(id)) stars(id === "fire" ? 25 : 80);
+    if (th.mech) { const Q = mulberry(3); for (let i = 0; i < 22; i++) { const y = 40 + i * 6.4, w = 40 + Q() * 90, x = Q() * SW - 30; px(x, y, w, 1.5 + Q() * 2, `rgba(255,170,210,${0.08 + i * 0.012})`); px(x + 10, y + 2, w * 0.7, 1.4, "rgba(60,24,110,0.25)"); } }
     if (id === "shadow") { glow(196, 50, 80, "#b08cff", 0.5); disc(196, 50, 25); ctx.fillStyle = "#f0e4ff"; ctx.fill(); ctx.fillStyle = "#d4bff4"; for (const [x, y, r] of [[188, 44, 5], [204, 58, 4], [200, 40, 2.4]]) { disc(x, y, r); ctx.fill(); } }
     if (id === "final") { glow(128, 78, 130, "#ff2a4a", 0.7); glow(128, 78, 74, "#ffb52e", 0.7); disc(128, 78, 34); ctx.fillStyle = "#08040f"; ctx.fill(); ctx.strokeStyle = "#ffe9b0"; ctx.lineWidth = 1.4; ctx.stroke(); }
     if (id === "fire") glow(128, 210, 150, "#ffb52e", 0.55);
@@ -88,6 +91,7 @@ function makeBg(th, id) {
   });
   const layer = (sp, fn) => { const c = mk(BGW * BS, SH * BS); onCanvas(c, BS, fn); lay.push({ c, sp }); };
   const tw = (n, fn) => { for (let i = 0; i < n; i++) { const x = (i + R() * 0.7) * BGW / n; fn(x, R(), i); } };
+  if (th.mech) { megaCity(R, layer, live); return (bgMemo[id] = { sky, lay, live }); }
   switch (th.bg) {
     case "volcano": case "peaks": {
       const ice = th.bg === "peaks";
@@ -127,12 +131,13 @@ function makeBg(th, id) {
       layer(0.24, () => { tw(3, (x, r, i) => rep(x, () => { ctx.fillStyle = f2; for (const [dx, w, h] of [[-34, 18, 74], [0, 28, 104 + r * 16], [32, 16, 64], [16, 60, 40], [-18, 50, 48]]) { const y = 224 - h - 10; ctx.fillRect(dx - w / 2, y, w, h + 20); if (h > 60) { poly([[dx - w / 2 - 4, y], [dx, y - w * 1.25], [dx + w / 2 + 4, y]]); ctx.fill(); } else for (let q = 0; q < w; q += 8) ctx.fillRect(dx - w / 2 + q, y - 5, 5, 6); } ctx.fillStyle = "#ffcf5a"; for (const [a, b] of [[-34, 170], [0, 140], [0, 164], [32, 178], [-10, 190], [12, 192]]) { rrect(a - 2, b, 4, 6, 2); ctx.fill(); glow(a, b + 3, 9, "#ffb52e", 0.4); } })); });
       layer(0.48, () => { tw(6, (x, r, i) => rep(x, () => { ctx.strokeStyle = f3; ctx.lineCap = "round"; const br = (x0, y0, a, l, w) => { if (l < 6) return; const x1 = x0 + Math.cos(a) * l, y1 = y0 + Math.sin(a) * l; ctx.lineWidth = w; ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke(); br(x1, y1, a - 0.45 - r * 0.2, l * 0.7, w * 0.65); br(x1, y1, a + 0.5, l * 0.68, w * 0.65); }; br(0, 224, -Math.PI / 2 + (r - 0.5) * 0.3, 34 + r * 14, 8); })); fillRidge(ridge(R, 206, 7), f3, "#0a0618", 190); }); break;
   }
-  return (bgMemo[id] = { sky, lay });
+  return (bgMemo[id] = { sky, lay, live });
 }
 const vign = mk(SW, SH); { const g = vign.getContext("2d"), q = g.createRadialGradient(128, 108, 90, 128, 112, 190); q.addColorStop(0, "rgba(12,6,32,0)"); q.addColorStop(1, "rgba(12,6,32,0.55)"); g.fillStyle = q; g.fillRect(0, 0, SW, SH); }
 function drawBackdrop(th, id, camx) {
   const b = makeBg(th, id); ctx.drawImage(b.sky, 0, 0, SW, SH);
   for (const l of b.lay) { const drift = th.bg === "clouds" ? frame * l.sp * 0.6 : 0, o = ((camx * l.sp + drift) % BGW + BGW) % BGW; ctx.drawImage(l.c, -o, 0, BGW, SH); if (o > BGW - SW) ctx.drawImage(l.c, BGW - o, 0, BGW, SH); }
+  for (const l of b.live) { let x = ((l.x - camx * l.sp) % BGW + BGW) % BGW; if (x > SW + 60) x -= BGW; if (x > -60) drawLive(l, x); }
 }
 /* 떠다니는 불씨, 눈, 꽃잎… */
 function drawAmbient(th, camx, front) {

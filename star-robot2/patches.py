@@ -20,6 +20,15 @@ P = [
     (S, 'fire: "#1c0612",', 'fire: "#1c0612", music: "#0a0a26", sci: "#06141c", eng: "#0c1236", math: "#0a0620", soc: "#0a1024", moral: "#0e1636", kor: "#100e24",'),
     (M, "(this.heat ? 1.08 : 1)", "(this.heat ? this.rate || 1.08 : 1)"), (M, "this.step = 0; this.heat = false;", "this.step = 0; this.heat = false; this.rate = 0;"),
     # 교과서 조각: 문제를 맞히면 얻어요
+    # 문제를 맞히면 선물(물음표 상자)과 파츠(아머 캡슐)를 줘요
+    (G, 'else if (k.kind === "part") {', 'else if ((k.kind === "part" || k.kind === "qbox") && !k.ok) { k.dead = false; askPiece(k); }\n      else if (k.kind === "qbox") { k.dead = false; openGift(k); break; }\n      else if (k.kind === "part") {'),
+    (G, 'case "c": flags.push', 'case "?": boxAt(s, x, y); break;\n      case "c": flags.push'), (G, 'case "A": if (rush < 0', 'case "A": if (!PART_AT[def.id]) { boxAt(s, x, y); break; } if (rush < 0'),
+    (G, "  dmg = Math.max(1, Math.round(dmg * (pw(", "  if (p.guard1) return guardPop(p);\n  dmg = Math.max(1, Math.round(dmg * (pw("),
+    (S, 'if (k.kind === "part") { drawCapsule(k, x, y); return; }', 'if (k.kind === "part") { drawCapsule(k, x, y); return; } if (k.kind === "qbox") { drawGift(k, x, y); return; }'),
+    (S, "drawPlayer(); drawHazards();", "drawPlayer(); drawGuard(); drawHazards();"),
+    (S, 'k.kind === "seed" || k.kind === "heart" ? 34', 'k.kind === "seed" || k.kind === "heart" || k.kind === "qbox" ? 34'),
+    (E, "bit: 1000 }[k]", "bit: 1000, quiz: 30 }[k]"),
+    (E, '["kick", "벽차기 선수"', '["quiz", "척척박사", "문제 30개 맞히기"], ["kick", "벽차기 선수"'),
     (G, 'else if (k.kind === "seed" || k.kind === "heart") gotHeart(k);', 'else if (k.kind === "seed" && !k.ok) { k.dead = false; askPiece(k); }\n      else if (k.kind === "seed" || k.kind === "heart") gotHeart(k);'),
     (X, "if (talk) { updateTalk(t);", "if (ask) { updateAsk(t); player.shootAnim = player.charge = 0; scarfStep(player, 0, 0, frame); if (!ask) prevKeys.shoot = prevKeys.jump = true; break; }\n      if (talk) { updateTalk(t);"),
     (X, "if (talk) inUI(0.5, 0, drawTalk);", "if (talk) inUI(0.5, 0, drawTalk); if (ask) inUI(0.5, 0.5, drawAsk);"),
@@ -55,7 +64,7 @@ P = [
     # 이야기와 화면 글
     (E, "const TALK = {", "const TALK = { ...TALK2,"), (E, "if (i === 2) { stars", "if (i === 2) drawTorn(q); else if (i === 3) drawIsles(q);\n  if (i === 99) { stars"), (E, "if (i === 3) { village(false", "if (i === 99) { village(false"),
     (E, "if (i === 2 && q === 40)", "if (i === 1 && q === 60)"), (E, "BOSSES.forEach((b, j) => { const x = 42 + (j % 4) * 57, y = 62 + (j >> 2) * 46;", "BOSSES.forEach((b, j) => { const x = 28 + (j % 5) * 50, y = 62 + (j / 5 | 0) * 46;"),
-    (E, "에게서 별빛을 되찾았어요", "에게서 시간표 한 칸을 되찾았어요"), (E, '["all8", "여덟 별빛", "8보스 모두 이기기"]', '["all8", "시간표 완성", "대빵 열 명 모두 이기기"]'), (E, "특별 장면 9개", "특별 장면 10개"), (V, ".length >= 9) ach", ".length >= 10) ach"),
+    (E, "에게서 별빛을 되찾았어요", "에게서 시간표 한 칸을 되찾았어요${run.right ? ` · 문제 ${run.right}개 정답` : \"\"}"), (E, '["all8", "여덟 별빛", "8보스 모두 이기기"]', '["all8", "시간표 완성", "대빵 열 명 모두 이기기"]'), (E, "특별 장면 9개", "특별 장면 10개"), (V, ".length >= 9) ach", ".length >= 10) ach"),
     (E, '"하트 사냥꾼", "숨은 하트 3개 찾기"', '"예습왕", "하트와 교과서 3개 찾기"'), (E, '["seed9", "심장이 쿵쿵", "숨은 하트 모두 찾기"]', '["seed9", "교과서 완성", "하트와 교과서 모두 찾기"]'), (E, '["rush", "아홉 번의 승부", "보스 러시 완주"], ', ""),
     (X, 'finalOpen() ? FNAME + " 요새가 열렸어요!"', 'finalOpen() ? "시간표를 모두 되찾았어요!"'), (E, '"첫 별빛"', '"첫 교시 끝"'), (E, "별빛 그 자체!", "백 점 만점!"),
     (X, "`이어하기 (${n}/8)`", "`이어하기 (${n}/10)`"), (X, "`하트 ${heartN()}/${HTOP()}`", "`하트 ${heartN()}/${HTOP()}`"), (X, "const go = save.practice || save.cleared.length || save.story ? goSelect : prac", "const go = goSelect"),

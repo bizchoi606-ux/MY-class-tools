@@ -1532,6 +1532,71 @@ const MATHQ = [
   ["2.4 ÷ 0.6", "4", ["0.4", "40", "1.8"]], ["6 × 2/3", "4", ["9", "3", "8"]], ["1 - 3/8", "5/8", ["2/8", "4/8", "3/8"]], ["0.25는 몇 %?", "25%", ["2.5%", "0.25%", "250%"]],
   ["12 : 4 = □ : 1", "3", ["4", "8", "12"]], ["5/6 ÷ 1/6", "5", ["6", "1/5", "5/36"]], ["7 × 0.1", "0.7", ["7", "70", "0.07"]], ["1/3 × 1/2", "1/6", ["2/5", "1/5", "2/3"]],
 ];
+/* 물음표 상자와 아머 캡슐이 생겨서 더 넣은 6학년 문제: [문제, 정답, 틀린 답 셋, 풀이] */
+const MOREQ = {
+  kor: [
+    ["속담 '낮말은 새가 듣고 (      )'", "밤말은 쥐가 듣는다", ["오는 말이 곱다", "천 리를 간다", "꿈보다 해몽이다"], "아무도 없어도 말을 조심하자는 뜻이에요"],
+    ["관용 표현 '귀가 얇다'의 뜻은?", "남의 말을 쉽게 믿는다", ["소리를 잘 듣는다", "비밀을 잘 지킨다", "추위를 잘 탄다"], "남의 말에 쉽게 흔들린다는 뜻이에요"],
+    ["관용 표현 '눈 깜짝할 사이'의 뜻은?", "매우 짧은 순간", ["아주 졸린 때", "어두운 밤", "부끄러운 순간"], "눈을 한 번 깜박이는 동안이에요"],
+    ["'별들이 소곤소곤 이야기한다'의 표현 방법은?", "의인법", ["직유법", "은유법", "반복법"], "사람이 아닌 것을 사람처럼 나타냈어요"],
+    ["논설문에서 글쓴이의 주장을 처음 밝히는 부분은?", "서론", ["본론", "결론", "부록"], "서론에 문제 상황과 주장을 써요"],
+    ["이야기의 짜임에서 갈등이 가장 커지는 부분은?", "절정", ["발단", "전개", "결말"], "발단, 전개, 절정, 결말 순서예요"],
+    ["'구슬이 서 말이라도 꿰어야 보배'의 뜻은?", "다듬어 쓸모 있게 해야 값지다", ["구슬은 비싸다", "많을수록 좋다", "남과 나누어야 한다"], "좋은 것도 정리해야 가치가 생겨요"],
+  ],
+  eng: [
+    ["'더 빠른'을 뜻하는 말은?", "faster", ["fast", "slower", "taller"], "fast에 er을 붙이면 '더 빠른'이에요"],
+    ["What grade are you in?", "I'm in the sixth grade.", ["I'm fine.", "It's six o'clock.", "I like math."], "몇 학년인지 묻는 말이에요"],
+    ["'왼쪽으로 도세요.'는 영어로?", "Turn left.", ["Turn right.", "Go straight.", "Stop here."], "left는 왼쪽, right는 오른쪽이에요"],
+    ["What are you going to do this summer?", "I'm going to visit Jeju.", ["I was tired.", "It's hot.", "She is tall."], "be going to는 앞으로 할 일이에요"],
+    ["'머리가 아파요.'는 영어로?", "I have a headache.", ["I have a hat.", "I am hungry.", "I have a sister."], "head(머리)와 ache(아픔)를 합쳤어요"],
+    ["'먹었다'를 뜻하는 말은? (eat의 과거)", "ate", ["eated", "eats", "eating"], "eat은 모양이 바뀌어 ate가 돼요"],
+    ["'How much is it?'은 무엇을 물을까?", "가격", ["나이", "시간", "장소"], "물건을 살 때 쓰는 말이에요"],
+  ],
+  math: [
+    ["5/6 ÷ 2/3 = ?", "5/4", ["5/9", "10/18", "4/5"], "5/6 × 3/2 이라 15/12, 곧 5/4예요"],
+    ["비율 0.35를 백분율로 나타내면?", "35%", ["3.5%", "0.35%", "350%"], "비율에 100을 곱하면 백분율이에요"],
+    ["가로 5, 세로 4, 높이 3 cm인 직육면체의 부피는?", "60 ㎤", ["12 ㎤", "47 ㎤", "94 ㎤"], "가로 × 세로 × 높이예요"],
+    ["지름이 10 cm인 원의 둘레는? (원주율 3.14)", "31.4 cm", ["78.5 cm", "62.8 cm", "15.7 cm"], "10 × 3.14예요"],
+    ["사탕 12개를 1 : 2로 나누면 많은 쪽은?", "8개", ["4개", "6개", "10개"], "12의 2/3이라 8개예요"],
+    ["10000원짜리를 20% 할인하면 얼마?", "8000원", ["2000원", "9800원", "7000원"], "2000원을 빼 줘요"],
+    ["삼각기둥의 모서리는 모두 몇 개?", "9개", ["6개", "3개", "12개"], "위 3개, 아래 3개, 옆 3개예요"],
+    ["원기둥을 앞에서 본 모양은?", "직사각형", ["원", "삼각형", "오각형"], "위에서 보면 원, 앞에서 보면 직사각형이에요"],
+  ],
+  soc: [
+    ["재판을 하는 곳은?", "법원", ["국회", "정부", "시청"], "법에 따라 옳고 그름을 판단해요"],
+    ["다른 나라에서 물건을 사 오는 것은?", "수입", ["수출", "저축", "기부"], "파는 것은 수출이에요"],
+    ["세계에서 가장 넓은 대륙은?", "아시아", ["아프리카", "유럽", "오세아니아"], "우리나라도 아시아에 있어요"],
+    ["우리나라에서 가장 동쪽에 있는 섬은?", "독도", ["제주도", "마라도", "백령도"], "경상북도 울릉군에 속해요"],
+    ["5·18 민주화 운동이 일어난 도시는?", "광주", ["부산", "대전", "인천"], "1980년 광주에서 일어났어요"],
+    ["적도 가까이에 나타나는 기후는?", "열대 기후", ["한대 기후", "냉대 기후", "온대 기후"], "일 년 내내 덥고 비가 많이 와요"],
+    ["1970년대 우리나라에서 크게 발전한 공업은?", "중화학 공업", ["반도체 공업", "로봇 공업", "우주 항공 공업"], "철강, 배, 석유 화학 제품을 만들었어요"],
+  ],
+  sci: [
+    ["계절이 바뀌는 까닭은?", "자전축이 기운 채 공전해서", ["지구가 자전만 해서", "달이 공전해서", "태양이 커졌다 작아져서"], "그래서 남중 고도가 달라져요"],
+    ["볼록 렌즈로 햇빛을 모으면?", "한곳에 모인다", ["모두 사라진다", "여러 갈래로 퍼진다", "소리로 바뀐다"], "빛이 가운데 쪽으로 꺾여 모여요"],
+    ["식물이 빛으로 양분을 만드는 작용은?", "광합성", ["증산 작용", "소화", "연소"], "주로 잎에서 일어나요"],
+    ["촛불을 컵으로 덮으면 꺼지는 까닭은?", "산소가 부족해져서", ["너무 밝아져서", "초가 젖어서", "질소가 없어져서"], "타려면 산소가 필요해요"],
+    ["우리 몸에서 숨을 쉴 때 일하는 기관은?", "폐", ["위", "콩팥", "작은창자"], "폐에서 산소를 받아들여요"],
+    ["전류가 흐르는 전선 주위에 생기는 것은?", "자석의 성질", ["물방울", "소리", "향기"], "이 성질로 전자석을 만들어요"],
+    ["압력을 세게 하면 기체의 부피는?", "작아진다", ["커진다", "그대로다", "무거워진다"], "주사기를 막고 누르면 알 수 있어요"],
+  ],
+  moral: [
+    ["다른 사람의 마음을 함께 느끼는 것은?", "공감", ["무시", "경쟁", "간섭"], "상대의 처지에서 생각해 봐요"],
+    ["갈등을 평화롭게 푸는 방법은?", "대화로 서로의 생각을 나눈다", ["힘으로 이긴다", "소문을 낸다", "무조건 참는다"], "서로 만족할 방법을 함께 찾아요"],
+    ["남과 북이 하나가 되는 것은?", "통일", ["분단", "휴전", "독립"], "평화롭게 준비해야 해요"],
+    ["인터넷에서 지켜야 할 바른 행동은?", "고운 말로 댓글을 쓴다", ["남의 사진을 퍼뜨린다", "거짓 소문을 낸다", "비밀번호를 알려 준다"], "화면 너머에도 사람이 있어요"],
+    ["어려움이 있어도 좋게 생각하는 태도는?", "긍정", ["포기", "불평", "핑계"], "할 수 있는 일을 먼저 찾아봐요"],
+    ["친구의 비밀을 알게 되었을 때 바른 행동은?", "약속대로 지켜 준다", ["모두에게 말한다", "단체방에 올린다", "놀림거리로 삼는다"], "위험한 일이면 꼭 어른께 알려요"],
+    ["누구나 태어날 때부터 가지는 권리는?", "인권", ["특권", "벌칙", "상품권"], "누구나 존중받아야 해요"],
+  ],
+  music: [
+    ["'여리게'를 뜻하는 셈여림표는?", "p (피아노)", ["f (포르테)", "ff (포르티시모)", "mf (메조포르테)"], "f는 '세게'예요"],
+    ["판소리에서 북을 치는 사람은?", "고수", ["소리꾼", "지휘자", "춤꾼"], "고수는 추임새도 넣어 줘요"],
+    ["올림표(#)가 붙으면 음은?", "반음 올라간다", ["반음 내려간다", "두 배로 길어진다", "제자리로 돌아온다"], "반음 내리는 것은 내림표예요"],
+    ["현악 4중주에 쓰지 않는 악기는?", "플루트", ["바이올린", "비올라", "첼로"], "플루트는 목관 악기예요"],
+  ],
+};
+for (const k in MOREQ) QUESTIONS[k].push(...MOREQ[k]);
 /* ============ 과학, 영어, 수학, 사회, 도덕, 국어 섬의 자료 ============ */
 Object.assign(WEAPONS, {
   sci: { name: "상태 변화", O: "#3fd8c4", o: "#0b7371", desc: "얼음으로 찌르고 증기로 퍼져요" },
@@ -1800,6 +1865,49 @@ function drawArmor() {
   }
   panel(118, 190, 90, 20, menuIdx === 0); T(save.wear === w ? "입고 있어요" : "입기", 163, 194.5, { size: 11, align: "center", color: open ? "#fff" : "#8a7ec0" }); panel(212, 190, 38, 20, menuIdx === 1); T("◀ 뒤로", 231, 195, { size: 9.5, align: "center" });
 }
+/* ============ 물음표 상자: 문제를 맞히면 선물이 나와요 ============ */
+SEG.qBox = floor(11, { 8: "......?....", 11: ".s........." }); SEG.qBox2 = floor(11, { 8: "......?....", 11: "..........." });
+SIGNS.qBox = "물음표 상자! 문제를 맞히면 선물이 나와요";
+for (const b of BOSSES) if (b.segs && b.segs.includes("corridor")) { b.segs.splice(3, 0, "qBox"); b.segs.splice(b.segs.indexOf("corridor"), 0, "qBox2"); }
+/* 파츠가 없는 섬(국어, 실과)은 캡슐 자리에도 상자를 놓아요. 한 번 연 상자는 다시 시작해도 열려 있어요 */
+function boxAt(s, x, y) { const id = "?" + s.tx, was = taken.has(id); pickups.push({ x: x - 2, y: y - 2, w: 20, h: 20, vx: 0, vy: 0, kind: "qbox", life: -1, fix: true, id, ...(was ? { ok: 1, gift: "hp", openT: -999, delay: 1e9 } : {}) }); }
+/* 선물: [이름, 색, 쓸모 있을 때, 받기] */
+const GIFTS = {
+  hp: ["체력 가득!", "#ff7a9a", p => p.hp < maxHp() * 0.75, p => { p.hp = maxHp(); }],
+  mana: ["마나 가득!", "#5fb8ff", () => skills().length && mana < MANA * 0.7, () => { mana = MANA; }],
+  life: ["목숨 +1!", "#8affa0", () => lives < 9, () => { lives++; }],
+  star: ["별빛 가득! 궁극기를 쓸 수 있어요", "#ffd34d", p => p.star < 90 && !(p.awake > 0), p => { p.star = 100; }],
+  guard: ["수호 방울! 한 번 막아 줘요", "#a8f0ff", p => !p.guard1, p => { p.guard1 = 1; }],
+};
+function openGift(k) {
+  const p = player, L = Object.keys(GIFTS).filter(g => GIFTS[g][2](p) && g !== openGift.last), g = p.hp < maxHp() * 0.35 ? "hp" : L.length ? L[Math.random() * L.length | 0] : "life", G = GIFTS[g], x = k.x + k.w / 2, y = k.y + k.h / 2;
+  openGift.last = g; k.gift = g; k.openT = frame; k.delay = 1e9; taken.add(k.id); G[3](p);
+  const n = run.streak || 1, bits = 6 + Math.min(n, 5) * 2; for (let i = 0; i < bits; i++) pickups.push({ x: x - 4, y: y - 6, w: 8, h: 8, vx: 0, vy: 0, kind: "bit", amt: 1, life: -1, fix: true, mag: true, mv: 0.2, delay: 12 + i * 3 });
+  say(G[0], G[1]); sfx.win(); burst(x, y, G[1], 24, 3); burst(x, y, "#ffe27a", 14, 2.2, { chunk: true }); shockRing(x, y, "#ffd34d", 44); hitStop(6);
+}
+/* 문제를 다 푼 뒤: 맞힌 개수와 이어 맞힌 개수를 세요 */
+function askDone(Q) {
+  run.asked = (run.asked || 0) + 1; if (!Q.ok) { run.streak = 0; return; }
+  run.right = (run.right || 0) + 1; run.streak = (run.streak || 0) + 1; stat("quiz");
+}
+const ASKNAME = { qbox: "물음표 상자", part: "아머 캡슐" };
+function drawGift(k, x, y) {
+  const c = curDef.col || "#ffd34d", G = k.gift && GIFTS[k.gift], t = G ? frame - k.openT : 0;
+  if (!G) { glow(x, y, 26 + Math.sin(frame * 0.1) * 3, "#ffd34d", 0.65); if (frame % 14 === 0) parts.push({ x: x + cam.x + rnd(-10, 10), y: y + 8, vx: 0, vy: -rnd(0.4, 1), life: 34, max: 34, color: "#ffe27a", size: 1.3, keep: true }); }
+  const s = G ? 1 : 1 + Math.sin(frame * 0.12) * 0.03; ctx.save(); ctx.translate(x, y); ctx.scale(s, s); if (G) ctx.globalAlpha = Math.max(0.35, 1 - t / 60);
+  rrect(-10, -10, 20, 20, 4); ctx.fillStyle = G ? cel(["#8a84a8", "#5a5480", "#332e58"], 0, -10, 0, 10) : cel(["#fff0a8", "#ffc23a", "#c86a14"], 0, -10, 0, 10); ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = 1.6; ctx.stroke();
+  rrect(-7.4, -7.4, 14.8, 14.8, 2.6); ctx.fillStyle = G ? "#2a2550" : dark(c, 0.35); ctx.fill(); ctx.strokeStyle = G ? "#6a6490" : "#fff3bd"; ctx.lineWidth = 0.9; ctx.stroke();
+  for (const [a, b] of [[-8.4, -8.4], [8.4, -8.4], [-8.4, 8.4], [8.4, 8.4]]) { disc(a, b, 0.9); ctx.fillStyle = "#7a3a10"; ctx.fill(); }
+  if (!G) word("?", 0, 0.6, 14, "#ffffff", dark(c, 0.7)); ctx.restore();
+  if (G && t < 75) { const u = ease(clamp(t / 22, 0, 1)), a = clamp((75 - t) / 15, 0, 1); ctx.save(); ctx.globalAlpha = a; rays(x, y - 26 * u, G[1], 0.4); glow(x, y - 26 * u, 24, G[1], 0.8 * a); giftIcon(k.gift, x, y - 26 * u, 17 * (0.4 + 0.6 * u)); ctx.restore(); }
+}
+function giftIcon(g, x, y, s) {
+  if (g === "hp") ico("i_heartbig", x, y, s); else if (g === "mana") ico("i_canbig", x, y, s); else if (g === "life") ico("i_helm", x, y, s); else if (g === "star") ico("i_star", x, y, s);
+  else bubbleArt(x, y, s * 0.6);
+}
+function bubbleArt(x, y, r) { disc(x, y, r); ctx.fillStyle = "rgba(150,236,255,0.2)"; ctx.fill(); ctx.strokeStyle = "rgba(200,246,255,0.95)"; ctx.lineWidth = 1.3; ctx.stroke(); ctx.beginPath(); ctx.arc(x, y, r * 0.74, Math.PI * 1.08, Math.PI * 1.45); ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 1.6; ctx.lineCap = "round"; ctx.stroke(); }
+function drawGuard() { const p = player; if (!p.guard1 || state === "dying") return; const x = p.x + p.w / 2 - cam.x, y = p.y + p.h - 12; glow(x, y, 24, "#7ae8ff", 0.3); bubbleArt(x, y, 18 + Math.sin(frame * 0.1) * 0.6); }
+function guardPop(p) { p.guard1 = 0; p.inv = 70; sfx.ding(); sfx.bubble(); shockRing(p.x + 6, p.y + 10, "#a8f0ff", 36); burst(p.x + 6, p.y + 10, "#d8faff", 18, 2.6); say("수호 방울이 막아 줬어요!", "#a8f0ff"); return false; }
 /* ============ 식세븐즈: 일곱 명의 이름, 무기, 특기 ============
    이름과 설명은 이 표만 고치면 게임 전체에서 바뀌어요.
    hue = 몸 색(무기나 옷을 바꿀 때 이 색 부분이 물들어요), hx = 전신 그림에서 머리의 가로 위치 */
@@ -2641,7 +2749,8 @@ function loadStage(def, fromCP) { ask = null; islReset();
       case "*": if (!taken.has(s.tx + "," + s.ty)) pickups.push({ x: x + 4, y: y + 5, w: 8, h: 8, vx: 0, vy: 0, kind: "bit", amt: 1, life: -1, fix: true, id: s.tx + "," + s.ty }); break;
       case "S": if (!def.final && !seedDone && !save.seeds.includes(def.id)) { seedDone = true; pickups.push({ x: x + 2, y: y - 4, w: 12, h: 14, vx: 0, vy: 0, kind: "seed", life: -1, fix: true }); } break;
       case "V": if (rush < 0 && !save.hearts.includes(def.id)) pickups.push({ x: x + 1, y: y - 1, w: 14, h: 15, vx: 0, vy: 0, kind: "heart", life: -1, fix: true }); break;
-      case "A": if (rush < 0 && !save.parts.includes(def.id)) pickups.push({ x: x - 2, y: y - 14, w: 20, h: 30, vx: 0, vy: 0, kind: "part", id: def.id, life: -1, fix: true }); else pickups.push({ x: x + 3, y: y + 4, w: 10, h: 10, vx: 0, vy: 0, kind: "hp", amt: 12, life: -1 }); break;
+      case "A": if (!PART_AT[def.id]) { boxAt(s, x, y); break; } if (rush < 0 && !save.parts.includes(def.id)) pickups.push({ x: x - 2, y: y - 14, w: 20, h: 30, vx: 0, vy: 0, kind: "part", id: def.id, life: -1, fix: true }); else pickups.push({ x: x + 3, y: y + 4, w: 10, h: 10, vx: 0, vy: 0, kind: "hp", amt: 12, life: -1 }); break;
+      case "?": boxAt(s, x, y); break;
       case "c": flags.push({ x: x + 6, y: y - 16, on: false }); break;
       case "z": beams.push({ x: x + 4, w: 8, phase: (s.tx * 37) % 160 }); break;
       case "j": springs.push({ x, y: y + 6, w: 16, h: 10, t: 0 }); break;
@@ -2740,6 +2849,7 @@ function hurtPlayer(dmg, fromX, force) {
   if ((p.inv > 0 && !force) || state !== "play" || god) return false;
   if (pw("aurora", "body") && p.shCd <= 0) { p.shCd = 480; p.inv = 60; sfx.ding(); sfx.bubble(); shockRing(p.x + 6, p.y + 10, "#ff9af0", 34); burst(p.x + 6, p.y + 10, "#ffd0f8", 14, 2.4); say("보호막!", "#ffb0f4"); return false; }
   if (p.dash > 0 && !p.met && AR.leg) return false; // 다리 파츠: 대시하는 동안은 안 다쳐요
+  if (p.guard1) return guardPop(p);
   dmg = Math.max(1, Math.round(dmg * (pw("meteor", "body") ? 0.5 : 1) * diff().dmg * (boss && !boss.dead ? diff().hit : 1) * (has("armor") ? 0.7 : 1) * (HERO.guard || 1) * (p.awake > 0 ? 0.5 : 1)));
   p.hp -= dmg; p.inv = 90; p.stun = 18; p.charge = 0; p.dash = 0; setH(p, 21);
   p.vx = (p.x + p.w / 2 < fromX ? -1 : 1) * 1.1; p.vy = Math.min(p.vy, -1.8);
@@ -3231,6 +3341,8 @@ function updatePickups() {
     if (!(k.delay > 0) && overlap(k, p)) {
       k.dead = true; puff(k.x + 4, k.y + 4, "#ffe9a8");
       if (k.kind === "bit") { save.bits++; runBits++; addStar(1.5); stat("bit"); sfx.bit(); if (k.id) taken.add(k.id); }
+      else if ((k.kind === "part" || k.kind === "qbox") && !k.ok) { k.dead = false; askPiece(k); }
+      else if (k.kind === "qbox") { k.dead = false; openGift(k); break; }
       else if (k.kind === "part") { boom(k.x + 10, k.y + 14, 1); getPart(k.id); pickups = pickups.filter(q => !q.dead); return; }
       else if (k.kind === "goal") { sfx.win(); save.practice = 1; writeSave(); ach("practice"); state = "practiced"; st = 0; Music.stop(); return; }
       else if (k.kind === "seed" && !k.ok) { k.dead = false; askPiece(k); }
@@ -4370,7 +4482,7 @@ function drawParts() {
 function drawPickup(k) {
   if (k.life > 0 && k.life < 90 && (frame >> 2) % 2) return;
   const x = k.x + k.w / 2 - cam.x, y = k.y + k.h / 2 + (k.fix ? Math.sin(frame * 0.08 + k.x) * 1.2 : 0); if (x < -20 || x > VW + 20) return;
-  if (k.kind === "part") { drawCapsule(k, x, y); return; }
+  if (k.kind === "part") { drawCapsule(k, x, y); return; } if (k.kind === "qbox") { drawGift(k, x, y); return; }
   const T2 = frame * 0.08 + k.x, big = k.amt > 6;
   if (k.kind === "bit") { glow(x, y, 9, "#ffd34d", 0.5); const c = Math.cos(T2); ico("i_star", x, y, 10.5, (c < 0 ? -1 : 1) * Math.max(0.25, Math.abs(c))); }
   else if (k.kind === "seed" || k.kind === "heart") drawBigHeart(x, y, k.kind === "seed");
@@ -4396,7 +4508,7 @@ function drawWorld() {
   for (const s of signs) { const x = s.x + 8 - cam.x; if (x < -20 || x > VW + 20) continue; glow(x, s.y - 2, 15, "#7af4ff", 0.35 + 0.15 * Math.sin(frame * 0.08)); ico("i_sign", x, s.y + 2.4, 28); }
   for (const k of pickups) drawPickup(k);
   for (const e of enemies) { if (e.type === "lava" && e.y >= e.y0) continue; const x = e.x + e.w / 2 - cam.x; if (x > -40 && x < VW + 40) drawEnemyArt(e, x, e.type === "diver" && !e.mode ? e.y0 + 14 : e.y + e.h, 1); }
-  breathBack(); drawBoss(); drawPlayer(); drawHazards(); drawProjectiles(); breathFront(); drawParts(); drawZoneFront(); drawAmbient(th, cam.x + bgShift, true);
+  breathBack(); drawBoss(); drawPlayer(); drawGuard(); drawHazards(); drawProjectiles(); breathFront(); drawParts(); drawZoneFront(); drawAmbient(th, cam.x + bgShift, true);
   if (th.water) { ctx.fillStyle = "rgba(40,150,220,0.13)"; ctx.fillRect(0, 0, VW, SH); }
   if (th.dark || (zoneOn() && zoneOn().kind === "lamp")) drawDarkness();
   drawCurtain();
@@ -4420,7 +4532,7 @@ function drawDarkness() {
   for (const b of pBullets) light(b.x + b.w / 2 - cam.x, b.y + b.h / 2, b.wk === "bolt" ? 60 : b.charged ? 50 : 22);
   for (const b of eBullets) light(b.x - cam.x, b.y, 16);
   for (const h of hazards) if (h.type === "strike" && h.t >= 38) light(h.x - cam.x, 120, 120);
-  for (const k of pickups) light(k.x + 4 - cam.x, k.y + 4, k.kind === "seed" || k.kind === "heart" ? 34 : 13);
+  for (const k of pickups) light(k.x + 4 - cam.x, k.y + 4, k.kind === "seed" || k.kind === "heart" || k.kind === "qbox" ? 34 : 13);
   for (const f of flags) if (f.on) light(f.x + 8 - cam.x, f.y + 8, 44);
   for (const e of enemies) light(e.x + e.w / 2 - cam.x, e.y + e.h / 2, e.big ? 40 : 15);
   if (boss && boss.vis) light(boss.x + boss.w / 2 - cam.x, boss.y + boss.h / 2, 62);
@@ -4559,7 +4671,7 @@ function updateResult(t) {
   if (st > 175 && (ok() || t)) { state = result.next; st = 0; if (state === "ending") Music.play("ending"); } else if (st > 12 && st < 139 && (ok() || t)) st = 139;
 }
 function drawResult() {
-  space(0.4); const r = result, c = RANKC[r.rank]; T("스테이지 클리어!", SW / 2, 12, { size: 24, align: "center", color: "#ffd34d", ink: "#7a300c" }); T(`${curDef.name}에게서 시간표 한 칸을 되찾았어요`, SW / 2, 40, { size: 10.5, align: "center", color: "#d8c8ff" });
+  space(0.4); const r = result, c = RANKC[r.rank]; T("스테이지 클리어!", SW / 2, 12, { size: 24, align: "center", color: "#ffd34d", ink: "#7a300c" }); T(`${curDef.name}에게서 시간표 한 칸을 되찾았어요${run.right ? ` · 문제 ${run.right}개 정답` : ""}`, SW / 2, 40, { size: 10.5, align: "center", color: "#d8c8ff" });
   [["걸린 시간", fmt(clock), 30], ["맞은 횟수", `${run.hits}번`, 55], ["떨어진 횟수", `${run.falls}번`, 80], ["다시 도전", `${run.deaths}번`, 105]].forEach(([n, v, s], i) => { if (st < s) return; const e = ease(Math.min(1, (st - s) / 12)), y = 62 + i * 21; panel(16 - (1 - e) * 60, y, 122, 17, false); T(n, 24 - (1 - e) * 60, y + 3, { size: 10.5, color: "#b8acd8", alpha: e }); T(v, 130 - (1 - e) * 60, y + 3, { size: 11, align: "right", alpha: e }); });
   if (st >= 140) { const k = Math.max(1, 3.4 - (st - 140) * 0.28); glow(196, 102, 66, c, 0.8); for (let i = 0; i < 10; i++) at(196, 102, i / 10 * TAU + frame * 0.01, () => { poly([[18, -1.6], [56, -6], [56, 6], [18, 1.6]]); ctx.fillStyle = rgba(c, 0.14); ctx.fill(); }); T(r.rank, 196, 102 - 34 * k, { size: 66 * k, align: "center", color: c, ink: "#2a1048", lw: 0.12 }); T(`${r.score}점${r.best ? " · 새 기록!" : ""}`, 196, 142, { size: 11, align: "center", color: "#fff3bd" }); }
   show("result", 60, 214, 2.1, { pose: st >= 140 && r.rank !== "C" ? "win" : "idle" }, 0.5, 0);
@@ -4572,11 +4684,11 @@ const ACH = [
   ["practice", "준비 완료", "연습장을 끝까지 통과"], ["first", "첫 교시 끝", "보스 한 명 이기기"], ["all8", "시간표 완성", "대빵 열 명 모두 이기기"], ["final", "아침이 온다", FNAME + " 이기기"],
   ["s1", "빛나는 실력", "S등급 받기"], ["sall", "밤하늘의 전설", "모든 스테이지 S등급"], ["nohit", "바람처럼", "보스전에서 한 번도 안 맞기"], ["weak", "약점 박사", "약점 무기로 마무리"],
   ["buster", "기본이 최고", "기본 무기만으로 보스 이기기"], ["zones", "모험왕", "특별 장면 10개 모두 통과"], ["seed3", "예습왕", "하트와 교과서 3개 찾기"], ["seed9", "교과서 완성", "하트와 교과서 모두 찾기"],
-  ["kick", "벽차기 선수", "벽차기 100번"], ["kill", "졸개 청소부", "졸개 200마리 물리치기"], ["bit", "별부자", "별조각 1000개 모으기"], ["hard", "진짜 영웅", `어려움에서 ${FNAME} 이기기`], ["armor1", "새 갑옷", "아머 하나 완성하기"],
+  ["quiz", "척척박사", "문제 30개 맞히기"], ["kick", "벽차기 선수", "벽차기 100번"], ["kill", "졸개 청소부", "졸개 200마리 물리치기"], ["bit", "별부자", "별조각 1000개 모으기"], ["hard", "진짜 영웅", `어려움에서 ${FNAME} 이기기`], ["armor1", "새 갑옷", "아머 하나 완성하기"],
 ];
 function ach(id) { if (save.ach[id]) return; const a = ACH.find(q => q[0] === id); if (!a) return; save.ach[id] = 1; writeSave(); achQ.push(a); }
 let achQ = [], achT = 0;
-function stat(k, n) { const v = save.stat[k] = (save.stat[k] || 0) + (n || 1); if (v >= { kick: 100, kill: 200, bit: 1000 }[k]) ach(k); }
+function stat(k, n) { const v = save.stat[k] = (save.stat[k] || 0) + (n || 1); if (v >= { kick: 100, kill: 200, bit: 1000, quiz: 30 }[k]) ach(k); }
 function bossAch(b, u) { if (!run.bossHits && !god) ach("nohit"); if (u.sk && u.wk === b.def.weak) ach("weak"); if (Object.keys(run.wk).every(w => w === "buster")) ach("buster"); }
 function drawAch() { if (!achQ.length || state === "getpart") return; if (achT === 0) sfx.star(); achT++; const k = Math.min(1, achT / 12) * Math.min(1, (170 - achT) / 12), a = achQ[0], y = -30 + 36 * ease(clamp(k, 0, 1)); rrect(46, y, 164, 27, 8); ctx.fillStyle = "rgba(40,26,96,0.96)"; ctx.fill(); ctx.strokeStyle = "#ffd34d"; ctx.lineWidth = 1.5; ctx.stroke(); ico("i_star", 62, y + 14, 18, 1, Math.sin(frame * 0.1) * 0.3); T(`도전 과제: ${a[1]}`, 76, y + 3, { size: 11, color: "#ffd34d", max: 128 }); T(a[2], 76, y + 15, { size: 8.5, color: "#ffffff", max: 128 }); if (achT > 170) { achQ.shift(); achT = 0; } }
 const W3 = ["#ffffff", "#e9e6f4", "#a79fcb"], N3 = ["#4d4691", "#2c2560", "#1a1440"];
@@ -4973,7 +5085,7 @@ function loop(now) {
   // 느린 기기에서는 2초 안에 알아채고 빛·먼지·해상도를 줄여서 부드럽게
   if (dt < 200 && !document.hidden) { fpsT += dt; if (++fpsN >= 40) { const a = fpsT / fpsN; slowN = a > 20.5 ? slowN + 1 : 0; if (slowN >= 2) { slowN = 0; if (SC > 2) setRes(a > 26 ? 2 : SC - 1); else if (LITE < 2) { LITE++; layout(); } } fpsN = fpsT = 0; } }
 }
-if (document.fonts && document.fonts.load) document.fonts.load('24px "Do Hyeon"', "가각간갈감갑값갔강같갚갛개객갯거건걸검겁것겉게겠겨격견결겹겼경곁계고곡곤곧골곱곳공과관광괜교구국군굴궁권귀귄규균그극근글금급긋기긴길김깃깊까깎깐깔깜깥깨꺼꺾껑께껴꼬꼭꽂꽃꽉꽹꾸꾹꾼꿀꿈꿔꿰뀌뀐뀔끄끈끊끌끔끝끼낌나낙난날남낫났낮낱내낸냈냐냠냥너넉넌넓넘넣네넷녀년녕노녹논놀높놓누눈눌눕눠뉴느는늘능늬늴니닌님닝다닥단닫달닭담답닷당닿대댄더덕던덜덟덩데도독돈돌돕동돼됐되된두둘둠둡둥둬뒤뒷드득든듣들등디딩딪따딱딸땅때땡떠떤떨떳떴떻떼또똑똥뚜뚝뚫뛰뜨뜯뜸뜻띠라락란람랏랐랑래러런럼럽렀렁렇레렘려력련렬렴렷렸령례로록론롤롱뢰료루뤄류률륨르륵른를름릎리릭린릴림립릿마막만많말맙맛망맞맡매맥맨머먹먼멀멈멋멍메멜멧며면명몇모목몫몰몸못몽무묵문묻물뭇미민믿밀밑바박밖반받발밝밟밤방밭배백버벅번벌범법벗베벼벽변별볏병보복본볼봄봇봉봐부북분불붓붙브븐블비빈빌빗빚빛빠빡빨빵빼빽뻐뻗뻥뼈뽑뾰뿌뿐뿔쁘사산살삶삼샀상새색생서석섞선설섬섯성세센셀셋셴소속손솔솜솟쇠쇳수숙순술숨숫숲숴쉬쉴쉼쉿슐슛스슨슬슴습승시식신실싫심싶싸싹쌍쌓쌘써썰썼쏘쏙쏜쏠쓰쓸씀씨씩씬아악안않알암압앗았앙앞애액앵야약얀양얘어억언얹얻얼엄업없엇었에엔엣여연열엽였영옆옇예오옥온올옮옴옷와완왔왕왜외왼요욕용우운울움웅워원월웠위윗유육율융으은을음응의이인일임입있잎자작잔잖잘잠잡장재쟁저적전절점접정제져졌조족존졸좀좁종좋좌주죽준줄중줘쥐즈즘증지직진질짐집짓징짜짝짧째쩍쪽쫙쭉쯤찌찍차착찮찰참창찾채책처척천철첨첫청체쳐쳤초촉촌총최추축춘출춤충춰츠치칙친칠침칭카칸칼캄캐캔캡캥커컨컴컵켓켜켬켰코콘콩쾅쾌쿤쿵퀴크큰클큼키킥킨타탄탈탑탕태터턱테텐텝토톡톰통퇴투툼튀트특튼틀틈티팀파판팔팡팥패퍼펌펑페펙펜펫펭펴편평폐포폭폰폴표푸풀품풍퓨프플피픽핀필핑하학한할함합항해햇했행향허헌험헤헬혀혁현혈혔형혜호혼홉홍화확환활황회획횟효후훔훨휘휙휴흉흐흑흔흘흡흥흰히힌힘").catch(() => {});
+if (document.fonts && document.fonts.load) document.fonts.load('24px "Do Hyeon"', "가각간갈감갑값갔강같갚갛개객갯거건걸검겁것겉게겠겨격견결겹겼경곁계고곡곤곧골곱곳공과관광괜교구국군굴궁권귀귄규균그극근글금급긋긍기긴길김깃깊까깎깐깔깜깥깨꺼꺾껑께껴꼬꼭꽂꽃꽉꽹꾸꾹꾼꿀꿈꿔꿰뀌뀐뀔끄끈끊끌끔끝끼낌나낙난날남낫났낮낱내낸냈냉냐냠냥너넉넌넓넘넣네넷녀년녕노녹논놀높놓누눈눌눕눠뉴느는늘능늬늴니닌님닝다닥단닫달닭담답닷당닿대댄댓더덕던덜덟덥덩덮데도독돈돌돕동돼됐되된두둘둠둡둥둬뒤뒷드득든듣들듬등디딩딪따딱딸땅때땡떠떤떨떳떴떻떼또똑똥뚜뚝뚫뛰뜨뜯뜸뜻띠라락란람랏랐랑래러런럼럽렀렁렇레렌렘려력련렬렴렷렸령례로록론롤롭롱뢰료루뤄류륙률륨르륵른를름릉릎리릭린릴림립릿마막만많말맙맛망맞맡매맥맨머먹먼멀멈멋멍메멜멧며면명몇모목몫몰몸못몽무묵문묻물뭇미민믿밀밑바박밖반받발밝밟밤방밭배백버벅번벌범법벗베벼벽변별볏병보복본볼봄봇봉봐부북분불붓붙브븐블비빈빌빗빚빛빠빡빨빵빼빽뻐뻗뻥뼈뽑뾰뿌뿐뿔쁘사산살삶삼샀상새색생서석섞선설섬섭섯성세센셀셈셋셴소속손솔솜솟쇠쇳수숙순술숨숫숲숴쉬쉴쉼쉽쉿슐슛스슨슬슴습승시식신실싫심싶싸싹쌍쌓쌘써썰썼쏘쏙쏜쏠쓰쓴쓸씀씨씩씬아악안않알암압앗았앙앞애액앵야약얀얇양얘어억언얹얻얼엄업없엇었에엔엣여연열엽였영옆옇예오옥온올옮옳옴옷와완왔왕왜외왼요욕용우운울움웅워원월웠위윗유육율융으은을음응의이인일임입있잎자작잔잖잘잠잡장재쟁저적전절점접정젖제져졌조족존졸좀좁종좋좌주죽준줄중줘줬쥐즈즘증지직진질짐집짓징짜짝짧째쩍쪽쫙쭉쯤찌찍차착찮찰참창찾채책처척천철첨첫청체첼쳐쳤초촉촌촛총최추축춘출춤충춰츠치칙친칠침칭카칸칼캄캐캔캡캥커컨컴컵켓켜켬켰코콘콩쾅쾌쿤쿵퀴크큰클큼키킥킨타탄탈탑탕태터턱테텐텝토톡톰통퇴투툼튀트특튼틀틈티팀파판팔팡팥패퍼펌펑페펙펜펫펭펴편평폐포폭폰폴표푸푼풀품풍퓨프플픔피픽핀필핑하학한할함합항해햇했행향허헌험헤헬혀혁현혈혔형혜호혼홉홍화확환활황회획횟효후훔훨휘휙휴흉흐흑흔흘흡흥흰히힌힘").catch(() => {});
 
 /* 시험용 도구 (개발 확인용) */
 window.__starbot = { draw: () => draw(),
@@ -5047,15 +5159,15 @@ function askPiece(k) {
 const askY = i => 92 + i * 23;
 function updateAsk(t) {
   const Q = ask; Q.t++;
-  if (Q.done) { if (Q.t > 40 && (ok() || t)) { ask = null; Music.duck(1); if (Q.ok) Q.k.ok = 1; else { Q.k.delay = 100; say("땡! 다른 문제로 다시 도전!", "#ff9ab0"); } } return; }
+  if (Q.done) { if (Q.t > 40 && (ok() || t)) { ask = null; Music.duck(1); if (Q.ok) { Q.k.ok = 1; Q.k.delay = 0; } else { Q.k.delay = 100; say("땡! 다른 문제로 다시 도전!", "#ff9ab0"); } } return; }
   if (edge("up")) { Q.i = (Q.i + 3) % 4; sfx.menu(); } if (edge("down")) { Q.i = (Q.i + 1) % 4; sfx.menu(); }
   let go = Q.t > 14 && ok(); if (t && Q.t > 14) { const i = Math.floor((t.y - 90) / 23); if (i >= 0 && i < 4 && t.x > 24 && t.x < 232) { Q.i = i; go = true; } }
-  if (go) { Q.done = 1; Q.t = 0; Q.ok = Q.L[Q.i] === Q.a; if (Q.ok) sfx.win(); else { sfx.buzz(); shake = 5; } }
+  if (go) { Q.done = 1; Q.t = 0; Q.ok = Q.L[Q.i] === Q.a; askDone(Q); if (Q.ok) sfx.win(); else { sfx.buzz(); shake = 5; } }
 }
 function drawAsk() {
   const Q = ask; texts = []; ctx.fillStyle = "rgba(8,4,26,0.72)"; full(); rrect(14, 16, 228, 190, 9); ctx.fillStyle = "rgba(24,16,64,0.97)"; ctx.fill(); ctx.strokeStyle = "#ffd34d"; ctx.lineWidth = 1.8; ctx.stroke();
-  ico("i_book", 32, 31, 17); T(`교과서 조각 · ${curDef.sub || "음악"}`, 45, 25, { size: 11.5, color: "#ffd34d" }); T("6학년", 232, 26, { size: 9, align: "right", color: "#a8f0ff" });
-  const l = wrap(Q.q, 17); l.forEach((s, i) => T(s, SW / 2, (l.length > 1 ? 47 : 55) + i * 17, { size: 14, align: "center", max: 212 }));
+  ico("i_book", 32, 31, 17); T(`${ASKNAME[Q.k.kind] || "교과서 조각"} · ${curDef.sub || "음악"}`, 45, 25, { size: 11.5, color: "#ffd34d" }); T(run.streak > 1 ? `연속 정답 ${run.streak}!` : "6학년", 232, 26, { size: 9, align: "right", color: run.streak > 1 ? "#8affa0" : "#a8f0ff" });
+  const l = wrap(Q.q, (Q.q.match(/[a-z]/gi) || []).length > Q.q.length * 0.4 ? 24 : 17); l.forEach((s, i) => T(s, SW / 2, (l.length > 1 ? 47 : 55) + i * 17, { size: 14, align: "center", max: 212 }));
   Q.L.forEach((s, i) => { const y = askY(i), on = i === Q.i, good = Q.done && s === Q.a, bad = Q.done && on && !Q.ok; rrect(26, y, 204, 20, 5); ctx.fillStyle = good ? "#1f7a4a" : bad ? "#8a1f3a" : on ? "rgba(80,62,170,0.98)" : "rgba(40,30,92,0.9)"; ctx.fill(); ctx.strokeStyle = good ? "#8affa0" : bad ? "#ff8a9a" : on ? "#ffd34d" : "#5a4aa0"; ctx.lineWidth = on || good ? 1.8 : 1; ctx.stroke(); T("①②③④"[i], 34, y + 4, { size: 12, color: "#ffd34d" }); T(s, 52, y + 4, { size: 12, max: 170 }); });
   if (Q.done) { T((Q.ok ? "정답! " : "아쉬워요. ") + Q.why, SW / 2, 187, { size: 10, align: "center", color: Q.ok ? "#8affa0" : "#ffd0a0", max: 214 }); } else T(tch() ? "답을 눌러요" : "↑↓로 고르고 Z로 정해요", SW / 2, 187, { size: 9.5, align: "center", color: "#b8acd8" });
 }
@@ -5075,6 +5187,7 @@ function drawIsles(q) {
   BOSSES.forEach((b, i) => { const e = ease(clamp((q - i * 8) / 50, 0, 1)), x = 30 + (i % 5) * 49, y = lerp(250, (i < 5 ? 64 : 138) + (i % 2) * 14, e) + Math.sin(frame * 0.04 + i) * 2; glow(x, y, 32, b.col, 0.5 * e); blob([[x - 19, y, 1], [x + 19, y, 1], [x + 9, y + 15], [x, y + 24, 1], [x - 10, y + 14]]); paint(cel(["#a88a78", "#6a5058", "#33263e"], x - 14, y, x + 14, y + 20), 1.3); disc(x, y - 1, 20, 4.6); paint(lite(b.col, 0.2), 1.3); word(b.sub, x, y - 14, 14, "#ffffff", dark(b.col, 0.6)); });
 }
 Object.assign(window.__starbot, { beat: () => beatF, sync: () => [+beatErr.toFixed(3), actx && actx.state, Music.name, +beatF.toFixed(2)], ask: () => ask && { q: ask.q, L: ask.L, right: ask.L.indexOf(ask.a), i: ask.i, done: ask.done }, askNow: q => { askPiece({}); if (q) { const [Q, a, no, why] = q; Object.assign(ask, { q: Q, a, why, L: [a, ...no] }); } }, quiz: () => QUESTIONS,
+  gifts: () => pickups.filter(k => k.kind === "qbox").map(k => k.gift || "-").join(), put: (x, y) => { player.x = x; player.y = y; player.vy = 0; }, giftNow: g => { const G = GIFTS; for (const k in G) G[k][2] = () => k === g; }, ach: () => [ACH.length, Object.keys(save.ach)],
   sayNow: id => { talkSeen.delete(id); startTalk(id); },
   pad: (c, tx, ty, dt) => padOk(c, tx, ty, dt), isl: () => ({ temp: isl.temp, out: isl.out, sc: isl.scales.map(q => [q.L.x, q.L.y, q.R.x, q.R.y]) }), diff: n => { save.diff = n; }, bossDo: a => { const b = boss; b.wind = 0; b.dashing = false; b.act = null; b.q = []; b.tele = 0; b.cool = bossAct(b, a); b.atk = 1; b.last = a; }, bst: () => boss, hzr: () => hazards, zst: () => zoneOn(), skill: w => { save.skill = player.skill = w; mana = 100; player.castCd = 0; castSkill(); } }); // 시험용
 })();

@@ -54,15 +54,15 @@ function askPiece(k) {
 const askY = i => 92 + i * 23;
 function updateAsk(t) {
   const Q = ask; Q.t++;
-  if (Q.done) { if (Q.t > 40 && (ok() || t)) { ask = null; Music.duck(1); if (Q.ok) Q.k.ok = 1; else { Q.k.delay = 100; say("땡! 다른 문제로 다시 도전!", "#ff9ab0"); } } return; }
+  if (Q.done) { if (Q.t > 40 && (ok() || t)) { ask = null; Music.duck(1); if (Q.ok) { Q.k.ok = 1; Q.k.delay = 0; } else { Q.k.delay = 100; say("땡! 다른 문제로 다시 도전!", "#ff9ab0"); } } return; }
   if (edge("up")) { Q.i = (Q.i + 3) % 4; sfx.menu(); } if (edge("down")) { Q.i = (Q.i + 1) % 4; sfx.menu(); }
   let go = Q.t > 14 && ok(); if (t && Q.t > 14) { const i = Math.floor((t.y - 90) / 23); if (i >= 0 && i < 4 && t.x > 24 && t.x < 232) { Q.i = i; go = true; } }
-  if (go) { Q.done = 1; Q.t = 0; Q.ok = Q.L[Q.i] === Q.a; if (Q.ok) sfx.win(); else { sfx.buzz(); shake = 5; } }
+  if (go) { Q.done = 1; Q.t = 0; Q.ok = Q.L[Q.i] === Q.a; askDone(Q); if (Q.ok) sfx.win(); else { sfx.buzz(); shake = 5; } }
 }
 function drawAsk() {
   const Q = ask; texts = []; ctx.fillStyle = "rgba(8,4,26,0.72)"; full(); rrect(14, 16, 228, 190, 9); ctx.fillStyle = "rgba(24,16,64,0.97)"; ctx.fill(); ctx.strokeStyle = "#ffd34d"; ctx.lineWidth = 1.8; ctx.stroke();
-  ico("i_book", 32, 31, 17); T(`교과서 조각 · ${curDef.sub || "음악"}`, 45, 25, { size: 11.5, color: "#ffd34d" }); T("6학년", 232, 26, { size: 9, align: "right", color: "#a8f0ff" });
-  const l = wrap(Q.q, 17); l.forEach((s, i) => T(s, SW / 2, (l.length > 1 ? 47 : 55) + i * 17, { size: 14, align: "center", max: 212 }));
+  ico("i_book", 32, 31, 17); T(`${ASKNAME[Q.k.kind] || "교과서 조각"} · ${curDef.sub || "음악"}`, 45, 25, { size: 11.5, color: "#ffd34d" }); T(run.streak > 1 ? `연속 정답 ${run.streak}!` : "6학년", 232, 26, { size: 9, align: "right", color: run.streak > 1 ? "#8affa0" : "#a8f0ff" });
+  const l = wrap(Q.q, (Q.q.match(/[a-z]/gi) || []).length > Q.q.length * 0.4 ? 24 : 17); l.forEach((s, i) => T(s, SW / 2, (l.length > 1 ? 47 : 55) + i * 17, { size: 14, align: "center", max: 212 }));
   Q.L.forEach((s, i) => { const y = askY(i), on = i === Q.i, good = Q.done && s === Q.a, bad = Q.done && on && !Q.ok; rrect(26, y, 204, 20, 5); ctx.fillStyle = good ? "#1f7a4a" : bad ? "#8a1f3a" : on ? "rgba(80,62,170,0.98)" : "rgba(40,30,92,0.9)"; ctx.fill(); ctx.strokeStyle = good ? "#8affa0" : bad ? "#ff8a9a" : on ? "#ffd34d" : "#5a4aa0"; ctx.lineWidth = on || good ? 1.8 : 1; ctx.stroke(); T("①②③④"[i], 34, y + 4, { size: 12, color: "#ffd34d" }); T(s, 52, y + 4, { size: 12, max: 170 }); });
   if (Q.done) { T((Q.ok ? "정답! " : "아쉬워요. ") + Q.why, SW / 2, 187, { size: 10, align: "center", color: Q.ok ? "#8affa0" : "#ffd0a0", max: 214 }); } else T(tch() ? "답을 눌러요" : "↑↓로 고르고 Z로 정해요", SW / 2, 187, { size: 9.5, align: "center", color: "#b8acd8" });
 }
@@ -82,5 +82,6 @@ function drawIsles(q) {
   BOSSES.forEach((b, i) => { const e = ease(clamp((q - i * 8) / 50, 0, 1)), x = 30 + (i % 5) * 49, y = lerp(250, (i < 5 ? 64 : 138) + (i % 2) * 14, e) + Math.sin(frame * 0.04 + i) * 2; glow(x, y, 32, b.col, 0.5 * e); blob([[x - 19, y, 1], [x + 19, y, 1], [x + 9, y + 15], [x, y + 24, 1], [x - 10, y + 14]]); paint(cel(["#a88a78", "#6a5058", "#33263e"], x - 14, y, x + 14, y + 20), 1.3); disc(x, y - 1, 20, 4.6); paint(lite(b.col, 0.2), 1.3); word(b.sub, x, y - 14, 14, "#ffffff", dark(b.col, 0.6)); });
 }
 Object.assign(window.__starbot, { beat: () => beatF, sync: () => [+beatErr.toFixed(3), actx && actx.state, Music.name, +beatF.toFixed(2)], ask: () => ask && { q: ask.q, L: ask.L, right: ask.L.indexOf(ask.a), i: ask.i, done: ask.done }, askNow: q => { askPiece({}); if (q) { const [Q, a, no, why] = q; Object.assign(ask, { q: Q, a, why, L: [a, ...no] }); } }, quiz: () => QUESTIONS,
+  gifts: () => pickups.filter(k => k.kind === "qbox").map(k => k.gift || "-").join(), put: (x, y) => { player.x = x; player.y = y; player.vy = 0; }, giftNow: g => { const G = GIFTS; for (const k in G) G[k][2] = () => k === g; }, ach: () => [ACH.length, Object.keys(save.ach)],
   sayNow: id => { talkSeen.delete(id); startTalk(id); },
   pad: (c, tx, ty, dt) => padOk(c, tx, ty, dt), isl: () => ({ temp: isl.temp, out: isl.out, sc: isl.scales.map(q => [q.L.x, q.L.y, q.R.x, q.R.y]) }), diff: n => { save.diff = n; }, bossDo: a => { const b = boss; b.wind = 0; b.dashing = false; b.act = null; b.q = []; b.tele = 0; b.cool = bossAct(b, a); b.atk = 1; b.last = a; }, bst: () => boss, hzr: () => hazards, zst: () => zoneOn(), skill: w => { save.skill = player.skill = w; mana = 100; player.castCd = 0; castSkill(); } }); // 시험용

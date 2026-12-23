@@ -2712,6 +2712,7 @@ function updateBoss() {
     if (b.deadT === 72) { rings(cx, cy, "#ffffff"); rings(cx, cy, b.def.col); boom(cx, cy, 3); shockRing(cx, cy, "#ffffff", 120); sfx.boom(); shake = 18; b.gone = true; }
     if (b.deadT === 72) { flash = 1; sfx.mega(); }
     if (b.deadT === 130) sfx.win();
+    if (b.deadT === 190 && b.def.final) startTalk("outro");
     if (b.deadT > 250) {
       if (rush >= 0) { rush++; if (rush >= ALL.length) { rush = -1; state = "rushwin"; st = 0; Music.play("ending"); if (!save.best || clock < save.best) save.best = clock; writeSave(); ach("rush"); } else { const hp = player.hp; addMana(40); loadStage(ALL[rush], false); player.hp = Math.min(maxHp(), hp + 12); state = "ready"; st = 0; } }
       else if (b.def.final) { goResult("ending"); }
@@ -3757,6 +3758,7 @@ const TALK = { // b 보스, h 우리 편
   shadow: [["b", "어둠은 편안하단다. 너도 불을 끄렴."], ["h", "어두워도 괜찮아. 내가 빛나면 되니까."], ["b", "그 빛, 얼마나 버티는지 보자꾸나."]],
   final: [["b", "여기까지 오다니, 예습을 많이 했구나."], ["h", FNAME + "! 왜 별빛을 훔친 거야?"], ["b", "숙제 안 한 별빛은 전부 압수다!"], ["h", "그럼 시험에 통과해서 돌려받을게요!"]],
   final2: [["b", "제법인데? 이제부터 진짜 실력이다!"], ["h", "여덟 별빛아, 나한테 힘을 빌려줘!"]],
+  outro: [["b", "으으, 녀석들! 공부는 몰라도 게임은 기가 막히게 잘하네!"], ["b", "6년 동안 게임만 했나! 순발력이 장난이 아니군!"], ["b", "다음 편엔 공부를 잘했는지 확인하겠다!"]], // 최종보스를 이긴 뒤
 };
 function startTalk(id) { if (rush >= 0 || talkSeen.has(id) || !TALK[id]) return; const Q = CAST && CAST.talk, L = !Q ? TALK[id] : id === "final" ? [...Q[HERO.id], ...Q.all] : Q[id] || TALK[id]; talkSeen.add(id); talk = { L, i: 0, n: 0, t: 0, id }; Music.duck(0.45); }
 function updateTalk(t) {
@@ -3770,7 +3772,7 @@ function drawTalk() {
   const k = talk, [who, s] = k.L[k.i], B = who === "b", e = ease(Math.min(1, (k.i ? 8 : k.t) / 8)); texts = []; ctx.fillStyle = `rgba(8,4,26,${0.35 * e})`; full();
   const y = 26 - (1 - e) * 80, col = B ? curDef.col : HERO.col; rrect(8, y, SW - 16, 62, 8); ctx.fillStyle = "rgba(20,12,52,0.95)"; ctx.fill(); ctx.strokeStyle = col; ctx.lineWidth = 1.8; ctx.stroke();
   const px = B ? SW - 58 : 14; ctx.save(); rrect(px, y + 6, 44, 50, 6); ctx.fillStyle = dark(col, 0.65); ctx.fill(); ctx.clip(); glow(px + 22, y + 30, 40, col, 0.6);
-  const speak = k.n < s.length && (frame >> 2) % 2 ? 1 : 0; if (B) { if (boss && boss.phase === 2) drawBossArt("core", px + 22, y + 53, 1, 1, { t: frame }); else { const [dx, dy, q] = PORT[curDef.art]; drawBossArt(curDef.art, px + 22 - dx * 0.8, y + dy * 0.98 + 2 - speak, -1, q, { t: frame, rage: false }); } } else if (!drawFace(px + 22, y + 82 - speak, 74)) at(px + 21, y + 41 - speak, 0, () => heroHead(heroCol("buster"), null, frame, player), 3); ctx.restore(); rrect(px, y + 6, 44, 50, 6); ctx.strokeStyle = col; ctx.lineWidth = 1.2; ctx.stroke();
+  const speak = k.n < s.length && (frame >> 2) % 2 ? 1 : 0; if (B) { if (boss && boss.phase === 2 && k.id !== "outro") drawBossArt("core", px + 22, y + 53, 1, 1, { t: frame }); else { const [dx, dy, q] = PORT[curDef.art]; drawBossArt(curDef.art, px + 22 - dx * 0.8, y + dy * 0.98 + 2 - speak, -1, q, { t: frame, rage: false }); } } else if (!drawFace(px + 22, y + 82 - speak, 74)) at(px + 21, y + 41 - speak, 0, () => heroHead(heroCol("buster"), null, frame, player), 3); ctx.restore(); rrect(px, y + 6, 44, 50, 6); ctx.strokeStyle = col; ctx.lineWidth = 1.2; ctx.stroke();
   const tx = B ? 18 : 66; T(B ? curDef.name : HERO.nick ? `${HERO.nick} ${HERO.name}` : HERO.name, tx, y + 7, { size: 11, color: lite(col, 0.45) }); let left = k.n; wrap(s, 17).forEach((l, i) => { T(l.slice(0, Math.max(0, left)), tx, y + 23 + i * 14, { size: 11.5, max: 174 }); left -= l.length + 1; });
   if (k.n >= s.length && (frame >> 4) % 2) T("▼", B ? SW - 68 : SW - 20, y + 47, { size: 9, align: "center", color: "#ffd34d" });
 }
@@ -4228,7 +4230,7 @@ function loop(now) {
   // 느린 기기에서는 2초 안에 알아채고 빛·먼지·해상도를 줄여서 부드럽게
   if (dt < 200 && !document.hidden) { fpsT += dt; if (++fpsN >= 40) { const a = fpsT / fpsN; slowN = a > 20.5 ? slowN + 1 : 0; if (slowN >= 2) { slowN = 0; if (SC > 2) setRes(a > 26 ? 2 : SC - 1); else if (LITE < 2) { LITE++; layout(); } } fpsN = fpsT = 0; } }
 }
-if (document.fonts && document.fonts.load) document.fonts.load('24px "Do Hyeon"', "가각간갈감갑값갔강같개갯거건걸검것겉게겨격견결겹겼경곁계고곡곤골곱곳공과관광괜교구굴궁권귀귄그극근글금급기긴길김깃깊까깎깐깔깜깥깨꺼꺾께껴꼬꼭꽂꽃꽉꾸꾹꿀꿈꿔꿰뀌뀔끄끈끊끌끔끝끼나낙난날남낫났낮내낸냈냠냥너넌넓넘넣네노녹놀농높놓누눈눌눕눠뉴느는늘능늬니님닝다닥단닫달답당닿대댄더던덜덟덩데도독돈돌동돼됐되두둘둠둡둥둬뒤뒷드득든들등디딩딪따딱딸땅때땡떠떤떨떴떻떼또똥뚝뚫뛰뜨띠라락란람랏랐랑래러런럼럽렀렁렇레렘려력렴렷렸례로록론롤롱뢰료루류르륵른를름릎리릭린릴림립릿마막만많말맛망맞매맨머먹먼멀멈멋메멧며면명모목몸못몽무묵문물뭇미민밀밑바박밖반받발밝밟밤방밭배백버벅번벌범법벗베벼벽변별볏병보복본볼봄봇봉봐부북분불붓붙브븐블비빌빛빠빡빨빵빼빽뻐뻗뻥뼈뽑뾰뿌뿐쁘사산살삼샀상새색생서석섞선설섬섭섯성세셀셋소속손솟쇠쇳수숙순술숨숫숲숴쉬쉴쉿슐슛스슨슬슴습승시식신실싫심싸쌍쌓쌘써썼쏘쓰쓸씨씩씬아악안않알암압앗았앙앞애액야약양어억언얹얻얼엄업없었에엣여연열엽영옆예오옥온올옮옴옷와완왔왕왜왼요용우운울움웅워원위윗유융으은을음응의이인일임입있잎자작잔잘잠잡장저적전절점접정제져졌조족졸좀좁종좌주죽준줄중줘쥐즈지직진질짐집짓짜짝짧째쩍쪽쫙쭉쯤찌찍차착찮참창찾채처천철첫청체쳐쳤초촉총최추축출춤충춰츠치친칠침카칸칼캄캐캔캡컨컴켓켜켬코쾅쿵퀴크큰클큼키킥타탄탈탑탕태터턱테텐텝토톡톰통퇴투툼튀트특튼틀티파판팔팡패퍼펑펙펜펭펴편평포폭폰폴표푸풀품풍퓨프플피픽필하한할함합해햇했행향허험헤헬혀형혜호혼홉화확환활황회획횟효후훔훨휘휙휴흉흑흔흘흡흥흰히힌힘").catch(() => {});
+if (document.fonts && document.fonts.load) document.fonts.load('24px "Do Hyeon"', "가각간갈감갑값갔강같개갯거건걸검것겉게겠겨격견결겹겼경곁계고곡곤골곱곳공과관광괜교구군굴궁권귀귄그극근글금급기긴길김깃깊까깎깐깔깜깥깨꺼꺾께껴꼬꼭꽂꽃꽉꾸꾹꿀꿈꿔꿰뀌뀔끄끈끊끌끔끝끼나낙난날남낫났낮내낸냈냠냥너넌넓넘넣네녀년노녹놀농높놓누눈눌눕눠뉴느는늘능늬니님닝다닥단닫달답당닿대댄더던덜덟덩데도독돈돌동돼됐되두둘둠둡둥둬뒤뒷드득든들등디딩딪따딱딸땅때땡떠떤떨떴떻떼또똥뚝뚫뛰뜨띠라락란람랏랐랑래러런럼럽렀렁렇레렘려력렴렷렸례로록론롤롱뢰료루류르륵른를름릎리릭린릴림립릿마막만많말맛망맞매맨머먹먼멀멈멋메멧며면명모목몰몸못몽무묵문물뭇미민밀밑바박밖반받발밝밟밤방밭배백버벅번벌범법벗베벼벽변별볏병보복본볼봄봇봉봐부북분불붓붙브븐블비빌빛빠빡빨빵빼빽뻐뻗뻥뼈뽑뾰뿌뿐쁘사산살삼샀상새색생서석섞선설섬섭섯성세셀셋소속손솟쇠쇳수숙순술숨숫숲숴쉬쉴쉿슐슛스슨슬슴습승시식신실싫심싸쌍쌓쌘써썼쏘쓰쓸씨씩씬아악안않알암압앗았앙앞애액야약양어억언얹얻얼엄업없었에엔엣여연열엽영옆예오옥온올옮옴옷와완왔왕왜왼요용우운울움웅워원위윗유융으은을음응의이인일임입있잎자작잔잘잠잡장저적전절점접정제져졌조족졸좀좁종좌주죽준줄중줘쥐즈지직진질짐집짓짜짝짧째쩍쪽쫙쭉쯤찌찍차착찮참창찾채처천철첫청체쳐쳤초촉총최추축출춤충춰츠치친칠침카칸칼캄캐캔캡컨컴켓켜켬코쾅쿵퀴크큰클큼키킥타탄탈탑탕태터턱테텐텝토톡톰통퇴투툼튀트특튼틀티파판팔팡패퍼펑펙펜펭펴편평포폭폰폴표푸풀품풍퓨프플피픽필하한할함합해햇했행향허험헤헬혀형혜호혼홉화확환활황회획횟효후훔훨휘휙휴흉흑흔흘흡흥흰히힌힘").catch(() => {});
 
 /* 시험용 도구 (개발 확인용) */
 window.__starbot = { draw: () => draw(),

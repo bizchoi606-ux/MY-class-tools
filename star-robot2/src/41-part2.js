@@ -23,6 +23,7 @@ BOSSES.length = 0; BOSSES.push(
 ALL.length = 0; ALL.push(...BOSSES, FINAL);
 const FLYK = { bat: 1, eagle: 1, whale: 1 };
 const TALK2 = {
+
   music: [["b", "쉿! 박자를 세는데 누가 발소리를 내는가!"], ["h", "시간표를 돌려줘. 음악 시간이 사라졌잖아!"], ["b", "좋다. 내 지휘를 끝까지 따라올 수 있겠나?"]],
 };
 THEMES.music = { beat: true, keys: true, sky: ["#0a0e3a", "#1c2a78", "#4a5ab8"], far: ["#2a2a6a", "#1c1c50", "#12123a"], blk: ["#8a84b0", "#565078", "#2c2a48"], top: ["#ffe9a8", "#c89a3c"], style: "brick", bg: "castle", amb: "note", en: { a: "#e0a030", b: "#2a2a5a", c: "#8fd8ff" } };

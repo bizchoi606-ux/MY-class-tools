@@ -456,6 +456,7 @@ function updateBoss() {
     if (b.deadT === 72) { rings(cx, cy, "#ffffff"); rings(cx, cy, b.def.col); boom(cx, cy, 3); shockRing(cx, cy, "#ffffff", 120); sfx.boom(); shake = 18; b.gone = true; }
     if (b.deadT === 72) { flash = 1; sfx.mega(); }
     if (b.deadT === 130) sfx.win();
+    if (b.deadT === 190 && b.def.final) startTalk("outro");
     if (b.deadT > 250) {
       if (rush >= 0) { rush++; if (rush >= ALL.length) { rush = -1; state = "rushwin"; st = 0; Music.play("ending"); if (!save.best || clock < save.best) save.best = clock; writeSave(); ach("rush"); } else { const hp = player.hp; addMana(40); loadStage(ALL[rush], false); player.hp = Math.min(maxHp(), hp + 12); state = "ready"; st = 0; } }
       else if (b.def.final) { goResult("ending"); }

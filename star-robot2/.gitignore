@@ -1,0 +1,4 @@
+# 실제 이름이 들어가는 파일은 올리지 않아요
+*.local.json
+*.local.html
+__pycache__/

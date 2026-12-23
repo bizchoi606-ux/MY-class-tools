@@ -1,6 +1,6 @@
 /* ============ 음악 섬 특별 장면: 건반 무대 ============
    네 박 동안 빛나는 건반을 기억하고, 여섯째 박이 되기 전에 그 위로! 나머지 건반은 소리가 솟아요 */
-const ZLOCK = { climb: 1, train: 1, keys: 1 }, KN8 = 8, KEYSAFE = [3, 3, 2, 2, 2, 1, 1, 1];
+const ZLOCK = { climb: 1, train: 1, keys: 1, answer: 1 }, KN8 = 8, KEYSAFE = [3, 3, 2, 2, 2, 1, 1, 1];
 function pickKeys(n, k, far) { const l = [...Array(n).keys()].sort(() => Math.random() - 0.5); return l.slice(0, k); }
 function updKeys(z) {
   const p = player, cx = p.x + 6; if (z.b0 === undefined) { z.b0 = Math.ceil((beatF + 3) / 4) * 4; z.r = 0; z.safe = pickKeys(KN8, KEYSAFE[0]); z.seen = -1; }
@@ -37,14 +37,14 @@ function islandAct(b, a) {
     case "restkeys": b.tx = (roomL() + roomR()) / 2 - b.w / 2; b.ty = 62; hazards.push({ type: "keys", x: roomL(), t: 0, b0: Math.round(beatF), safe: pickKeys(6, b.fury ? 1 : 2) }); say("쉼표! 빛나는 건반만 안전해요", "#ffe9a8"); return Math.round(f * 6);
     case "notes": for (let i = 0; i < 5; i++) eb({ x: b.x + b.w / 2, y: b.y + 8, r: 6, vx: -side * (0.7 + i * 0.55), vy: -2.6 - i * 0.25, grav: 0.08, bounce: true, life: 230, kind: "note", dmg: 3, c: i }); sfx.sonic(); return 34;
   }
-  return 0;
+  return isleAct(b, a);
 }
 function staffNote(b) {
   const s = b.staff, x = s.side > 0 ? roomL() - 10 : roomR() + 10, hi = [0, 1, 0, 0, 1, 0, 1][(s.i + (b.pi || 0)) % 7]; for (const y of hi ? [FL - 42, FL - 60, FL - 78] : [FL - 9]) eb({ x, y, y0: y, r: 8, vx: s.side * 2.15, kind: "note", ghost: true, dmg: 3, life: 170, c: s.i, big: 1 });
   piano(hi ? 7 : 2, 0.16); if (++s.i >= s.n) b.staff = null;
 }
 function islandTick(b) {
-  if (!b.def.beat) return; const busy = hazards.some(h => h.type === "baton" || h.type === "pipe" || h.type === "keys");
+  isleTick(b); if (!b.def.beat) return; const busy = hazards.some(h => h.type === "baton" || h.type === "pipe" || h.type === "keys");
   if (busy) b.tire = 1; else if (b.tire && !b.diving) { b.tire = 0; b.rest = b.fury ? 46 : b.rage ? 60 : 78; } // 큰 연주가 끝나면 숨이 차서 내려와요: 때릴 기회!
   if (b.rest > 0) { b.rest--; b.tx = b.x; b.ty = 142; b.cool = Math.max(b.cool, 3); if (b.rest % 14 === 0) burst(b.x + b.w / 2, b.y, "#ffffff", 3, 1.2); } if (b.rage && Music.heat) Music.rate = b.fury ? 1.22 : 1.1; // 화나면 음악이 점점 빨라져요
   if (b.staff && beatHit) staffNote(b); if (b.staff || busy) b.atk = Math.max(b.atk, 0.3);
@@ -59,7 +59,7 @@ function islandHazard(h) {
   } else if (h.type === "keys") {
     const q = beatF - h.b0, W = (roomR() - roomL()) / 6; h.q = q; const i = Math.floor(q); if (i !== h.seen) { h.seen = i; if (i < h.safe.length) piano(h.safe[i] + 1, 0.18); if (i === 3) sfx.tell(); if (i === 4) { sfx.big(); shake = 9; } }
     if (q >= 4 && q < 5 && p.y + p.h > FL - 74 && ![-5, 5].some(o => h.safe.includes(Math.floor((x + o - roomL()) / W)))) hurtPlayer(4, x - p.face * 8); if (q >= 5.2) h.dead = true;
-  }
+  } else isleHazard(h);
 }
 function drawIslandHazard(h) {
   const x = h.x - cam.x; if (h.t < 0) return;
@@ -69,6 +69,7 @@ function drawIslandHazard(h) {
   } else if (h.type === "baton") {
     if (h.aim2) return; const X = h.x0 - cam.x, on = h.t >= h.tl; at(X, h.y0, h.a, () => { if (!on) { ctx.fillStyle = rgba("#ff5a7a", (frame >> 2) % 2 ? 0.7 : 0.35); ctx.fillRect(0, -0.7, 420, 1.4); ctx.fillStyle = rgba("#5cc8ff", 0.14); ctx.fillRect(0, -9, 420, 18); } else { const k = clamp((h.tl + 18 - h.t) / 8, 0, 1); for (let i = 0; i < 12; i++) glow(i * 34, 0, 26, "#4f9aff", 0.7 * k); for (const [w, c] of [[17, "#5cc8ff"], [8, "#ffffff"]]) { ctx.fillStyle = c; ctx.fillRect(0, -w * k / 2, 420, w * k); } } }); glow(X, h.y0, on ? 26 : 6 + h.t * 0.3, "#9fe0ff", 0.9);
   } else if (h.type === "keys" && h.q !== undefined) keyRow(roomL() - cam.x, (roomR() - roomL()) / 6, 6, h.safe, h.q, 4, 99);
+  else if (h.type !== "keys") drawIsleHazard(h, x);
 }
 function drawNoteShot(b, x, y, r, t) {
   const c = KCOL[(b.c || 0) % 7]; if (b.big) { ctx.strokeStyle = "rgba(255,255,255,0.16)"; ctx.lineWidth = 0.7; const d = b.vx > 0 ? -1 : 1; for (let i = -2; i < 3; i++) { ctx.beginPath(); ctx.moveTo(x, y + i * 4); ctx.lineTo(x + d * 46, y + i * 4 + Math.sin(t * 0.2 + i) * 2); ctx.stroke(); } }
@@ -81,7 +82,7 @@ function castPulse(S) {
   if (on) { say("딱 맞았어! 힘이 두 배!", "#ffd34d"); flash = 0.2; for (const i of [0, 2, 4, 7]) piano(i, 0.14); shake = 6; } else { piano(0, 0.14); sfx.sonic(); }
 }
 function moveIslandShot(b) {
-  if (b.kind !== "pulse") return false; b.r += b.on ? 5 : 3.6; if (b.r > b.R) b.dead = true; b.x = Math.max(cam.x - 30, b.cx - b.r); b.w = b.cx + b.r - b.x; b.y = Math.max(-60, b.cy - b.r); b.h = b.cy + b.r - b.y; return true;
+  if (b.kind !== "pulse") return moveIsleShot(b); b.r += b.on ? 5 : 3.6; if (b.r > b.R) b.dead = true; b.x = Math.max(cam.x - 30, b.cx - b.r); b.w = b.cx + b.r - b.x; b.y = Math.max(-60, b.cy - b.r); b.h = b.cy + b.r - b.y; return true;
 }
 function pulseArt(x, y, r, R, on) {
   const k = clamp(1 - r / R, 0, 1), c = on ? "#ffd34d" : "#5cc8ff"; glow(x, y, r * 1.1, c, 0.35 * k + 0.1); for (let i = 0; i < 5; i++) { const q = r - i * 3.4; if (q < 2) break; disc(x, y, q); ctx.strokeStyle = rgba(i ? c : "#ffffff", (0.35 + k * 0.65) * (1 - i * 0.14)); ctx.lineWidth = i ? 1 : 2; ctx.stroke(); }

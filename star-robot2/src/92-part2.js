@@ -68,7 +68,7 @@ function drawAsk() {
 }
 
 /* ============ 제목과 이야기 ============ */
-function drawTwo() { const x = 236, y = 70 + Math.sin(frame * 0.03) * 0.8; glow(x, y + 12, 30, "#ff4a7a", 0.8); T("2", x, y - 8, { size: 44, align: "center", color: "#ffffff", ink: "#d81e4a", lw: 0.2 }); }
+function drawTwo() { const x = 236, y = 70 + Math.sin(frame * 0.03) * 0.8; glow(x, y + 12, 30, "#ff4a7a", 0.8); T("2", x, y - 8, { size: 44, align: "center", color: "#ffffff", ink: "#d81e4a", lw: 0.2 }); T("배경과 대빵 그림은 AI로 만들었어요", 4, SH - 11, { size: 7, color: "#b8a8e8" }); }
 STORY.splice(0, 6, "별빛을 되찾은 다음 날, 학교에 가려는데…", `"합격은 했는데, 진도가 남았다!" ${FNAME}의 목소리!`, "시간표가 통째로 뜯겨 하늘로 날아가 버렸어요!", "열 과목은 저마다 하늘 섬이 되고 말았고요.", "이제 쉬는 시간도, 급식 시간도 없어요!", "사라진 시간표를 되찾자! 식세븐즈, 다시 출동!");
 function drawTorn(q) {
   ctx.fillStyle = "#1c2f5a"; full(); rrect(34, 14, 188, 160, 5); ctx.fillStyle = "#5a3a24"; ctx.fill(); rrect(39, 19, 178, 150, 3); ctx.fillStyle = "#1f5a48"; ctx.fill(); T("시 간 표", SW / 2, 24, { size: 14, align: "center", color: "#ffffff" });
@@ -78,4 +78,5 @@ function drawIsles(q) {
   for (let i = 0; i < 6; i++) { ctx.fillStyle = "rgba(255,255,255,0.06)"; disc((i * 61 + q * 0.2) % 290 - 16, 150 + i % 3 * 16, 46, 12); ctx.fill(); }
   BOSSES.forEach((b, i) => { const e = ease(clamp((q - i * 8) / 50, 0, 1)), x = 30 + (i % 5) * 49, y = lerp(250, (i < 5 ? 64 : 138) + (i % 2) * 14, e) + Math.sin(frame * 0.04 + i) * 2; glow(x, y, 32, b.col, 0.5 * e); blob([[x - 19, y, 1], [x + 19, y, 1], [x + 9, y + 15], [x, y + 24, 1], [x - 10, y + 14]]); paint(cel(["#a88a78", "#6a5058", "#33263e"], x - 14, y, x + 14, y + 20), 1.3); disc(x, y - 1, 20, 4.6); paint(lite(b.col, 0.2), 1.3); word(b.sub, x, y - 14, 14, "#ffffff", dark(b.col, 0.6)); });
 }
-Object.assign(window.__starbot, { beat: () => beatF, sync: () => [+beatErr.toFixed(3), actx && actx.state, Music.name, +beatF.toFixed(2)], ask: () => ask && { q: ask.q, L: ask.L, right: ask.L.indexOf(ask.a), i: ask.i, done: ask.done }, askNow: q => { askPiece({}); if (q) { const [Q, a, no, why] = q; Object.assign(ask, { q: Q, a, why, L: [a, ...no] }); } }, quiz: () => QUESTIONS }); // 시험용
+Object.assign(window.__starbot, { beat: () => beatF, sync: () => [+beatErr.toFixed(3), actx && actx.state, Music.name, +beatF.toFixed(2)], ask: () => ask && { q: ask.q, L: ask.L, right: ask.L.indexOf(ask.a), i: ask.i, done: ask.done }, askNow: q => { askPiece({}); if (q) { const [Q, a, no, why] = q; Object.assign(ask, { q: Q, a, why, L: [a, ...no] }); } }, quiz: () => QUESTIONS,
+  pad: (c, tx, ty, dt) => padOk(c, tx, ty, dt), isl: () => ({ temp: isl.temp, out: isl.out, sc: isl.scales.map(q => [q.L.x, q.L.y, q.R.x, q.R.y]) }), diff: n => { save.diff = n; }, bossDo: a => { const b = boss; b.wind = 0; b.dashing = false; b.act = null; b.q = []; b.tele = 0; b.cool = bossAct(b, a); b.atk = 1; b.last = a; }, bst: () => boss, hzr: () => hazards, zst: () => zoneOn(), skill: w => { save.skill = player.skill = w; mana = 100; player.castCd = 0; castSkill(); } }); // 시험용

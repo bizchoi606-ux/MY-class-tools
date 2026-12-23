@@ -2,7 +2,7 @@
 const cell2 = i => ({ x: 4.5 + (i % 5) * 49.6, y: 20 + (i / 5 | 0) * 77 }), open2 = b => !!b.segs;
 const SB2 = [{ x: 7, w: 48, label: "연구소" }, { x: 58, w: 42, label: "아머" }, { x: 103, w: 92, label: FNAME + " 시계탑" }, { x: 198, w: 51, label: "캐릭터" }], NI = 10, NB = 4;
 function updateSelect(t) {
-  Music.play("select"); if (selIdx >= NI + NB || (st < 2 && selIdx < NI && (!open2(BOSSES[selIdx]) || save.cleared.includes(BOSSES[selIdx].id)))) { const i = BOSSES.findIndex(b => open2(b) && !save.cleared.includes(b.id)); selIdx = i < 0 ? BOSSES.findIndex(open2) : i; }
+  Music.play("select"); if (selIdx >= NI + NB || (st < 2 && selIdx < NI && (!open2(BOSSES[selIdx]) || save.cleared.includes(BOSSES[selIdx].id)))) { const i = BOSSES.findIndex(b => open2(b) && !save.cleared.includes(b.id)); selIdx = i < 0 ? NI + 2 : i; }
   const mv = b => { selIdx = b; sfx.menu(); }, btn = selIdx >= NI, c = selIdx % 5;
   if (edge("left")) mv(btn ? NI + (selIdx - NI + NB - 1) % NB : c ? selIdx - 1 : selIdx + 4);
   if (edge("right")) mv(btn ? NI + (selIdx - NI + 1) % NB : c < 4 ? selIdx + 1 : selIdx - 4);
@@ -18,14 +18,14 @@ function updateSelect(t) {
   if (selIdx >= NI) switch (selIdx - NI) {
     case 0: state = "shop"; st = 0; menuIdx = 0; sfx.select(); Music.play("shop"); return;
     case 1: openArmor(); return;
-    case 2: sfx.buzz(); say("시간표 열 칸을 모두 되찾으면 열려요", "#ff9ab0"); return;
+    case 2: if (!finalOpen()) { sfx.buzz(); say("시간표 열 칸을 모두 되찾으면 열려요", "#ff9ab0"); return; } rush = -1; curDef = FINAL; state = "intro"; st = 0; Music.stop(); sfx.select(); return;
     default: openCrew(goSelect); return;
   }
   const d = BOSSES[selIdx]; if (!open2(d)) { sfx.buzz(); say(`${d.sub} 섬은 아직 준비 중이에요`, "#ff9ab0"); return; }
   rush = -1; curDef = d; state = "intro"; st = 0; Music.stop(); sfx.select();
 }
 function drawSelect() {
-  space(0.5); const n = save.cleared.length;
+  space(0.5); const n = save.cleared.filter(i => i !== "final").length;
   T("어느 섬으로 갈까요?", 8, 4, { size: 12, color: "#ffd34d" }); T(`시간표 ${n}/10`, 146, 5.4, { size: 9.5, align: "center", color: "#a8f0ff" }); ico("i_star", SW - 42, 10.6, 11); T(save.bits, SW - 34, 5, { size: 11, color: "#ffe9a8" });
   BOSSES.forEach((b, i) => {
     const c = cell2(i), done = save.cleared.includes(b.id), sel = selIdx === i, on = open2(b), y = c.y - (sel ? 1.5 : 0), W = 48;
@@ -40,8 +40,8 @@ function drawSelect() {
     T(b.name, c.x + W / 2, y + 52.4, { size: 10, align: "center", color: on ? "#ffffff" : "#8a7ec0", max: W - 4 }); T(done ? "되찾음 ★" : on ? b.kind : "준비 중", c.x + W / 2, y + 63, { size: 7.8, align: "center", color: done ? "#6aff9a" : on ? "#ffe9a8" : "#6a5ea0", max: W - 4 });
     if (on && PART_AT[b.id]) { disc(c.x + W - 8, y + 45, 6); paint("rgba(16,10,44,0.8)", 0.9, "#6a5ab0"); partIcon(...PART_AT[b.id], c.x + W - 8, y + 45, 9, !save.parts.includes(b.id)); } if (on) ico("i_book", c.x + 8, y + 45, 9, 1, 0, save.seeds.includes(b.id) ? null : "#2a2058"), ico("i_heart", c.x + 8, y + 35.5, 8.5, 1, 0, save.hearts.includes(b.id) ? null : "#2a2058");
   });
-  SB2.forEach((b, i) => { const s = selIdx === NI + i, on = i !== 2; panel(b.x, 176, b.w, 20, s, i === 2 ? "#ff5a7a" : "#ffd34d"); T((on ? "" : "🔒 ") + b.label, b.x + b.w / 2, 181, { size: 10.6, align: "center", color: on ? "#ffffff" : "#8a7ec0", max: b.w - 5 }); });
-  const s = selIdx < NI ? BOSSES[selIdx].tip : ["별조각으로 업그레이드를 사요", `모은 아머 파츠 ${save.parts.length}/8`, "시간표 열 칸을 모두 되찾으면 열려요", `지금은 ${HERO.name}! 일곱 명 중에 골라요`][selIdx - NI];
+  SB2.forEach((b, i) => { const s = selIdx === NI + i, on = i !== 2 || finalOpen(); panel(b.x, 176, b.w, 20, s, i === 2 ? "#ff5a7a" : "#ffd34d"); if (i === 2 && on) glow(b.x + b.w / 2, 186, 54, "#ffb52e", 0.4 + 0.25 * Math.sin(frame * 0.1)); T((on ? "" : "🔒 ") + b.label, b.x + b.w / 2, 181, { size: 10.6, align: "center", color: on ? "#ffffff" : "#8a7ec0", max: b.w - 5 }); });
+  const s = selIdx < NI ? BOSSES[selIdx].tip : ["별조각으로 업그레이드를 사요", `모은 아머 파츠 ${save.parts.length}/8`, finalOpen() ? "시계탑이 열렸어요! 졸업 시험 준비됐나요?" : "시간표 열 칸을 모두 되찾으면 열려요", `지금은 ${HERO.name}! 일곱 명 중에 골라요`][selIdx - NI];
   T("◀ 처음", 8, 207, { size: 9, color: "#b8acd8" }); T(s, 158, 206, { size: 10, align: "center", color: "#fff3bd", max: 180 });
 }
 
@@ -71,6 +71,8 @@ function drawAsk() {
 function drawTwo() { const x = 236, y = 70 + Math.sin(frame * 0.03) * 0.8; glow(x, y + 12, 30, "#ff4a7a", 0.8); T("2", x, y - 8, { size: 44, align: "center", color: "#ffffff", ink: "#d81e4a", lw: 0.2 }); T("배경과 대빵 그림은 AI로 만들었어요", 4, SH - 11, { size: 7, color: "#b8a8e8" }); }
 STORY.splice(0, 6, "별빛을 되찾은 다음 날, 학교에 가려는데…", `"합격은 했는데, 진도가 남았다!" ${FNAME}의 목소리!`, "시간표가 통째로 뜯겨 하늘로 날아가 버렸어요!", "열 과목은 저마다 하늘 섬이 되고 말았고요.", "이제 쉬는 시간도, 급식 시간도 없어요!", "사라진 시간표를 되찾자! 식세븐즈, 다시 출동!");
 /* 최종보스를 이긴 뒤 하는 말, 엔딩 마지막 인사 */
+TALK.final = [["b", "열 과목을 다 되찾다니, 공부 좀 했구나!"], ["h", "이제 시계탑만 남았어요. 시간표를 완성할래요!"], ["b", "좋다. 그럼 마지막, 졸업 시험이다!"]];
+TALK.final2 = [["b", "제법인데! 이제부터가 진짜 졸업 시험이다!"], ["h", "열 과목에서 배운 걸 다 보여 드릴게요!"]];
 TALK.outro = [["b", "6년 동안 수고 많았다, 얘들아."], ["b", "함께 성장했습니다."], ["b", "사랑합니다."]];
 function lastWords(y) { T("6년 동안 수고 많았다, 얘들아.", SW / 2, y, { size: 14, align: "center", color: "#ffffff" }); T("함께 성장했습니다.", SW / 2, y + 21, { size: 15, align: "center", color: "#a8f0ff" }); T("사랑합니다.", SW / 2, y + 43, { size: 23, align: "center", color: "#ffd34d", ink: "#a8304a" }); T(FNAME, SW / 2 + 74, y + 55, { size: 9, color: "#d8c8ff" }); }
 function drawTorn(q) {

@@ -45,6 +45,7 @@ function keyTop(x, y, tx, ty) {
 }
 /* 화면 위 박자 불빛: 앞 네 박은 파랑, 뒤 네 박은 분홍 */
 function drawBeatHud() {
+  if (stage && stage.th.mix && player) mixMe();
   if (!stage || !stage.th.beat || state === "menu") return; const n = ((Math.floor(beatF) % 8) + 8) % 8, k = 1 - beatF % 1; ctx.save(); ctx.translate(0, 16);
   rrect(121, 6, 82, 13, 6.5); ctx.fillStyle = "rgba(10,6,36,0.72)"; ctx.fill(); ctx.strokeStyle = beatOff() < 0.16 ? "#ffe9a8" : "#5a5a9a"; ctx.lineWidth = 1; ctx.stroke();
   for (let i = 0; i < 8; i++) { const x = 128.5 + i * 9.7, on = i === n, c = i < 4 ? PADC.x : PADC.y; if (on) glow(x, 12.5, 9, c, k); disc(x, 12.5, on ? 2.6 + k * 1.4 : i % 4 ? 2 : 2.6); ctx.fillStyle = on ? "#ffffff" : rgba(c, 0.55); ctx.fill(); }

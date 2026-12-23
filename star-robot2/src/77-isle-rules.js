@@ -1,13 +1,16 @@
 /* ============ 섬마다 다른 발판 규칙 ============
    과학 온도 단추, 영어 IN·OUT, 수학 분수, 사회 밀물·썰물, 국어 붓길, 도덕 저울. 음악 박자 발판은 52-beat.js에 있어요 */
-let isl = {}; const TRIO = { pan: 1, canvas: 1, track: 1 }; const PADT = () => stage.th.beat || stage.th.pads, easeD = () => [1, 0.5, 0][save.diff];
-function islReset() { isl = { temp: 0, out: 0, btns: [], scales: [], strokes: null, vents: null, paint: {}, tT: 0, jT: 0 }; }
+let isl = {}; const TRIO = { pan: 1, canvas: 1, track: 1 }; const PADT = () => stage.th.mix || stage.th.beat || stage.th.pads, easeD = () => [1, 0.5, 0][save.diff];
+/* 시계탑에서는 칸마다 규칙이 달라요. 지금 볼 칸의 규칙으로 바꿔 끼워요 */
+function mixAt(tx) { const th = stage.th; if (!th.mix) return -1; const i = isl.rule[tx] === undefined ? -1 : isl.rule[tx], k = i < 0 ? "" : PERIOD[i][2]; th.beat = k === "beat"; th.pads = !k || k === "beat" || k === "scale" ? null : k; return i; }
+const mixMe = () => mixAt(Math.floor((player.x + 6) / 16));
+function islReset(def) { isl = { rule: def && THEMES[def.theme].mix ? mixRule(def) : [], per: -1, temp: 0, out: 0, btns: [], scales: [], strokes: null, vents: null, paint: {}, tT: 0, jT: 0 }; }
 const TIDE = 380, tideL = f => { const q = ((f % TIDE) + TIDE) % TIDE; return q < 100 ? 0 : q < 190 ? (q - 100) / 90 : q < 290 ? 1 : 1 - (q - 290) / 90; }; // 0 썰물, 1 밀물
 const FRQ = [["1", 4, 130], ["1/2", 2, 85], ["1/4", 1, 60], ["1/2", 2, 50]], FRT = 325;
 function fracAt(tx, c, f) { let q = (((f + (tx - "xyqw".indexOf(c)) * 23) % FRT) + FRT) % FRT; for (const [n, k, l] of FRQ) { if (q < l) return { n, k, left: l - q }; q -= l; } return { n: "1", k: 4, left: 1 }; }
 /* 지금(dt 뒤에) 밟을 수 있는 발판인가 */
 function padOk(c, tx, ty, dt) {
-  const f = frame + (dt || 0), e = easeD();
+  const f = frame + (dt || 0), e = easeD(); if (tx || ty) mixAt(tx);
   switch (stage.th.pads) {
     case "pan": case "canvas": case "track": return trioPad(c, tx, ty, f);
     case "temp": return c === "q" ? true : c === "x" ? isl.temp < 0 : isl.temp > 0;
@@ -18,14 +21,15 @@ function padOk(c, tx, ty, dt) {
   }
   return padOn(c);
 }
-function mapRuns(ch) { const l = []; for (let y = 0; y < ROWS; y++) for (let x = 0; x < stage.W; x++) if (map[y][x] === ch && map[y][x - 1] !== ch) { let n = 1; while (map[y][x + n] === ch) n++; l.push({ tx: x, ty: y, n, x0: x * TILE, x1: (x + n) * TILE, bx: null }); } return l; }
+function mapRuns(ch) { const l = []; for (let y = 0; y < ROWS; y++) for (let x = 0; x < stage.W; x++) if (map[y][x] === ch && map[y][x - 1] !== ch) { let n = 1; while (map[y][x + n] === ch) n++; stage.th.mix && isl.rule[x] !== isl.per || l.push({ tx: x, ty: y, n, x0: x * TILE, x1: (x + n) * TILE, bx: null }); } return l; }
 function isleSpawn(c, x, y) {
   if (c === "H" || c === "L") isl.btns.push({ k: c, x, y, t: 0 });
   if (c === "K") { const s = { x: x + 8, y, amp: 24, d: 0 }; if (tileAt(Math.floor(x / 16) + 5, 6) === "#") s.amp = 28; s.L = mv(s.x - 60, y, 48, { sc: s }); s.R = mv(s.x + 12, y, 48, { sc: s }); isl.scales.push(s); }
 }
-function isleJump() { if (stage.th.pads !== "inout") return; isl.out ^= 1; isl.jT = 16; }
+function isleJump() { mixMe(); if (stage.th.pads !== "inout") return; isl.out ^= 1; isl.jT = 16; }
 function isleStep() {
-  const p = player, th = stage.th; if (isl.jT > 0) isl.jT--; if (isl.tT > 0) isl.tT--;
+  const p = player, th = stage.th; if (th.mix) { const i = mixMe(); if (i >= 0 && i !== isl.per) { isl.per = i; isl.runs = isl.strokes = isl.vents = null; if (state === "play") { const b = BOSSES.find(q => q.id === PERIOD[i][0]); say(`${i + 1}교시 ${b.sub}!`, lite(b.col, 0.35)); sfx.check(); } } if (th.pads !== "track") p.boost = 0; if (isl.temp && th.pads !== "temp") isl.temp = 0; }
+  if (isl.jT > 0) isl.jT--; if (isl.tT > 0) isl.tT--;
   if (TRIO[th.pads]) { trioStep(); return; }
   for (const b of isl.btns) { if (b.t > 0) b.t--; const want = b.k === "H" ? 1 : -1; if (isl.temp !== want && overlap({ x: b.x, y: b.y + 6, w: 16, h: 10 }, p)) { isl.temp = want; isl.tT = 40; b.t = 14; shake = 6; shockRing(b.x + 8, b.y + 8, want > 0 ? "#ff7a3a" : "#8fe0ff", 90); (want > 0 ? sfx.fire : sfx.ice)(); say(want > 0 ? "뜨거워졌다! 얼음은 증기로" : "차가워졌다! 물이 얼음으로", want > 0 ? "#ffb08a" : "#a8f0ff"); } }
   if (th.pads === "temp") {
@@ -49,7 +53,7 @@ function isleStep() {
 const edgeL = (tx, ty) => !PADS[tileAt(tx - 1, ty)], edgeR = (tx, ty) => !PADS[tileAt(tx + 1, ty)];
 function ghost(x, y, w, h, c) { ctx.strokeStyle = c; ctx.lineWidth = 1; ctx.setLineDash([2.5, 2.5]); ctx.strokeRect(x + 0.6, y + 0.6, w - 1.2, h); ctx.setLineDash([]); }
 function drawIslePad(c, x, y, tx, ty) {
-  const on = padOk(c, tx, ty), L = tileAt(tx - 1, ty) !== c, R = tileAt(tx + 1, ty) !== c, a0 = ctx.globalAlpha;
+  const on = padOk(c, tx, ty); if (stage.th.beat) { drawPad(c, x, y, tx, ty); return; } const L = tileAt(tx - 1, ty) !== c, R = tileAt(tx + 1, ty) !== c, a0 = ctx.globalAlpha;
   if (TRIO[stage.th.pads]) { drawTrioPad(c, x, y, tx, ty, L, R); return; }
   switch (stage.th.pads) {
     case "temp":
@@ -89,30 +93,34 @@ function drawIsleBack() {
   for (const s of isl.scales) { const x = s.x - cam.x; if (x < -90 || x > VW + 90) continue; const y = s.y - 74, a = Math.atan2(-s.d, 50); rrect(x - 3, y, 6, 140, 2); paint(cel(["#fff3c8", "#e8b84a", "#8a5a20"], x - 3, 0, x + 3, 0), 1.4); at(x, y, a, () => { rrect(-42, -2.4, 84, 4.8, 2.4); paint(cel(["#fff3c8", "#e8b84a", "#8a5a20"], 0, -3, 0, 3), 1.4); }); disc(x, y, 5); paint("#8ff0ff", 1.4); ctx.strokeStyle = "#e8d8a8"; ctx.lineWidth = 1; for (const [m, k] of [[s.L, -1], [s.R, 1]]) { const X = m.x + 24 - cam.x, tx = x + k * 40 * Math.cos(a), ty = y + k * 40 * Math.sin(a); ctx.beginPath(); ctx.moveTo(tx, ty); ctx.lineTo(X - 20, m.y); ctx.moveTo(tx, ty); ctx.lineTo(X + 20, m.y); ctx.stroke(); } }
 }
 function drawIsleFront() {
+  if (!stage.th.mix) return isleFront(); const all = isl.btns, seen = new Set(); for (let tx = Math.max(0, Math.floor(cam.x / 16)); tx <= (cam.x + VW) / 16; tx++) { const i = isl.rule[tx]; if (i >= 0 && !seen.has(i)) { seen.add(i); mixAt(tx); isl.btns = all.filter(b => isl.rule[b.x >> 4] === i); isleFront(i); } } isl.btns = all; mixMe();
+}
+function isleFront(per) {
   const th = stage.th; if (th.pads === "pan") { isl.btns.forEach(drawSewBtn); return; }
   for (const b of isl.btns) { const x = b.x - cam.x + 8, y = b.y + 16, on = isl.temp === (b.k === "H" ? 1 : -1), c = b.k === "H" ? "#ff5a3a" : "#4fc8ff"; if (x < -20 || x > VW + 20) continue; glow(x, y - 6, on ? 12 : 22 + Math.sin(frame * 0.12) * 4, c, on ? 0.3 : 0.8); rrect(x - 9, y - 4, 18, 4, 1.4); paint("#5a6478", 1.3); rrect(x - 6.5, y - (on ? 6 : 10), 13, on ? 3 : 7, 2.4); paint(cel([lite(c, 0.6), c, dark(c, 0.4)], x, y - 10, x, y - 3), 1.3); if (!on) T(b.k === "H" ? "뜨겁게" : "차갑게", x, y - 24, { size: 8.5, align: "center", color: lite(c, 0.5) }); }
   if (th.pads === "tide") {
-    const lv = tideL(frame), Y = 219 - lv * 34; for (let tx = Math.max(0, Math.floor(cam.x / 16)); tx <= Math.min(stage.W - 1, (cam.x + VW) / 16); tx++) if (map[13][tx] === ".") { const x = tx * 16 - cam.x; for (let i = 0; i < 16; i += 4) { const wx = tx * 16 + i, y = Y + Math.sin(wx * 0.06 + frame * 0.05) * 1.6 + Math.sin(wx * 0.15 - frame * 0.07) * 0.8; ctx.fillStyle = "rgba(38,120,200,0.62)"; ctx.fillRect(x + i, y, 4.1, SH - y + 2); ctx.fillStyle = "rgba(230,250,255,0.85)"; ctx.fillRect(x + i, y - 0.6, 4.1, 1.5); } }
+    const lv = tideL(frame), Y = 219 - lv * 34; for (let tx = Math.max(0, Math.floor(cam.x / 16)); tx <= Math.min(stage.W - 1, (cam.x + VW) / 16); tx++) if (map[13][tx] === "." && (per === undefined || isl.rule[tx] === per)) { const x = tx * 16 - cam.x; for (let i = 0; i < 16; i += 4) { const wx = tx * 16 + i, y = Y + Math.sin(wx * 0.06 + frame * 0.05) * 1.6 + Math.sin(wx * 0.15 - frame * 0.07) * 0.8; ctx.fillStyle = "rgba(38,120,200,0.62)"; ctx.fillRect(x + i, y, 4.1, SH - y + 2); ctx.fillStyle = "rgba(230,250,255,0.85)"; ctx.fillRect(x + i, y - 0.6, 4.1, 1.5); } }
     if (state === "play" && !cam.lock && !zoneOn()) inUI(1, 0, () => { const up = ((frame % TIDE) + TIDE) % TIDE; rrect(SW - 62, 22, 56, 14, 6); ctx.fillStyle = "rgba(8,16,44,0.7)"; ctx.fill(); ctx.fillStyle = "#4f9aff"; ctx.fillRect(SW - 58, 33 - lv * 8, 8, 1 + lv * 8); T(up < 100 ? "썰물" : up < 190 ? "밀물 온다!" : up < 290 ? "밀물" : "물 빠진다!", SW - 28, 24, { size: 8.8, align: "center", color: up >= 100 && up < 190 || up >= 290 ? "#ffe14a" : "#d8f0ff" }); });
   }
   if (th.pads === "brush" && isl.strokes) for (const s of isl.strokes) if (s.bx !== null && s.bx < s.x1) isleBrush(s.bx - cam.x, s.ty * TILE + 4 + Math.sin(frame * 0.3) * 1.5);
 }
 
 /* ============ 섬마다 하나뿐인 장면 ============ */
-const EVT2 = { sci: ["실험 약품이 차오른다! 위로, 위로!", "실험실 탈출 성공!"], eng: ["상승 기류! 점프를 꾹 누르면 떠올라요", "Good job! 하늘 날기 성공!"], soc: ["지구본이 굴러와요! 앞만 보고 달려!", "지구 한 바퀴 성공!"], moral: ["양심의 등불 곁에서 멀어지지 마세요", "떳떳하게 빠져나왔다!"], kor: ["먹물 용 등에 타요! 붓은 미끄러져 피하기", "멋진 글 한 줄이 됐어요!"] };
+const EVT2 = { final: ["졸업 시험! 열 과목, 한 문제씩!", "졸업 시험 통과! 이제 마지막이다!"], sci: ["실험 약품이 차오른다! 위로, 위로!", "실험실 탈출 성공!"], eng: ["상승 기류! 점프를 꾹 누르면 떠올라요", "Good job! 하늘 날기 성공!"], soc: ["지구본이 굴러와요! 앞만 보고 달려!", "지구 한 바퀴 성공!"], moral: ["양심의 등불 곁에서 멀어지지 마세요", "떳떳하게 빠져나왔다!"], kor: ["먹물 용 등에 타요! 붓은 미끄러져 피하기", "멋진 글 한 줄이 됐어요!"] };
 const evt = z => EVT2[curDef.id] || EVT[z.kind], ANSN = 6;
-function pickAnswer(z) { if (!z.bag || !z.bag.length) z.bag = MATHQ.slice().sort(() => Math.random() - 0.5); const [q, a, no] = z.bag.pop(); z.q = { q, a, L: [a, ...no].sort(() => Math.random() - 0.5) }; z.a0 = z.t; z.lim = [420, 340, 270][save.diff] - z.r * 10; }
+const exam = () => curDef.final, ansN = () => exam() ? 10 : ANSN;
+function pickAnswer(z) { if (exam()) { const b = BOSSES[z.r % 10], l = EXAMQ[b.id], [q, a, no] = l[Math.random() * l.length | 0]; z.q = { q, a, sub: b, L: [a, ...no].sort(() => Math.random() - 0.5) }; z.a0 = z.t; z.lim = [420, 340, 280][save.diff] - z.r * 5; return; } if (!z.bag || !z.bag.length) z.bag = MATHQ.slice().sort(() => Math.random() - 0.5); const [q, a, no] = z.bag.pop(); z.q = { q, a, L: [a, ...no].sort(() => Math.random() - 0.5) }; z.a0 = z.t; z.lim = [420, 340, 270][save.diff] - z.r * 10; }
 function updAnswer(z) {
-  const p = player; if (!z.q) { if (z.t < 50) return; z.r = z.r || 0; pickAnswer(z); sfx.check(); } const q = z.t - z.a0, ok = z.q.L.indexOf(z.q.a), k = clamp(Math.floor((p.x + 6 - z.L) / 64), 0, 3);
+  const p = player; if (!z.q) { if (z.t < (exam() ? 120 : 50)) return; z.r = z.r || 0; pickAnswer(z); sfx.check(); } const q = z.t - z.a0, ok = z.q.L.indexOf(z.q.a), k = clamp(Math.floor((p.x + 6 - z.L) / 64), 0, 3);
   if (q === z.lim - 60 || q === z.lim - 30) sfx.tell(); if (q === z.lim) { sfx.big(); shake = 8; for (let i = 0; i < 4; i++) burst(z.L + i * 64 + 32, FL - 4, i === ok ? "#8affa0" : "#ff5a7a", 10, 3); if (k === ok) { piano(z.r, 0.14); piano(z.r + 2, 0.14); } }
   if (q >= z.lim && q < z.lim + 40 && k !== ok && p.y + p.h > FL - 84) hurtPlayer(3, p.x + 6 - p.face * 8);
-  if (q >= z.lim + 70) { z.r++; if (z.r >= ANSN) { endZone(z); z.q = null; return; } pickAnswer(z); }
+  if (q >= z.lim + 70) { z.r++; if (z.r >= ansN()) { endZone(z); z.q = null; return; } pickAnswer(z); }
 }
 function drawAnswer(z) {
   const X = z.L - cam.x; if (!z.q) { inUI(0.5, 0, () => T("정답 발판 위에 서요!", SW / 2, 44, { size: 13, align: "center", color: "#ffe9a8" })); return; } const q = z.t - z.a0, ok = z.q.L.indexOf(z.q.a), done = q >= z.lim, left = z.lim - q, C = ["#ff6a7a", "#ffc93c", "#5fd86a", "#5f9aff"], k = clamp(Math.floor((player.x + 6 - z.L) / 64), 0, 3);
-  z.q.L.forEach((s, i) => { const x = X + i * 64, c = C[i], on = i === k; const g = ctx.createLinearGradient(0, FL - 60, 0, FL); g.addColorStop(0, rgba(c, 0)); g.addColorStop(1, rgba(c, done ? (i === ok ? 0.7 : 0.1) : on ? 0.5 : 0.22)); ctx.fillStyle = g; ctx.fillRect(x + 1, FL - 60, 62, 60); ctx.fillStyle = INK; ctx.fillRect(x, FL - 3, 64, 8); ctx.fillStyle = done && i !== ok ? "#3a2a4a" : c; ctx.fillRect(x + 1.5, FL - 2, 61, 6); rrect(x + 9, FL - 62, 46, 20, 6); ctx.fillStyle = done && i === ok ? "#1f7a4a" : "rgba(16,10,48,0.92)"; ctx.fill(); ctx.strokeStyle = on ? "#ffffff" : c; ctx.lineWidth = on ? 1.8 : 1.2; ctx.stroke(); T(s, x + 32, FL - 58, { size: 13, align: "center", color: done && i !== ok ? "#7a6a9a" : "#ffffff", max: 42 });
+  z.q.L.forEach((s, i) => { const x = X + i * 64, c = C[i], on = i === k; const g = ctx.createLinearGradient(0, FL - 60, 0, FL); g.addColorStop(0, rgba(c, 0)); g.addColorStop(1, rgba(c, done ? (i === ok ? 0.7 : 0.1) : on ? 0.5 : 0.22)); ctx.fillStyle = g; ctx.fillRect(x + 1, FL - 60, 62, 60); ctx.fillStyle = INK; ctx.fillRect(x, FL - 3, 64, 8); ctx.fillStyle = done && i !== ok ? "#3a2a4a" : c; ctx.fillRect(x + 1.5, FL - 2, 61, 6); const lw = exam() ? 58 : 46; rrect(x + 32 - lw / 2, FL - 62, lw, 20, 6); ctx.fillStyle = done && i === ok ? "#1f7a4a" : "rgba(16,10,48,0.92)"; ctx.fill(); ctx.strokeStyle = on ? "#ffffff" : c; ctx.lineWidth = on ? 1.8 : 1.2; ctx.stroke(); T(s, x + 32, FL - 58, { size: 13, align: "center", color: done && i !== ok ? "#7a6a9a" : "#ffffff", max: lw - 4 });
     if (done && i !== ok && q < z.lim + 46) { const e = Math.min(1, (q - z.lim) / 5) * Math.min(1, (z.lim + 46 - q) / 8); for (let j = 0; j < 4; j++) { const h = (44 + (j * 13) % 20) * e; poly([[x + 4 + j * 15, FL], [x + 11 + j * 15, FL - h], [x + 18 + j * 15, FL]]); paint(cel(["#ffffff", "#c8a8ff", "#5a2fb4"], x, FL - 50, x, FL), 1.3); } glow(x + 32, FL - 20, 44, "#a87aff", 0.6 * e); } });
-  inUI(0.5, 0, () => { rrect(SW / 2 - 62, 32, 124, 34, 8); ctx.fillStyle = "rgba(16,10,48,0.92)"; ctx.fill(); ctx.strokeStyle = "#ffd34d"; ctx.lineWidth = 1.6; ctx.stroke(); T(done ? `${z.q.q}${z.q.q.includes("?") || z.q.q.includes("□") ? " → " : " = "}${z.q.a}` : z.q.q + (z.q.q.includes("?") || z.q.q.includes("□") ? "" : " = ?"), SW / 2, 37, { size: 16, align: "center", max: 116, color: done ? "#8affa0" : "#ffffff" }); const w = 108 * clamp(left / z.lim, 0, 1); ctx.fillStyle = left < 60 ? "#ff5a6a" : "#ffd34d"; ctx.fillRect(SW / 2 - 54, 59, w, 3); for (let i = 0; i < ANSN; i++) { disc(SW / 2 + (i - (ANSN - 1) / 2) * 10, 72, 3); ctx.fillStyle = i < z.r || (i === z.r && done) ? "#ffd34d" : "rgba(12,6,32,0.7)"; ctx.fill(); ctx.strokeStyle = "#ffe9a8"; ctx.lineWidth = 0.8; ctx.stroke(); } });
+  inUI(0.5, 0, () => { const N = ansN(), B = exam() ? 104 : 62; rrect(SW / 2 - B, 32, B * 2, 34, 8); ctx.fillStyle = "rgba(16,10,48,0.92)"; ctx.fill(); ctx.strokeStyle = "#ffd34d"; ctx.lineWidth = 1.6; ctx.stroke(); if (exam()) { T(`${z.r + 1}교시 ${z.q.sub.sub}`, SW / 2, 21, { size: 9.5, align: "center", color: lite(z.q.sub.col, 0.4) }); T(done ? "정답: " + z.q.a : z.q.q, SW / 2, 38.5, { size: 13.5, align: "center", max: 200, color: done ? "#8affa0" : "#ffffff" }); } else T(done ? `${z.q.q}${z.q.q.includes("?") || z.q.q.includes("□") ? " → " : " = "}${z.q.a}` : z.q.q + (z.q.q.includes("?") || z.q.q.includes("□") ? "" : " = ?"), SW / 2, 37, { size: 16, align: "center", max: 116, color: done ? "#8affa0" : "#ffffff" }); const w = 108 * clamp(left / z.lim, 0, 1); ctx.fillStyle = left < 60 ? "#ff5a6a" : "#ffd34d"; ctx.fillRect(SW / 2 - 54, 59, w, 3); for (let i = 0; i < N; i++) { disc(SW / 2 + (i - (N - 1) / 2) * 10, 72, 3); ctx.fillStyle = i < z.r || (i === z.r && done) ? "#ffd34d" : "rgba(12,6,32,0.7)"; ctx.fill(); ctx.strokeStyle = "#ffe9a8"; ctx.lineWidth = 0.8; ctx.stroke(); } });
 }
 function drawGlobe(z, x) { const r = 62, y = FL - r + 6; for (let i = 0; i < 5; i++) { disc(x - 40 - i * 16 + Math.sin(frame * 0.2 + i) * 4, FL - 6 - i % 2 * 5, 12 + i * 2); ctx.fillStyle = "rgba(220,190,140,0.4)"; ctx.fill(); } ctx.fillStyle = "#0b0620"; if (x > 60) { const g = ctx.createLinearGradient(0, 0, x - 50, 0); g.addColorStop(0, "rgba(8,6,30,0.8)"); g.addColorStop(1, "rgba(8,6,30,0)"); ctx.fillStyle = g; ctx.fillRect(-10, 0, x - 40, SH); } glow(x - r + 12, y, r * 1.5, "#5fb8ff", 0.5); const im = ART.b_turtle_9; if (im) at(x - r + 12, y + Math.sin(frame * 0.4) * 1.5, z.cx * 0.016, () => ctx.drawImage(im, -r, -r, r * 2, r * 2)); if (frame % 3 === 0) parts.push({ x: z.cx - 20, y: FL - 2, vx: rnd(-2, 1), vy: rnd(-3, -1), life: 20, max: 20, color: "#d8b888", size: 2.2 }); }
 function hangBrush(x, s) { ctx.strokeStyle = INK; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(x, -4); ctx.lineTo(x + s * 0.4, 66); ctx.stroke(); ctx.strokeStyle = "#e8c878"; ctx.lineWidth = 1.4; ctx.stroke(); at(x + s * 0.4, 149, s * 0.02, () => { ctx.scale(1.7, 1.7); isleBrush(0, 0, 0); }); if (frame % 40 === 0) parts.push({ x: x + cam.x, y: 153, vx: 0, vy: 0.8, life: 30, max: 30, color: "#2a3068", size: 2 }); }

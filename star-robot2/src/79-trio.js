@@ -107,12 +107,17 @@ function trioDo(b, a) {
   }
   return 0;
 }
+/* 최종 대빵: 과목 공격을 쓸 때 그 섬 대빵이 홀로그램 조교로 나와요 */
+const SUBJ = { glyphs: "kor", inkwave: "kor", abc: "eng", shout: "eng", circle: "math", ray: "math", mount: "soc", flags: "soc", flask: "sci", beams: "moral", lightfan: "moral", stitch: "prac", mixcol: "art", splat: "art", whistle: "pe", hurdles: "pe", hoops: "pe", notes: "music" };
+for (const [k, v] of Object.entries({ glyphs: "국어! 받아쓰기 시작!", abc: "영어! 따라 읽어 봐!", shout: "영어! 크게 읽어 봐!", circle: "수학! 원 밖으로 나가 봐!", mount: "사회! 산맥이 솟는다!", flags: "사회! 땅에 깃발 꽂기!", flask: "과학! 실험 시간이다!", beams: "도덕! 바른 자리에 서라!", stitch: "실과! 바늘 조심해라!", whistle: "체육! 호루라기 불면 멈춰!", hurdles: "체육! 허들 넘기!", notes: "음악! 다 같이 합창!" })) QUIP[k] = v;
 function trioTick(b) {
+  if (b.def.final) { if (b.atk > 0 && b.last !== b.holoL && SUBJ[b.last]) { hazards.push({ type: "holo", x: 0, t: 0, id: SUBJ[b.last], s: player.x + 6 < (roomL() + roomR()) / 2 ? 1 : -1 }); sfx.zap(); } b.holoL = b.atk > 0 ? b.last : null; }
   if (hazards.some(h => h.type === "whistle" || h.type === "mixcol")) { b.atk = Math.max(b.atk, 0.3); if (b.onGround) b.vx = 0; }
 }
 function trioHazard(h) {
   const p = player, x = p.x + 6, foot = p.y + p.h, t = h.t;
   switch (h.type) {
+    case "holo": if (t > 84) h.dead = true; break;
     case "panhit": { const b = h.b; h.x = b.x + b.w / 2; if (t > 1 && t < 13 && (x - h.x) * h.d > 4 && (x - h.x) * h.d < 58 && foot > b.y + 4) hurtPlayer(4, h.x); if (t > 20) h.dead = true; break; }
     case "sew": if (t === 34) { sfx.crack(); shake = Math.max(shake, 3); burst(h.x, FL - 2, "#ffe0a0", 4, 1.8); } if (t >= 34 && t < 46 && Math.abs(x - h.x) < 9) hurtPlayer(3, h.x); if (t > 58) h.dead = true; break;
     case "puddle": if (t > 6 && t < 70 && Math.abs(x - h.x) < 17 && foot > FL - 8) hurtPlayer(2, h.x); if (t > 80) h.dead = true; break;
@@ -125,6 +130,7 @@ function trioHazard(h) {
 function drawTrioHazard(h, x) {
   const t = h.t;
   switch (h.type) {
+    case "holo": { const d = BOSSES.find(q => q.id === h.id), k = Math.min(1, t / 10, (84 - t) / 14), X = (h.s > 0 ? roomR() - 34 : roomL() + 34) - cam.x; ctx.save(); ctx.globalAlpha = 0.5 * k; poly([[X - 7, FL], [X + 7, FL], [X + 34, FL - 72], [X - 34, FL - 72]]); const g = ctx.createLinearGradient(0, FL, 0, FL - 72); g.addColorStop(0, rgba("#8ff0ff", 0.7)); g.addColorStop(1, rgba("#8ff0ff", 0)); ctx.fillStyle = g; ctx.fill(); ctx.globalAlpha = (0.72 + 0.12 * Math.sin(frame * 0.7)) * k; drawBossArt(d.art, X, FL - 4, -h.s, 1, { t: frame, atk: 1 }, null); ctx.globalAlpha = 0.25 * k; ctx.fillStyle = "#a8f0ff"; for (let i = 0; i < 9; i++) ctx.fillRect(X - 32, FL - 70 + ((i * 8 + frame * 0.5) % 70), 64, 1); ctx.restore(); T(d.sub + " 조교", X, FL - 84, { size: 9, align: "center", color: lite(d.col, 0.4), alpha: k }); break; }
     case "panhit": { const k = clamp((20 - t) / 10, 0, 1), y = (h.b.y || 0) + 24; if (t < 1) break; ctx.save(); ctx.globalAlpha *= k; ctx.lineCap = "round"; for (const [w, c] of [[13, "rgba(255,170,80,0.5)"], [7, "#ffe0a0"], [3, "#ffffff"]]) { ctx.strokeStyle = c; ctx.lineWidth = w * k; ctx.beginPath(); for (let i = 0; i <= 10; i++) { const a = -2 + Math.min(1, t / 9) * 2.5 * i / 10; ctx.lineTo(x + h.d * Math.cos(a) * 46, y + Math.sin(a) * 40); } ctx.stroke(); } ctx.restore(); break; }
     case "sew": { const dn = t < 28 ? 0 : t < 35 ? (t - 28) / 7 : t < 46 ? 1 : 1 - (t - 46) / 12; if (t < 34) { ctx.fillStyle = rgba("#ffb04a", (frame >> 2) % 2 ? 0.32 : 0.13); ctx.fillRect(x - 9, 0, 18, FL); disc(x, FL - 1, 8, 2.2); ctx.fillStyle = rgba("#ff5a5a", 0.6); ctx.fill(); } if (dn > 0) { const Y = -30 + (FL + 28) * dn; ctx.fillStyle = INK; ctx.fillRect(x - 4.4, -20, 8.8, Math.max(0, Y + 4)); ctx.fillStyle = cel(["#ffffff", "#b8c4dc", "#5a6684"], x - 3, 0, x + 4, 0); ctx.fillRect(x - 3, -20, 6, Math.max(0, Y + 4)); poly([[x - 4.6, Y - 17], [x + 4.6, Y - 17], [x, Y + 1]]); paint("#eef4ff", 1.2); disc(x, Y - 32, 1.3, 6); ctx.fillStyle = "#2a3040"; ctx.fill(); ctx.strokeStyle = "#ff5a5a"; ctx.lineWidth = 1.4; ctx.beginPath(); ctx.moveTo(x, Y - 32); ctx.quadraticCurveTo(x + 18, Y - 60, x + 8, -4); ctx.stroke(); } break; }
     case "puddle": { const k = Math.min(1, t / 6) * Math.min(1, (80 - t) / 12), c = PCOL[h.c]; glow(x, FL - 4, 24, c, 0.5 * k); blob([[x - 19 * k, FL + 1, 1], [x - 12 * k, FL - 5 * k], [x - 3, FL - 7.5 * k + Math.sin(t * 0.2) * 0.8], [x + 9 * k, FL - 5.4 * k], [x + 19 * k, FL + 1, 1]]); paint(cel([lite(c, 0.45), c, dark(c, 0.25)], 0, FL - 8, 0, FL), 1.4); disc(x - 5, FL - 4 * k, 2.6 * k, 1); ctx.fillStyle = "rgba(255,255,255,0.75)"; ctx.fill(); break; }

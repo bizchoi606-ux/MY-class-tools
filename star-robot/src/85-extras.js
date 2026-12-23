@@ -130,7 +130,7 @@ function updateSettings(t) {
   switch (menuIdx) {
     case 0: vol.m = go ? (vol.m + 1) % 6 : clamp(vol.m + d, 0, 5); save.vm = vol.m; applyVol(); break; case 1: vol.s = go ? (vol.s + 1) % 6 : clamp(vol.s + d, 0, 5); save.vs = vol.s; applyVol(); sfx.big(); break;
     case 2: save.diff = (save.diff + d + 3) % 3; break; case 3: save.dot = !save.dot; break; case 4: save.calm = !save.calm; break; case 5: if (go) openStory(() => { state = "title"; st = 0; menuIdx = 0; }); return;
-    case 6: if (!go) return; if (sure <= 0) { sure = 200; sfx.buzz(); return; } save = { cleared: [], diff: save.diff, dot: save.dot, look: 2, mute: save.mute, calm: save.calm, vm: save.vm, vs: save.vs }; fixSave(); wearSkin(mySkin()); writeSave(); sure = 0; sfx.boom(); state = "title"; st = 0; menuIdx = 0; return;
+    case 6: if (!go) return; if (sure <= 0) { sure = 200; sfx.buzz(); return; } newGame(); sure = 0; sfx.boom(); state = "title"; st = 0; menuIdx = 0; return;
     case 7: if (go) { state = "title"; st = 0; menuIdx = 0; sfx.select(); } return;
   } writeSave(); sfx.menu();
 }

@@ -4558,7 +4558,7 @@ function updateSettings(t) {
   switch (menuIdx) {
     case 0: vol.m = go ? (vol.m + 1) % 6 : clamp(vol.m + d, 0, 5); save.vm = vol.m; applyVol(); break; case 1: vol.s = go ? (vol.s + 1) % 6 : clamp(vol.s + d, 0, 5); save.vs = vol.s; applyVol(); sfx.big(); break;
     case 2: save.diff = (save.diff + d + 3) % 3; break; case 3: save.dot = !save.dot; break; case 4: save.calm = !save.calm; break; case 5: if (go) openStory(() => { state = "title"; st = 0; menuIdx = 0; }); return;
-    case 6: if (!go) return; if (sure <= 0) { sure = 200; sfx.buzz(); return; } save = { cleared: [], diff: save.diff, dot: save.dot, look: 2, mute: save.mute, calm: save.calm, vm: save.vm, vs: save.vs }; fixSave(); wearSkin(mySkin()); writeSave(); sure = 0; sfx.boom(); state = "title"; st = 0; menuIdx = 0; return;
+    case 6: if (!go) return; if (sure <= 0) { sure = 200; sfx.buzz(); return; } newGame(); sure = 0; sfx.boom(); state = "title"; st = 0; menuIdx = 0; return;
     case 7: if (go) { state = "title"; st = 0; menuIdx = 0; sfx.select(); } return;
   } writeSave(); sfx.menu();
 }
@@ -4635,26 +4635,50 @@ function endInput(keepTap) { if (!keepTap) { for (const k in keys) prevKeys[k] =
 function goSelect() { state = "select"; st = 0; rush = -1; writeSave(); Music.play("select"); sfx.select(); }
 const ok = () => edge("start") || edge("jump") || edge("shoot");
 
-let sure = 0;
+let sure = 0, fresh = 0; // fresh: '처음부터' 확인 창 (0 닫힘, 1 아니요, 2 네)
+const played = () => !!(save.cleared.length || save.bits || save.story);
+function newGame() { save = { cleared: [], diff: save.diff, dot: save.dot, look: 2, mute: save.mute, calm: save.calm, vm: save.vm, vs: save.vs }; fixSave(); wearSkin(mySkin()); writeSave(); } // 소리, 난이도 같은 설정은 그대로 둬요
 function titleOpts() {
   const n = save.cleared.filter(id => id !== "final").length;
-  return [{ id: "cont", label: save.cleared.length || save.bits || save.story ? `이어하기 (${n}/10)` : "시작하기" }, { id: "crew", label: save.picked ? `캐릭터 · ${HERO.name}` : "캐릭터 고르기" }, { id: "practice", label: "연습하기" }, { id: "dex", label: "캐릭터 도감" }, { id: "deco", label: "꾸미기 · 도전 과제" }, { id: "set", label: "설정" }];
+  const two = [{ id: "cont", label: played() ? `이어하기 (${n}/10)` : "이어하기 (기록 없음)", off: !played() }, { id: "new", label: "처음부터 시작하기" }]; if (!played()) two.reverse();
+  return [...two, { id: "crew", label: save.picked ? `캐릭터 · ${HERO.name}` : "캐릭터 고르기" }, { id: "practice", label: "연습하기" }, { id: "dex", label: "캐릭터 도감" }, { id: "deco", label: "꾸미기 · 도전 과제" }, { id: "set", label: "설정" }];
 }
-const TY0 = 110, TYS = 15.6;
+const TY0 = 110, TYS = 14.5;
 function updateTitle(t) {
   Music.play("title");
+  if (fresh) { askFresh(t); return; }
   const n = titleOpts().length; menuIdx = Math.min(menuIdx, n - 1);
   if (edge("up")) { menuIdx = (menuIdx + n - 1) % n; sfx.menu(); }
   if (edge("down")) { menuIdx = (menuIdx + 1) % n; sfx.menu(); }
   let go = ok(); if (t && t.x > 118) { const i = Math.floor((t.y - TY0 + 2) / TYS); if (i >= 0 && i < n) { menuIdx = i; go = true; } }
   if (!go || st < 15) return;
-  const id = titleOpts()[menuIdx].id, prac = () => { rush = -1; startStage(PRACTICE); };
+  const id = titleOpts()[menuIdx].id;
   if (id === "crew") openCrew(() => { state = "title"; st = 0; menuIdx = 0; });
   else if (id === "dex") { state = "dex"; st = 0; dexPage = 0; dexBr = CREW.indexOf(HERO); sfx.select(); }
-  else if (id === "practice") { sfx.select(); prac(); }
+  else if (id === "practice") { sfx.select(); rush = -1; startStage(PRACTICE); }
   else if (id === "deco") { state = "deco"; st = 0; deco = 0; selSkin = SKINS.indexOf(mySkin()); sfx.select(); }
   else if (id === "set") { state = "settings"; st = 0; menuIdx = 0; sfx.select(); }
-  else { selIdx = 0; sfx.select(); const go = goSelect, pick = save.picked ? go : () => openCrew(go); if (!save.story) openStory(pick); else pick(); }
+  else if (id === "new" && played()) { fresh = 1; st = 0; sfx.buzz(); }
+  else if (id === "cont" && !played()) sfx.buzz();
+  else startGame();
+}
+function startGame() {
+  const prac = () => { rush = -1; startStage(PRACTICE); };
+  selIdx = 0; sfx.select(); const go = goSelect, pick = save.picked ? go : () => openCrew(go); if (!save.story) openStory(pick); else pick();
+}
+const FRESH = [{ x: 38, label: "아니요" }, { x: 134, label: "네, 처음부터" }];
+function askFresh(t) {
+  if (edge("left") || edge("right") || edge("up") || edge("down")) { fresh = 3 - fresh; sfx.menu(); }
+  let go = ok(); if (t) FRESH.forEach((b, i) => { if (t.x > b.x && t.x < b.x + 84 && t.y > 122 && t.y < 146) { fresh = i + 1; go = true; } });
+  if (edge("dash")) { fresh = 1; go = true; }
+  if (!go || st < 15) return;
+  const yes = fresh === 2; fresh = 0; st = 0; menuIdx = 0;
+  if (yes) { newGame(); startGame(); } else sfx.menu();
+}
+function drawFresh() {
+  ctx.fillStyle = "rgba(10,4,32,0.72)"; full(); panel(28, 70, 200, 86, true);
+  T("처음부터 시작할까요?", SW / 2, 78, { size: 14, align: "center", color: "#ffd34d" }); T("지금까지의 기록이 모두 지워져요", SW / 2, 100, { size: 10.5, align: "center", color: "#ffffff" });
+  FRESH.forEach((b, i) => { const s = fresh === i + 1; panel(b.x, 124, 84, 20, s, i ? "#ff5a6a" : undefined); T(b.label, b.x + 42, 128, { size: 11, align: "center", color: s ? "#ffffff" : "#b8acd8" }); });
 }
 const finalOpen = () => BOSSES.every(b => save.cleared.includes(b.id));
 const cellPos = i => ({ x: 7 + (i % 4) * 61.5, y: 21 + (i >> 2) * 77 });
@@ -4734,9 +4758,10 @@ function drawTitle() { // 아직 안 골랐으면 일곱 명이 돌아가며 앞
   glow(60, 140, 56 + Math.sin(frame * 0.09) * 6, HERO.col, 0.5); heroArt(60, 219 + bob, 156, HERO.id);
   for (let i = 0; i < 12; i++) { const k = ((frame * 0.006 + i * 0.083) % 1); ctx.globalAlpha = Math.sin(k * Math.PI) * 0.9; ctx.fillStyle = i % 3 ? lite(HERO.col, 0.3) : "#fff0a8"; disc(8 + (i * 41) % 112 - k * 18, 208 - k * 150, 0.7 + i % 3 * 0.35); ctx.fill(); } ctx.globalAlpha = 1;
   if (!drawArt("logo", 176, 98 + Math.sin(frame * 0.03) * 0.8, 88)) T("식세븐즈 2", 176, 36, { size: 38, align: "center", color: "#ffc93c", ink: "#a8300c", lw: 0.18 });
+  if (fresh) { drawFresh(); return; } // 글자는 맨 위에 그려져서, 뒤쪽 메뉴 글자는 잠깐 빼 둬요
   T("사라진 시간표", 185, 98, { size: 9.5, align: "center", color: "#d8c8ff" });
-  drawTwo(); titleOpts().forEach((o, i) => { const y = TY0 + i * TYS, s = i === menuIdx; if (s) { panel(120, y - 1.8, 130, 14.6, true); } T(o.label, 185, y, { size: 11, align: "center", color: s ? "#ffffff" : "#b8acd8", max: 122 }); });
-  ico("i_star", 134, 212, 9.5); T(save.bits, 141, 207, { size: 10, color: "#ffe9a8" }); T(`교과서 ${save.seeds.length}/10`, 249, 207, { size: 10, align: "right", color: "#a8f0ff" });
+  drawTwo(); titleOpts().forEach((o, i) => { const y = TY0 + i * TYS, s = i === menuIdx; if (s) { panel(120, y - 1.8, 130, 14.4, true); } T(o.label, 185, y, { size: 11, align: "center", color: o.off ? "#756a98" : s ? "#ffffff" : "#b8acd8", max: 122 }); });
+  ico("i_star", 134, 217, 9.5); T(save.bits, 141, 212, { size: 10, color: "#ffe9a8" }); T(`교과서 ${save.seeds.length}/10`, 249, 212, { size: 10, align: "right", color: "#a8f0ff" });
 }
 const PORT = { crane: [0, 66, 1.06], parrot: [0, 60, 1.05], spider: [0, 58, 1.02], turtle: [0, 58, 1.05], chameleon: [0, 62, 1.08], deer: [0, 66, 1.02], raccoon: [0, 60, 1.08], peacock: [0, 64, 1.02], kangaroo: [0, 64, 1.05], whale: [0, 64, 1], lion: [-1, 64, 1.06], penguin: [0, 62, 1.1], fox: [2, 63, 1.08], eagle: [0, 60, 1.04], octo: [0, 58, 1.04], mantis: [0, 62, 1.03], gorilla: [0, 59, 1.01], bat: [0, 58, 1.05], emperor: [0, 72, 1.02] };
 function drawSelect() {

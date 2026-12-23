@@ -365,10 +365,10 @@ function updateEnemies() {
       case "diver": if (!e.mode) { if (Math.abs(dx) < 46 && pcy > e.y) { e.mode = 1; e.vy = 1.2; e.tyy = pcy - 6; sfx.wind(); } } else { e.dir = dx > 0 ? 1 : -1; if (e.y < e.tyy) { e.y += e.vy; e.vy = Math.min(e.vy + 0.14, 3.4); } e.x += e.dir * 1.15; e.y += Math.sin(e.t * 0.1) * 0.5; } break;
       case "mine": e.y = e.baseY + Math.sin(e.t * 0.03 + e.seed) * 14; break;
       case "golem": {
-        e.vy = Math.min(e.vy + g, 6); const was = e.onGround;
-        if (e.onGround) { e.dir = dx > 0 ? 1 : -1; e.vx = 0; if (Math.abs(dx) < 170 && --e.cd <= 0) { e.k = (e.k || 0) + 1; e.cd = 96; if (e.k % 3) { e.vy = -4.9; e.vx = clamp(dx / 40, -1.7, 1.7); } else { for (const a of [-0.35, 0, 0.35]) eb({ x: cx, y: e.y + 16, vx: e.dir * 2 * Math.cos(a), vy: 2 * Math.sin(a), r: 4.4, dmg: 3 }); sfx.pew(); } } }
+        e.vy = Math.min(e.vy + g, 6); const was = e.onGround; if (e.lag > 0) e.lag--; if (e.shot > 0) e.shot--;
+        if (e.onGround) { e.dir = dx > 0 ? 1 : -1; e.vx = Math.abs(dx) < 170 && Math.abs(dx) > 34 && e.cd > 24 && !e.lag && !e.shot ? e.dir * 0.36 : 0; if (e.vx && edgeAhead(e)) e.vx = 0; if (Math.abs(dx) < 170 && --e.cd <= 0) { e.k = (e.k || 0) + 1; e.cd = 96; if (e.k % 3) { e.vy = -4.9; e.vx = clamp(dx / 40, -1.7, 1.7); } else { for (const a of [-0.35, 0, 0.35]) eb({ x: cx, y: e.y + 16, vx: e.dir * 2 * Math.cos(a), vy: 2 * Math.sin(a), r: 4.4, dmg: 3 }); e.shot = 16; sfx.pew(); } } }
         const v = e.vx; moveBody(e); e.vx = v;
-        if (!was && e.onGround && e.t > 20) { shake = 9; sfx.stomp(); for (const d of [-1, 1]) eb({ x: cx + d * 10, y: e.y + e.h - 6, r: 6, vx: d * 1.9, dmg: 3, kind: "wave", wall: true, life: 60 }); } break;
+        if (!was && e.onGround && e.t > 20) { shake = 9; e.lag = 14; sfx.stomp(); for (const d of [-1, 1]) eb({ x: cx + d * 10, y: e.y + e.h - 6, r: 6, vx: d * 1.9, dmg: 3, kind: "wave", wall: true, life: 60 }); } break;
       }
       case "lava": if (e.y >= e.y0 && --e.cd <= 0) { e.vy = -6.4; e.cd = 80; if (Math.abs(dx) < 140) sfx.fire(); } if (e.y < e.y0 || e.vy < 0) { e.vy += 0.17; e.y += e.vy; if (e.y >= e.y0) { e.y = e.y0; e.vy = 0; } } break;
     }

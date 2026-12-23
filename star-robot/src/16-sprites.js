@@ -58,7 +58,7 @@ function drawEnemySpr(e, C) {
     case "bomber": dy = 2; o.lean = Math.sin(t * 0.05) * 0.05; if (!OV) glow(12, -9 + Math.sin(t) * 0.3, 7, "#ff9a3a", 0.7); break;
     case "diver": if (!e.mode) { sy = -0.92; sx = 0.8; dy = -17; } else { q = 1 + (t >> 2) % 4; dy = 2 + [1.4, 0, -1.4, 0][(t >> 2) % 4]; } break;
     case "mine": dy = 3; if (!OV) glow(0, -7, 14 + Math.sin(t * 0.12) * 4, C[1], 0.5); break;
-    case "golem": if (!e.onGround && e.t > 4) { sy = 1.05; sx = 0.97; } else if (e.cd < 18) { sy = 0.92; sx = 1.05; if (!OV) glow(-4, -30, 24, C[1], 0.8); } o.br = Math.sin(t * 0.06) * 0.014; break;
+    case "golem": if (!e.onGround && e.t > 4) q = 7; else if (e.lag > 0) { q = 6; sy = 1 - e.lag * 0.006; } else if (e.cd < 22) { q = ((e.k || 0) + 1) % 3 ? 8 : 5; if (!OV) glow(-4, q === 5 ? -28 : -20, 24, C[1], 0.8); } else if (e.shot > 0) q = 6; else if (Math.abs(e.vx) > 0.1) q = 1 + (t >> 3) % 4; o.br = Math.sin(t * 0.06) * 0.014; break;
   }
   ctx.save(); ctx.translate(dx, dy); if (rot) { ctx.translate(0, -8); ctx.rotate(rot); ctx.translate(0, 8); } ctx.scale(sx, sy); const r = drawSpr(f, q, h, o); ctx.restore(); return r;
 }

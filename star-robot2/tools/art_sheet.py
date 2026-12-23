@@ -39,6 +39,8 @@ if __name__ == "__main__":
     f, name, poses, cxs = sys.argv[1], sys.argv[2], sys.argv[3].split(","), [float(v) for v in sys.argv[4].split(",")]
     S = json.loads((A / "sprites.json").read_text())
     src = Image.open(f); src = np.array(src.convert("RGBA")) if src.mode == "RGBA" else key(src, True)  # 투명 배경이면 그대로 써요
+    if len(sys.argv) > 5:  # 다섯째 값으로 clean을 주면 깃털 틈에 남은 분홍 점까지 지워요 (보라색 캐릭터에는 쓰지 않아요)
+        q = src[..., :3].astype(int); ex = np.minimum(q[..., 0], q[..., 2]) - q[..., 1]; src[..., 3] = np.where(ex > 90, 0, src[..., 3]); m = np.where(ex > 12, ex, 0); q[..., 0] -= m; q[..., 2] -= m; src[..., :3] = q.clip(0, 255)
     for (a, _, _), p, cx in zip(split(src), poses, cxs):
         im = Image.fromarray(a, "RGBA").transpose(Image.FLIP_LEFT_RIGHT); im.save(A / f"b_{name}_{p}.webp", quality=84, method=6)
         S[f"b_{name}_{p}"] = [im.width, im.height, round(1 - cx, 3)]; print(name, p, im.size)

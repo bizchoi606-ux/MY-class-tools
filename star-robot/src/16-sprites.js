@@ -1,5 +1,5 @@
 /* ============ 보스와 졸개 그림: art 폴더의 그림을 게임 크기로 줄여서 살아 움직이게 해요 ============
-   이름은 b_보스_자세, e_졸개_0. 자세 0 서기, 1 공격, 2 공중. 값은 [너비, 높이, 몸 중심] */
+   이름은 b_보스_자세, e_졸개_0. 자세 0 서기, 1 공격, 2 공중. 값은 [너비, 높이, 몸 중심, 발 아래로 내려간 부분] */
 const SPR = /*SPR*/{}/*SPR*/, SPC = new Map();
 /* 필요한 크기(화면 픽셀)로 한 번만 만들어 두고 다시 써요. rim: 어두운 배경에서도 보이는 테두리 */
 function sprPix(k, H, C, fill, rim) {
@@ -16,7 +16,7 @@ function sprPix(k, H, C, fill, rim) {
 function drawSpr(fam, pose, h, o) {
   const k = fam + "_" + pose, m = SPR[k], m0 = SPR[fam + "_0"]; if (!m || !ART[k]) return false; o = o || {};
   const M = ctx.getTransform(), s = Math.hypot(M.a, M.b); let H = Math.max(4, Math.round(h * s * m[1] / m0[1])); if (H > 150) H = Math.round(H / 4) * 4;
-  const c = sprPix(k, H, o.C, o.fill, o.rim); if (!c) return false; const P = c.pad, W = c.width, HH = c.height, ox = -Math.round(m[2] * c.iw) - P, oy = -H - P, t = o.t || 0;
+  const c = sprPix(k, H, o.C, o.fill, o.rim); if (!c) return false; const P = c.pad, W = c.width, HH = c.height, ox = -Math.round(m[2] * c.iw) - P, oy = -H - P + Math.round((m[3] || 0) * H), t = o.t || 0; // m[3]: 날개 끝이 발보다 아래로 내려간 만큼
   ctx.save(); if (Math.abs(M.b) < 1e-6 && Math.abs(M.c) < 1e-6) ctx.setTransform(M.a / s, 0, 0, M.d / s, Math.round(M.e), Math.round(M.f)); else ctx.scale(1 / s, 1 / s);
   if (o.flap) { const st = Math.max(2, Math.round(W / 44)); for (let x = 0; x < W; x += st) { const d = Math.max(0, Math.abs((x + ox + st / 2) / c.iw) - 0.13), w = Math.min(st, W - x); ctx.drawImage(c, x, 0, w, HH, ox + x, oy + Math.round((o.flap * d * d * 1.7 + (o.lift || 0)) * H), w, HH); } }
   else if (o.lean || o.wob || o.br) {
@@ -28,31 +28,37 @@ function drawSpr(fam, pose, h, o) {
 const BH = { lion: 57, penguin: 53, fox: 55, octo: 50, bat: 50, eagle: 52, mantis: 56, gorilla: 53, emperor: 72, core: 78 };
 const BRIM = { lion: "#ffcf7a", penguin: "#bfe6ff", fox: "#fff0a0", octo: "#ffb0ec", bat: "#c8a0ff", eagle: "#ffe6b8", mantis: "#d8ff9a", gorilla: "#a8fff0", emperor: "#ffd0a0", core: "#ffd88a" };
 function drawBossSpr(kind, A) {
-  const f = "b_" + kind; if (!ART[f + "_0"] || !ART[f + "_2"]) return false; const h = BH[kind], t = A.t, w = A.wind, k = A.atk, fill = OV || null, rim = fill ? null : A.rage && (t >> 3) % 2 ? "#ff5a4a" : BRIM[kind];
+  const f = "b_" + kind; if (!ART[f + "_0"]) return false; const h = BH[kind], t = A.t, w = A.wind, k = A.atk, fill = OV || null, rim = fill ? null : A.rage && (t >> 3) % 2 ? "#ff5a4a" : BRIM[kind];
   if (kind === "core") {
     const p = A.rage ? 2 : w > 0.2 || k > 0.05 ? 1 : 0; ctx.translate((A.lookX || 0) * 1.4 + (w > 0.5 ? Math.sin(t * 2) : 0), 10 + (A.lookY || 0) * 1.4 + Math.sin(t * 0.05)); if (!fill) glow(0, -28, 44 + Math.sin(t * 0.1) * 5 + w * 14, "#ff2a4a", 0.55 + w * 0.3); const g = 1 + k * 0.1 - w * 0.05; ctx.scale(g, g); return drawSpr(f, p, h, { fill, rim });
   }
-  const fly = kind === "bat" || kind === "eagle", octo = kind === "octo"; let p = k > 0.08 || A.dash ? 1 : A.air ? 2 : 0; if (octo && p === 1) p = 2; if (!ART[f + "_" + p]) p = 0;
-  const beat = Math.sin(t * (A.dash ? 0.5 : 0.17)), o = { fill, rim, t, lean: -w * 0.13 + k * 0.05 + (p === 0 ? Math.sin(t * 0.045) * 0.012 : 0), wob: octo ? 0.05 : kind === "fox" || kind === "emperor" ? 0.014 : 0.008, br: p === 0 ? Math.sin(t * 0.06) * 0.014 : 0.0001 };
-  if (fly) { o.flap = beat * 1.5 + 0.001; o.lift = -beat * 0.03; }
+  const fly = kind === "bat" || kind === "eagle", full = !!ART[f + "_8"], has = n => !!ART[f + "_" + n]; let p = 0, ru = false;
+  if (full) { // 동작 그림이 다 있는 보스: 3~6 달리기(날갯짓), 7 힘 모으기, 8 공격, 9 특별 기술, 10 맞음
+    const cyc = 3 + (Math.floor(fly ? t * (A.dash ? 0.3 : 0.15) : A.ph || 0) % 4 + 4) % 4;
+    if (A.hurt && has(10)) p = 10; else if (A.dash) p = 8; else if (w > 0.12) p = 7; else if (k > 0.05) p = A.sp || kind === "penguin" || kind === "eagle" ? 9 : 8;
+    else if (A.roar) p = 9; else if (fly) { p = cyc; ru = true; } else if (A.air) p = A.vy > 0.6 && A.sp ? 8 : 2; else if (A.run) { p = cyc; ru = true; }
+  } else { p = k > 0.08 || A.dash ? 1 : A.air ? 2 : 0; if (!has(p)) p = 0; }
+  const o = { fill, rim, t, lean: full ? 0 : -w * 0.13 + k * 0.05, wob: kind === "octo" ? 0.03 : ru ? 0 : 0.007, br: p === 0 ? Math.sin(t * 0.06) * 0.016 : 0.0001 };
+  if (fly && !full) { o.flap = Math.sin(t * (A.dash ? 0.5 : 0.17)) * 0.7 + 0.001; o.lift = -Math.sin(t * 0.17) * 0.03; }
   if (A.dash && !fill) for (const q of [2, 1]) { ctx.save(); ctx.globalAlpha *= 0.32 - q * 0.08; ctx.translate(-q * 9, 0); drawSpr(f, p, h, Object.assign({}, o, { fill: BRIM[kind], rim: null })); ctx.restore(); }
-  if (!fill && (A.rage || w > 0.3)) glow(0, -h * 0.5, h * 0.75, BRIM[kind], (A.rage ? 0.25 : 0) + w * 0.3);
-  ctx.translate(k * 4 - w * 2 + (w > 0.55 ? Math.sin(t * 2.1) * 0.7 : 0), 0); ctx.scale(1 + w * 0.05 - k * 0.02, 1 - w * 0.09 + k * 0.02); return drawSpr(f, p, h, o);
+  if (!fill && (A.rage || w > 0.3)) glow(0, -h * 0.5, h * 0.75, A.fury ? "#ff4a3a" : BRIM[kind], (A.rage ? 0.25 : 0) + w * 0.3);
+  if (kind === "gorilla" && p === 0) ctx.scale(-1, 1); // 이 그림만 왼쪽을 보고 있어요
+  ctx.translate(k * 4 - w * 2 + (w > 0.55 ? Math.sin(t * 2.1) * 0.7 : 0), 0); const sq = A.sq || 0; ctx.scale(1 + w * 0.03 - k * 0.02 + sq, 1 - w * 0.05 + k * 0.02 - sq); return drawSpr(f, p, h, o);
 }
 const EH = { walker: 20, flyer: 20, turret: 21, hopper: 18, guard: 31, bomber: 20, diver: 21, mine: 20, golem: 50 };
 function drawEnemySpr(e, C) {
   const y = e.type; if (!EH[y] || !ART["e_" + y + "_0"]) return false; const t = frame + (e.seed || 0), h = EH[y], o = { C, fill: OV || null, rim: OV ? null : mix(C[0], "#ffffff", 0.6), t };
-  let f = "e_" + y, sx = 1, sy = 1, dy = 0, dx = 0;
+  let f = "e_" + y, q = 0, rot = 0, sx = 1, sy = 1, dy = 0, dx = 0;
   switch (y) {
-    case "walker": dy = -Math.abs(Math.sin(t * 0.25)) * 1.1; o.wob = 0.03; o.t = t * 3; break;
+    case "walker": if (ART.e_walker_4) q = 1 + (t >> 2) % 4; dy = -Math.abs(Math.sin(t * 0.39)) * 0.5; break;
     case "flyer": dy = 1 + Math.sin(t * 0.9) * 0.4; o.lean = Math.sin(t * 0.07) * 0.08; if (!OV) { const a = ctx.globalAlpha; ctx.globalAlpha = a * 0.5; ctx.fillStyle = "#ffffff"; for (const [x, q] of [[-6.6, 1], [5.4, 1.3]]) { disc(x, -18.6 + dy, 6 * Math.abs(Math.sin(t * 1.3 * q)) + 0.8, 0.7); ctx.fill(); } ctx.globalAlpha = a; } break;
     case "turret": { const n = e.cd < 22 ? 1 - e.cd / 22 : e.cd > 96 ? -(e.cd - 96) / 9 : 0; sx = 1 - n * 0.06; sy = 1 + n * 0.04; if (e.cd < 22 && !OV) glow(-3, -13, 6 + n * 8, "#ff3a3a", n); break; }
-    case "hopper": if (e.vy < -0.5) { sy = 1.16; sx = 0.92; } else if (e.cd < 14 && e.onGround) { sy = 0.8; sx = 1.1; } else sy = 1 + Math.sin(t * 0.1) * 0.03; break;
+    case "hopper": if (!e.onGround) { q = e.vy < 1.2 ? 2 : 3; rot = clamp(-e.vy * 0.09, -0.4, 0.45); } else if (e.cd < 14) { q = 1; sy = 0.94; } else sy = 1 + Math.sin(t * 0.1) * 0.02; break;
     case "guard": if (e.open) f = "e_guard2"; dy = e.vx ? -Math.abs(Math.sin(t * 0.16)) * 0.8 : 0; o.br = Math.sin(t * 0.07) * 0.012; if (e.open && e.cd > 28 && e.cd < 50 && !OV) glow(-9, -13, (50 - e.cd) * 0.6, "#ff5a3a", 0.9); break;
     case "bomber": dy = 2; o.lean = Math.sin(t * 0.05) * 0.05; if (!OV) glow(12, -9 + Math.sin(t) * 0.3, 7, "#ff9a3a", 0.7); break;
-    case "diver": if (!e.mode) { sy = -0.92; sx = 0.8; dy = -17; } else { o.flap = Math.sin(t * 0.55) * 2.2 + 0.001; dy = 2; } break;
+    case "diver": if (!e.mode) { sy = -0.92; sx = 0.8; dy = -17; } else { const w = Math.sin(t * 0.5); sy = 1 + w * 0.2; sx = 1 - w * 0.07; dy = 2 - w * 2; } break;
     case "mine": dy = 3; if (!OV) glow(0, -7, 14 + Math.sin(t * 0.12) * 4, C[1], 0.5); break;
     case "golem": if (!e.onGround && e.t > 4) { sy = 1.05; sx = 0.97; } else if (e.cd < 18) { sy = 0.92; sx = 1.05; if (!OV) glow(-4, -30, 24, C[1], 0.8); } o.br = Math.sin(t * 0.06) * 0.014; break;
   }
-  ctx.save(); ctx.translate(dx, dy); ctx.scale(sx, sy); const r = drawSpr(f, 0, h, o); ctx.restore(); return r;
+  ctx.save(); ctx.translate(dx, dy); if (rot) { ctx.translate(0, -8); ctx.rotate(rot); ctx.translate(0, 8); } ctx.scale(sx, sy); const r = drawSpr(f, q, h, o); ctx.restore(); return r;
 }

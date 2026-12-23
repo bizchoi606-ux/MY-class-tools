@@ -87,7 +87,7 @@ const ACH = [
 function ach(id) { if (save.ach[id]) return; const a = ACH.find(q => q[0] === id); if (!a) return; save.ach[id] = 1; writeSave(); achQ.push(a); }
 let achQ = [], achT = 0;
 function stat(k, n) { const v = save.stat[k] = (save.stat[k] || 0) + (n || 1); if (v >= { kick: 100, kill: 200, bit: 1000 }[k]) ach(k); }
-function bossAch(b, u) { if (!run.bossHits && !god) ach("nohit"); if ((u.el || u.wk) === b.def.weak) ach("weak"); if (Object.keys(run.wk).every(w => w === "buster")) ach("buster"); }
+function bossAch(b, u) { if (!run.bossHits && !god) ach("nohit"); if (u.sk && u.wk === b.def.weak) ach("weak"); if (Object.keys(run.wk).every(w => w === "buster")) ach("buster"); }
 function drawAch() { if (!achQ.length || state === "getpart") return; if (achT === 0) sfx.star(); achT++; const k = Math.min(1, achT / 12) * Math.min(1, (170 - achT) / 12), a = achQ[0], y = -30 + 36 * ease(clamp(k, 0, 1)); rrect(46, y, 164, 27, 8); ctx.fillStyle = "rgba(40,26,96,0.96)"; ctx.fill(); ctx.strokeStyle = "#ffd34d"; ctx.lineWidth = 1.5; ctx.stroke(); ico("i_star", 62, y + 14, 18, 1, Math.sin(frame * 0.1) * 0.3); T(`도전 과제: ${a[1]}`, 76, y + 3, { size: 11, color: "#ffd34d", max: 128 }); T(a[2], 76, y + 15, { size: 8.5, color: "#ffffff", max: 128 }); if (achT > 170) { achQ.shift(); achT = 0; } }
 const W3 = ["#ffffff", "#e9e6f4", "#a79fcb"], N3 = ["#4d4691", "#2c2560", "#1a1440"];
 const SKINS = [

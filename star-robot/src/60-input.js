@@ -4,7 +4,7 @@ let tap = null;
 const edge = k => !!(tapped[k] || (keys[k] && !prevKeys[k]));
 const KEYMAP = { ArrowLeft: "left", ArrowRight: "right", ArrowUp: "up", ArrowDown: "down",
   KeyZ: "shoot", KeyJ: "shoot", KeyX: "jump", KeyK: "jump", Space: "jump",
-  KeyC: "dash", ShiftLeft: "dash", ShiftRight: "dash", KeyL: "dash", KeyA: "prev", KeyQ: "prev", KeyS: "next", KeyE: "next", KeyF: "breath", KeyV: "breath", Enter: "start", Escape: "start", KeyP: "start" };
+  KeyC: "dash", ShiftLeft: "dash", ShiftRight: "dash", KeyL: "dash", KeyA: "prev", KeyQ: "prev", KeyS: "next", KeyE: "next", KeyD: "skill", KeyI: "skill", KeyF: "breath", KeyV: "breath", Enter: "start", Escape: "start", KeyP: "start" };
 addEventListener("keydown", e => {
   initAudio();
   const k = KEYMAP[e.code];
@@ -15,7 +15,7 @@ addEventListener("keyup", e => { const k = KEYMAP[e.code]; if (k) keys[k] = fals
 addEventListener("blur", () => { for (const k in keys) keys[k] = false; });
 /* 휴대폰 게임패드: 여러 손가락을 동시에 쓰고, 손가락을 밀어서 버튼을 옮길 수 있어요 */
 const touchEl = document.getElementById("touch"), dpad = document.getElementById("dpad");
-const TOUCH_KEYS = ["left", "right", "up", "down", "jump", "shoot", "dash", "breath", "next", "start"];
+const TOUCH_KEYS = ["left", "right", "up", "down", "jump", "shoot", "dash", "breath", "skill", "next", "start"];
 const ptrs = new Map(), touchHeld = {};
 /* 화면 배치: 세로로 들면 폭을 꽉 채우고 게임을 크게, 가로로 눕히면 옆으로 넓게 보여요 */
 const PADH = 196, scrBox = scr.parentElement;
@@ -86,6 +86,6 @@ scr.addEventListener("pointerdown", e => {
 const padHeld = {};
 function pollPad() {
   const gp = navigator.getGamepads && [...navigator.getGamepads()].find(g => g && g.connected); if (!gp) return;
-  const b = i => gp.buttons[i] && gp.buttons[i].pressed, now = { left: gp.axes[0] < -0.4 || b(14), right: gp.axes[0] > 0.4 || b(15), up: gp.axes[1] < -0.6 || b(12), down: gp.axes[1] > 0.6 || b(13), jump: b(0), shoot: b(2) || b(3), dash: b(1) || b(7), breath: b(6), prev: b(4), next: b(5), start: b(9) };
+  const b = i => gp.buttons[i] && gp.buttons[i].pressed, now = { left: gp.axes[0] < -0.4 || b(14), right: gp.axes[0] > 0.4 || b(15), up: gp.axes[1] < -0.6 || b(12), down: gp.axes[1] > 0.6 || b(13), jump: b(0), shoot: b(2), skill: b(3), dash: b(1) || b(7), breath: b(6), prev: b(4), next: b(5), start: b(9) };
   for (const k in now) { if (now[k] && !padHeld[k]) { keys[k] = true; tapped[k] = true; } else if (!now[k] && padHeld[k]) keys[k] = false; padHeld[k] = now[k]; }
 }

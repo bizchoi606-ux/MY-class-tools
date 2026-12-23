@@ -198,11 +198,12 @@ function drawPlayer() {
   drawHero(p, x, y, 1, p.stun > 0 && (frame >> 1) % 2);
   ctx.globalAlpha = 1;
 }
+const SPECIAL = new Set("sonic pillars icicles strike strike3 strikeRun feathers featherRain bubbles arms homing scythes leafRain shock starRain darkRing echo gust tornado rockThrow".split(" ")); // 특별 기술 자세로 그릴 공격
 function drawBoss() {
   const b = boss; if (!b || b.gone || !b.vis || b.tele > 0) return;
   const w = b.wind > 0 ? ease(1 - b.wind / b.windMax) : b.intro ? b.anim : 0, x = b.x + b.w / 2 - cam.x + (b.dead ? Math.sin(frame * 1.5) * 1.6 : 0);
-  const A = { t: frame, wind: b.dead ? 0 : w, atk: ease(b.atk), air: !b.fly && !b.onGround, vy: b.vy, dash: b.dashing || b.diving > 0, rage: b.rage || (b.phase === 2 && b.rage) };
-  const art = b.phase === 2 ? "core" : b.def.art, white = (b.inv > 0 && (frame >> 1) % 2) || (b.dead && (frame >> 2) % 2);
+  const A = { t: frame, wind: b.dead ? 0 : w, atk: ease(b.atk), air: !b.fly && !b.onGround, vy: b.vy, dash: b.dashing || b.diving > 0, rage: b.rage, fury: b.fury, ph: b.ph, run: b.onGround && Math.abs(b.vx) > 0.25, hurt: b.dead || b.hurtT > 4, roar: b.intro ? b.roar > 0 : b.roarT > 0, sp: SPECIAL.has(b.act || b.last) || !!b.land, sq: b.sq || 0 };
+  const art = b.phase === 2 ? "core" : b.def.art, white = b.hitT > 0 || (b.dead && (frame >> 2) % 2);
   let y = b.y + b.h; if (b.phase === 2) { y += 3; const a = Math.atan2(player.y + 10 - b.y - 18, player.x - b.x - 18); A.lookX = Math.cos(a); A.lookY = Math.sin(a); }
   if (b.wind > 0) glow(x, b.y + b.h * 0.5, 30 + w * 12, b.def.col, w * 0.7);
   drawBossArt(art, x, y, b.phase === 2 ? 1 : b.face, 1, A, white ? "#ffffff" : null);
@@ -223,16 +224,17 @@ function drawProjectiles() {
       case "pellet": drawPelletArt(x, y, d, b.el); if (b.el) elSpark(x, y, 7, b.el, t); break;
       case "mid": glow(x, y, 16, b.el ? WEAPONS[b.el].O : "#5fb8ff", 0.8); fx(FXEL[b.el] || "laser", x + d * 6, y, b.el ? 24 : 20, { d, hd: 1 }); break;
       case "charged": glow(x, y, 32, b.el ? WEAPONS[b.el].O : "#4f9aff", 0.9); fx(FXEL[b.el] || "laser", x + d * 12, y, (b.el ? 44 : 38) + Math.sin(t * 0.9) * 2, { d, hd: 1 }); break;
-      case "flame": glow(x, y, 20, "#ff7a1f", 0.7); fx("fire", x, y - 3, 27 + Math.sin(t * 0.8) * 2, { d, hd: 1 }); fx("fire", x - d * 8, y - 5, 19, { d, r: -0.5, a: 0.7 }); break;
-      case "ice": fxAim("ice", x, y, 19, b.vx, b.vy); break;
-      case "bolt": glow(x, y, 17, "#ffe14a", 0.8); fx("bolt", x + d * 5, y, 30 + (t % 3) * 5, { d, hd: 1 }); break;
-      case "tornado": glow(x, y, 20, "#5fe0a0", 0.4); fx("wind", x, y - 2, 40, { d: (t >> 2) % 2 ? 1 : -1, r: Math.sin(t * 0.3) * 0.08 }); break;
-      case "bubble": fxAim("water", x, y, 21, b.vx, b.vy * 0.6); break;
+      case "flame": { const s = b.s || 1; glow(x, y, 20 * s, "#ff7a1f", 0.7); fx("fire", x, y - 3 * s, (27 + Math.sin(t * 0.8) * 2) * s, { d, hd: 1 }); fx("fire", x - d * 8 * s, y - 5 * s, 19 * s, { d, r: -0.5, a: 0.7 }); break; }
+      case "ice": glow(x, y, 12 * (b.s || 1), "#8fe0ff", 0.6); fxAim("ice", x, y, 19 * (b.s || 1), b.vx, b.vy); break;
+      case "bolt": glow(x, y, 17 * (b.s || 1), "#ffe14a", 0.8); fx("bolt", x + d * 5, y, (30 + (t % 3) * 5) * (b.s || 1), { d, hd: 1 }); break;
+      case "skybolt": if (!(b.wait > 0)) { const k = clamp(b.life / 7, 0, 1); ctx.globalAlpha = k; drawStrike(x, b.h, k); ctx.globalAlpha = 1; } break;
+      case "tornado": glow(x, y, 20 * (b.s || 1), "#5fe0a0", 0.4); fx("wind", x, y - 2, 40 * (b.s || 1), { d: (t >> 2) % 2 ? 1 : -1, r: Math.sin(t * 0.3) * 0.08 }); break;
+      case "bubble": glow(x, y, 12 * (b.s || 1), "#5f9aff", 0.5); fxAim("water", x, y, 21 * (b.s || 1), b.vx, b.vy * 0.6); break;
       case "leafOrbit": if (Math.abs(((b.a + 0.01) % TAU) - 0) < 9 && b === pBullets.find(q => q.kind === "leafOrbit")) fx("leaf", player.x + 6 - cam.x, player.y + player.h - 12, 72, { r: t * 0.13, a: 0.8 }); fx("leaf", x, y, 17, { r: t * 0.3 }); break;
       case "leafShot": glow(x, y, 12, "#8fe04a", 0.5); fx("leaf", x, y, 26, { r: t * 0.4 }); break;
-      case "rock": fxAim("rock", x, y, 30, b.vx, b.vy); break;
-      case "pebble": disc(x, y, 3); paint("#c89468", 1); break;
-      case "ring": glow(x, y, b.h * 0.7, "#a45cff", 0.4); fx("shadow", x, y, b.h * 1.7, { d }); break;
+      case "rock": fxAim("rock", x, y, 30 * (b.s || 1), b.vx, b.vy); break;
+      case "pebble": fx("rock", x, y, 15, { r: t * 0.3 }); break;
+      case "ring": if (b.wait > 0) break; glow(x, y, b.h * 0.7, "#a45cff", 0.4); fx("shadow", x, y, b.h * 1.7, { d }); break;
     }
   }
   for (const b of eBullets) {
@@ -245,17 +247,24 @@ function drawProjectiles() {
       case "bubble": glow(x, y, r * 2, "#ff8ad8", 0.35); fxAim("water", x, y, r * 3.6, b.vx, b.vy); break;
       case "leaf": glow(x, y, r * 2, "#c8ff5a", 0.45); fx("leaf", x, y, r * 4, { r: t * 0.35 }); break;
       case "slash": at(x, y, Math.atan2(b.vy, b.vx), () => { glow(0, 0, r * 2.2, "#8affc0", 0.7); blob([[-r * 0.5, -r * 1.3, 1], [r * 0.9, -r * 0.4], [r * 0.9, r * 0.4], [-r * 0.5, r * 1.3, 1], [r * 0.25, 0]]); paint("#eafff4", 1, "#2a9a6a"); }); break;
-      case "feather": at(x, y, Math.atan2(b.vy, b.vx), () => { blob([[r * 1.8, 0, 1], [0, -r * 0.6], [-r * 1.6, 0], [0, r * 0.6]]); paint(cel(["#ffffff", "#e8d8c0", "#a87a50"], 0, -2, 0, 2), 1); }); break;
+      case "feather": glow(x, y, r * 2, "#ffcf8a", 0.4); at(x, y, Math.atan2(b.vy, b.vx), () => { blob([[r * 2.1, 0, 1], [r * 0.6, -r * 0.75], [-r * 1.3, -r * 0.6], [-r * 2, 0, 1], [-r * 1.3, r * 0.6], [r * 0.6, r * 0.75]]); paint(cel(["#f0b878", "#a85f30", "#5a2c18"], 0, -r, 0, r), 1); blob([[r * 2.1, 0, 1], [r * 0.9, -r * 0.62], [r * 0.5, 0, 1], [r * 0.9, r * 0.62]]); ctx.fillStyle = "#fff2d8"; ctx.fill(); seam([[-r * 2.3, 0], [r * 1.7, 0]], "#ffe6c0", 0.7); seam([[-r * 0.5, -r * 0.6], [-r * 0.1, 0]], "#5a2c18", 0.5); seam([[-r * 0.9, r * 0.55], [-r * 0.5, 0]], "#5a2c18", 0.5); }); break;
       case "rock": fxAim("rock", x, y, r * 3.4, b.vx, b.vy); break;
       case "ring": glow(x, y, r * 2, "#a45cff", 0.5); fxAim("shadow", x, y, r * 3.4, b.vx, b.vy); break;
       case "star": glow(x, y, r * 3, "#ff5a7a", 0.7); star(x, y, r * 1.3, r * 0.55, 5, t * 0.2); paint(cel(["#fff3bd", "#ffb52e", "#e0480e"], x, y - r, x, y + r), 1.2); break;
       case "dark": glow(x, y, r * 2.6, "#ff2a5a", 0.75); disc(x, y, r); paint("#2a0a2c", 1.3, "#ff5a7a"); disc(x - r * 0.25, y - r * 0.25, r * 0.4); paint("#ffd0dc", 0); break;
-      case "wave": blob([[x - d * r * 1.3, y + r, 1], [x - d * r * 0.4, y - r * 0.3], [x + d * r * 0.5, y - r * 1.2, 1], [x + d * r, y - r * 0.1], [x + d * r * 1.1, y + r, 1]]); paint(cel([stage.th.blk[0], stage.th.top[0], stage.th.top[1]], x, y + r, x, y - r), 1.3); break;
+      case "wave": for (const [q, h, w] of [[-1.5, 1.5, 2], [-0.6, 2.4, 5], [0.5, 3.2, 0]]) fx("rock", x + d * r * q, y + r - r * h * 0.42 - Math.abs(Math.sin(t * 0.5 + w)) * 2, r * h, { r: d * (0.5 + Math.sin(t * 0.4 + w) * 0.3), hd: 1 }); if (state === "play" && t % 3 === 0) dust(b.x - d * r, y + r, -d); break;
       case "bomb": disc(x, y, r); paint(cel(["#7a78a0", "#2f2c50", "#1a1838"], x - r, y - r, x + r, y + r), 1.3); glow(x, y - r - 1, 6, "#ffb52e", (t >> 2) % 2 ? 1 : 0.5); break;
       case "chalk": case "check": case "book": case "paper": drawTeacherShot(b, x, y, r, t); break;
       default: glow(x, y, r * 2.8, "#ff5a5a", 0.8); disc(x, y, r); paint("#ff5a5a", 1, "#7a1030"); disc(x, y, r * 0.5); paint("#ffffff", 0);
     }
   }
+}
+/* 문어 대빵의 촉수: 바닥에서 솟아올라 휘청거려요 */
+function tentacle(h, x, fl) {
+  if (h.t < 34) { const k = h.t / 34; disc(x, fl - 1, 5 + k * 7, 1.4 + k); ctx.fillStyle = rgba("#ff5ac0", 0.35 + 0.35 * ((frame >> 2) % 2)); ctx.fill(); for (let i = 0; i < 3; i++) { disc(x + Math.sin(h.t * 0.3 + i * 2) * 6, fl - 3 - ((h.t * 0.6 + i * 6) % 16), 1.2 + i * 0.4); ctx.strokeStyle = "#ffd0f0"; ctx.lineWidth = 0.6; ctx.stroke(); } return; }
+  const k = ease(Math.min(1, (h.t - 33) / 6)) * Math.min(1, (66 - h.t) / 8), H = 78 * Math.max(0.02, k), L = [], R = [], S = [];
+  for (let i = 0; i <= 10; i++) { const u = i / 10, a = Math.sin(h.t * 0.22 + u * 4.2) * 7 * u * u + Math.sin(u * 3) * 3, w = 8.4 * (1 - u * 0.86); L.push([x + a - w, fl + 3 - H * u]); R.unshift([x + a + w, fl + 3 - H * u]); if (i < 9) S.push([x + a - w * 0.45, fl - H * u - 2, w * 0.3]); }
+  glow(x, fl - H * 0.5, H * 0.6, "#ff4ab0", 0.5); ctx.save(); ctx.beginPath(); ctx.rect(x - 40, -20, 80, fl + 20); ctx.clip(); blob([...L, ...R]); paint(cel(["#f07ac8", "#b02a80", "#5a1248"], x - 8, 0, x + 8, 0), 1.5); for (const [a, b, r] of S) { disc(a, b, r, r * 0.8); paint("#ffc8ea", 0.5, "#8a1c62"); } ctx.restore();
 }
 function drawHazards() {
   const fl = 12 * TILE;
@@ -264,9 +273,10 @@ function drawHazards() {
     if (h.type === "strike") {
       if (h.t < 0) continue;
       if (h.t < 38) { ctx.fillStyle = rgba("#ffe14a", 0.1 + 0.16 * ((frame >> 2) % 2)); ctx.fillRect(x - 9, 0, 18, fl); disc(x, fl - 1, 12 * (1 - h.t / 60), 2.4); ctx.strokeStyle = "#ffe14a"; ctx.lineWidth = 1.2; ctx.stroke(); }
-      else { const k = 1 - Math.max(0, h.t - 46) / 12; ctx.globalAlpha = k; for (let i = 0; i < 6; i++) glow(x, i * 38, 30, "#5cf4ff", 0.7); for (let i = 0; i < 2; i++) fx("bolt", x, fl * 0.5, 44 + i * 16, { r: Math.PI / 2, W: fl + 20, d: ((frame >> 1) + i) % 2 ? 1 : -1 }); ctx.fillStyle = "#ffffff"; ctx.fillRect(x - 1.5, 0, 3, fl); fx("khit", x, fl - 6, 44, { a: k }); ctx.globalAlpha = 1; }
+      else { const k = 1 - Math.max(0, h.t - 46) / 12; ctx.globalAlpha = k; drawStrike(x, fl, k); ctx.globalAlpha = 1; }
     } else if (h.type === "pillar") {
       if (h.t < 0) continue;
+      if (h.k === "arm") { tentacle(h, x, fl); continue; }
       if (h.t < 34) { glow(x, fl, 16, "#ff7a1f", 0.4 + h.t / 60); disc(x, fl - 1, 10, 2); ctx.fillStyle = "#ffb52e"; ctx.globalAlpha = 0.6; ctx.fill(); ctx.globalAlpha = 1; }
       else { const k = Math.min(1, (h.t - 33) / 5) * Math.min(1, (66 - h.t) / 9), H = 74 * k; glow(x, fl - H / 2, H * 0.7, "#ff7a1f", 0.7); fx("fire", x, fl + 4, 44 + Math.sin(frame * 0.6) * 3, { r: -Math.PI / 2, W: Math.max(4, H * 2), a: 1 }); fx("fire", x, fl + 2, 26, { r: -Math.PI / 2, W: Math.max(4, H * 1.3), d: -1 }); }
     } else if (h.type === "laser") {
@@ -278,7 +288,7 @@ function drawHazards() {
 function drawParts() {
   for (const q of parts) {
     const x = q.x - cam.x, y = q.y, k = clamp(q.life / (q.max || 30), 0, 1);
-    if (q.orb) { glow(x, y, 9, q.color, 0.9); disc(x, y, 3.4 + Math.sin(q.life * 0.4) * 0.8); paint(q.color, 0); disc(x, y, 1.6); paint("#ffffff", 0); }
+    if (q.orb) { glow(x, y, 13, q.color, 0.9 * k); for (let i = 3; i > 0; i--) { ctx.globalAlpha = k * 0.22 * (4 - i); star(x - q.vx * i * 2.2, y - q.vy * i * 2.2, 5 - i, 2 - i * 0.4, 4, q.life * 0.12); ctx.fillStyle = q.color; ctx.fill(); } ctx.globalAlpha = 1; star(x, y, 5.4 * (0.4 + k * 0.6), 1.7, 4, q.life * 0.12); ctx.fillStyle = "#ffffff"; ctx.fill(); }
     else if (q.ring) { ctx.strokeStyle = q.color; ctx.globalAlpha = k; ctx.lineWidth = 0.6 + k * 2.6; disc(x, y, q.ring * (1 - k * k)); ctx.stroke(); ctx.globalAlpha = 1; }
     else if (q.streak) { ctx.fillStyle = "rgba(255,255,255,0.5)"; ctx.fillRect(x, y, 22, 0.7); }
     else if (q.bubble) { disc(x, y, 1.8); ctx.strokeStyle = q.color; ctx.lineWidth = 0.6; ctx.stroke(); }
@@ -375,6 +385,10 @@ function bar(x, y, w, h, v, max, c, back) {
   if (back > v) { ctx.fillStyle = "#ffffff"; ctx.save(); rrect(x, y, w, h, h / 2); ctx.clip(); ctx.fillRect(x, y, w * back / max, h); ctx.restore(); }
   if (v > 0) { ctx.save(); rrect(x, y, w, h, h / 2); ctx.clip(); ctx.fillStyle = cel([lite(c, 0.5), c, dark(c, 0.3)], 0, y, 0, y + h); ctx.fillRect(x, y, w * v / max, h); ctx.restore(); }
 }
+const btnSk = document.getElementById("t-skill"), btnWp = document.getElementById("t-weapon"); let skOn = "";
+function skillBtn(p) { // 휴대폰 기술 버튼: 지금 고른 기술 색으로 빛나요
+  const w = p.skill, s = w ? w + (mana >= skCost(w) ? "" : " low") : ""; if (s === skOn) return; skOn = s; btnSk.className = "skill" + (w ? " has" : "") + (s.endsWith("low") ? " low" : ""); btnSk.style.setProperty("--sk", w ? WEAPONS[w].O : "#5a4aa0"); btnWp.hidden = skills().length < 2;
+}
 let hpShow = 28, bShow = 0, btnOn = -1; const btnBr = document.getElementById("t-breath");
 function breathBtn(p) { // 호흡을 쓸 수 있으면 버튼이 빛나요
   const s = p.star >= 100 ? 2 : p.star >= BR1 ? 1 : 0; if (s !== btnOn) { btnOn = s; btnBr.className = "breath" + (s ? " rdy" : "") + (s > 1 ? " full" : ""); }
@@ -387,11 +401,10 @@ function hudL() {
   bar(26, 9, 66, 5.4, hp, maxHp(), low ? ((frame >> 3) % 2 ? "#ff8a8a" : "#ff3a5a") : "#4fe07a", hpShow);
   disc(14, 14, 10); paint("rgba(12,6,32,0.8)", 1.2, C.O); ctx.save(); disc(14, 14, 9.4); ctx.clip(); at(12.6, 15.8, 0, () => heroHead(p.awake > 0 ? AWAKE : heroCol(p.weapon), p.stun > 0 ? "hurt" : null, frame, p), 1.15); ctx.restore();
   { const v = p.awake > 0 ? p.awake / AWAKE_T : p.star / 100, full = p.star >= 100; if (v > 0) { ctx.lineCap = "round"; ctx.beginPath(); ctx.arc(14, 14, 11.6, -Math.PI / 2, -Math.PI / 2 + TAU * v); ctx.strokeStyle = p.awake > 0 || (full && (frame >> 3) % 2) ? "#ffffff" : "#ffd23a"; ctx.lineWidth = full || p.awake > 0 ? 2.6 : 1.8; ctx.stroke(); if (full) { glow(14, 14, 22, "#ffd23a", 0.5 + 0.3 * Math.sin(frame * 0.2)); star(23, 23, 4.4, 2, 5, frame * 0.05); paint(cel(GOLD, 0, 19, 0, 27), 1); } } }
-  if (p.weapon !== "buster") bar(26, 17.6, 50, 3.6, energy[p.weapon], 28, C.O);
-  { const y = p.weapon !== "buster" ? 28.4 : 22.4; ico("i_helm", 31.5, y + 0.8, 11); T(`×${Math.max(0, lives)}`, 38.4, y - 3.4, { size: 8.6, color: "#ffffff" }); }
-  if (AR.full) { const A = ARMORS[AR.set], k = 1 - p.skCd / A.cd, X = 56, Y = p.weapon !== "buster" ? 28.4 : 22.4, on = p.skCd <= 0; if (on) glow(X, Y, 11, A.col, 0.6 + 0.3 * Math.sin(frame * 0.12)); disc(X, Y, 4.4); paint("rgba(12,6,32,0.85)", 1, "#4a4080"); ctx.beginPath(); ctx.moveTo(X, Y); ctx.arc(X, Y, 3.8, -Math.PI / 2, -Math.PI / 2 + TAU * k); ctx.closePath(); ctx.fillStyle = A.col; ctx.fill(); if (on) T("위+공격", X + 7, Y - 4.4, { size: 8, color: lite(A.col, 0.5) }); }
-  if (weaponMsg > 0) T(wpnName(p.weapon), 30, 34, { size: 10, color: lite(C.O, 0.3), alpha: Math.min(1, weaponMsg / 20) });
-  drawBreathMsg(); breathBtn(p);
+  if (p.skill) hudMana(p);
+  { const y = p.skill ? 29.4 : 22.4; ico("i_helm", 31.5, y + 0.8, 11); T(`×${Math.max(0, lives)}`, 38.4, y - 3.4, { size: 8.6, color: "#ffffff" }); }
+  if (AR.full) { const A = ARMORS[AR.set], k = 1 - p.skCd / A.cd, X = 56, Y = p.skill ? 29.4 : 22.4, on = p.skCd <= 0; if (on) glow(X, Y, 11, A.col, 0.6 + 0.3 * Math.sin(frame * 0.12)); disc(X, Y, 4.4); paint("rgba(12,6,32,0.85)", 1, "#4a4080"); ctx.beginPath(); ctx.moveTo(X, Y); ctx.arc(X, Y, 3.8, -Math.PI / 2, -Math.PI / 2 + TAU * k); ctx.closePath(); ctx.fillStyle = A.col; ctx.fill(); if (on) T("위+공격", X + 7, Y - 4.4, { size: 8, color: lite(A.col, 0.5) }); }
+  drawBreathMsg(); breathBtn(p); skillBtn(p);
 }
 function hudR() { ico("i_star", SW - 38, 11.2, 10); T(save.bits, SW - 31, 6.6, { size: 10, color: "#ffe9a8" }); if (muted) T("소리 끔", SW - 6, 20, { size: 8, align: "right", color: "#a8a0d8" }); }
 function hudB() {
@@ -401,6 +414,6 @@ function hudC() {
   if (rush >= 0) T(`러시 ${rush + 1}/${ALL.length}  ${fmt(clock)}`, SW / 2, 4, { size: 9, align: "center", color: "#ffd34d" });
   if (toast) T(toast.s, SW / 2, 66 - (toast.t > 100 ? (toast.t - 100) * -0.8 : 0), { size: 13, align: "center", color: toast.c || "#ffffff", alpha: Math.min(1, toast.t / 20), max: SW - 20 });
   if (windOn()) T("◀ 바람 ◀", SW / 2, 30, { size: 9, align: "center", color: "#d8fff0", alpha: 0.6 + 0.4 * Math.sin(frame * 0.2) });
-  drawQuizBoard();
+  drawQuizBoard(); hudLife();
 }
 const fmt = f => { const s = f / 60; return `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`; };

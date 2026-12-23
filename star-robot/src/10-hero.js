@@ -4,23 +4,28 @@ let CREAM = ["#ffffff", "#e9e6f4", "#a79fcb"], NAVY = ["#4d4691", "#2c2560", "#1
 const TH = 7.8, SHN = 8.8, UA = 5.3, FA = 5.6, HS = 0.88; // 허벅지·종아리·위팔·아래팔 길이, 전체 크기
 /* 태권도 선수는 춤도 잘 춰요: 이겼을 때, 그리고 가만히 있을 때 */
 function danceP(t) { const b = t * 0.16, s = Math.sin(b), c = Math.cos(b), k = Math.floor(b / (Math.PI * 4)) % 2, u = Math.abs(s); return k ? { hip: -16 - u * 2, lean: s * 0.22, near: [-6 + s * 2, 0, 0], far: [6 + s * 2, 0, 0], armN: [2.6 + s * 0.5, 0.3], armF: [2.6 - s * 0.5, 0.3], head: -s * 0.25 } : { hip: -17 + u * 1.6, lean: c * 0.12, near: [-4, s > 0 ? -s * 6 : 0, 0], far: [4.6, s < 0 ? s * 6 : 0, 0], armN: [s * 1.5, -1.5], armF: [-s * 1.5, -1.5], head: s * 0.2 }; }
+/* 달리기 발의 길: 차기 → 무릎 접기 → 뻗기 → 뒤꿈치 닿기 → 밀기. [앞뒤, 높이, 발목 각도] */
+const RUNK = [[-11.4, -2.4, 0.95], [-9.6, -8.6, 1.35], [-1.6, -8.4, 0.7], [6.8, -5.4, -0.05], [10, -0.6, -0.42], [5.4, 0, 0], [-1, 0, 0], [-7, 0, 0.2]];
+const runLeg = f => { const u = ((f / TAU) % 1 + 1) % 1 * 8, i = u | 0, k = u - i, q = n => RUNK[(i + n + 8) % 8], a = q(-1), b = q(0), c = q(1), d = q(2); return b.map((v, j) => { const r = v + 0.5 * k * (c[j] - a[j] + k * (2 * a[j] - 5 * v + 4 * c[j] - d[j] + k * (3 * (v - c[j]) + d[j] - a[j]))); return j === 1 ? Math.min(0, r) : r; }); };
 const POSES = {
   idle(p, t) {
     if ((p.idleT || 0) > 170 && rigId(p) === "kai") return danceP(t);
     const b = Math.sin(t * 0.045);
-    return { hip: -18 + b * 0.25, lean: -0.05, near: [-4, 0, 0], far: [4.4, 0, 0], armN: [-0.42 + b * 0.04, -0.5], armF: [0.5 - b * 0.04, -0.7], head: 0.05 + b * 0.02 + ((p.idleT || 0) > 200 ? Math.sin(p.idleT * 0.03) * 0.12 : 0) };
+    const b2 = Math.sin(t * 0.045 - 0.7); return { hip: -17.3 + b * 0.45, lean: 0.03 + b * 0.012, near: [-5.2, 0, 0], far: [5, 0, 0], armN: [-0.5 + b2 * 0.07, -0.75], armF: [0.55 - b2 * 0.07, -1.05], head: -0.02 + b2 * 0.03 + ((p.idleT || 0) > 200 ? Math.sin(p.idleT * 0.03) * 0.12 : 0) };
   },
   run(p) {
-    const f = p.phase || 0, leg = q => { const s = Math.sin(q); return [-Math.cos(q) * 10.8 + 0.8, s > 0 ? -s * 7.6 : 0, s > 0 ? Math.cos(q) * -0.2 + s * 0.8 : (Math.cos(q) < 0 ? -0.28 : 0.55) * Math.abs(Math.cos(q))]; };
-    return { hip: -15.4 - Math.abs(Math.sin(f + 0.5)) * 1.6, lean: 0.42, near: leg(f), far: leg(f + Math.PI),
-      armN: [Math.cos(f) * 1.05 - 0.3, -1.25], armF: [-Math.cos(f) * 1.05 - 0.1, -1.35], head: -0.3 + Math.sin(f * 2) * 0.03 };
+    const f = p.phase || 0, c = Math.cos(f), arm = ["dan", "yuri", "haru", "jin"].includes(rigId(p)) ? 0.55 : 1; // 무기를 든 팔은 조금만 흔들어요
+    return { hip: -15.5 - Math.cos(2 * f - 1.7 * Math.PI) * 1.35, lean: 0.4 + Math.sin(2 * f) * 0.04, near: runLeg(f), far: runLeg(f + Math.PI),
+      armN: [c * 0.95 * arm - 0.32, -1.45 - c * 0.25 * arm], armF: [-c * 1.05 - 0.12, -1.55 + c * 0.25], head: -0.26 + Math.sin(2 * f + 0.6) * 0.035, k: 0.6 };
   },
-  skid: () => ({ hip: -13 , lean: -0.34, near: [-3.4, 0, 0], far: [8.6, 0, -0.18], armN: [-0.9, -0.5], armF: [1.2, -0.5], head: 0.3, k: 0.5 }),
-  rise: () => ({ hip: -17.6, lean: 0.16, near: [-4.6, -1.2, 0.95], far: [4.6, -7.4, 0.35], armN: [-0.95, -0.55], armF: [2.1, -0.5], head: -0.2 }),
-  fall: (p, t) => ({ hip: -17.2, lean: 0.06, near: [-5, -4.6, 0.5], far: [4.8, -3, 0.15], armN: [-1.35 + Math.sin(t * 0.4) * 0.08, -0.45], armF: [1.6 - Math.sin(t * 0.4) * 0.08, -0.45], head: 0.14 }),
-  land: () => ({ hip: -11.6, lean: 0.42, near: [-6, 0, 0], far: [5.8, 0, 0], armN: [-0.95, -0.4], armF: [0.5, -0.6], head: -0.1 }),
-  dash: () => ({ hip: -5.2, lean: 1.28, near: [-10.6, -0.6, 0.8], far: [10.2, 0, -0.1], armN: [-1.35, -0.15], armF: [-1.7, -0.15], head: -1.02 }),
-  wall: () => ({ hip: -16.6, lean: -0.14, near: [5, -6, -0.6], far: [4.6, 0.4, -0.5], armN: [-0.45, -0.9], armF: [2.4, -0.2], head: -0.35 }),
+  skid: () => ({ hip: -13.4, lean: -0.3, near: [-4.4, 0, 0.1], far: [9.4, 0, -0.3], armN: [-0.95, -0.7], armF: [1.3, -0.6], head: 0.26, k: 0.45 }),
+  rise: () => ({ hip: -17.4, lean: 0.14, near: [-5.6, -1.6, 1.05], far: [5.6, -9, 0.2], armN: [-1.05, -0.7], armF: [2.2, -0.6], head: -0.22, k: 0.36 }),
+  fall: (p, t) => ({ hip: -17, lean: 0.1, near: [-6, -6.4, 0.75], far: [5.6, -2.4, 0.2], armN: [-1.6 + Math.sin(t * 0.4) * 0.1, -0.6], armF: [1.9 - Math.sin(t * 0.4) * 0.1, -0.6], head: 0.16, k: 0.24 }),
+  land: () => ({ hip: -11.8, lean: 0.36, near: [-6.4, 0, 0], far: [6.2, 0, 0], armN: [-1.05, -0.7], armF: [0.7, -0.9], head: -0.12, k: 0.6 }),
+  /* 땅에서는 발부터 미끄러지고, 공중에서는 앞으로 쭉 날아요 */
+  dash: p => p.onGround === false ? { hip: -14, lean: 0.95, near: [-12, -5.6, 1.15], far: [-6.4, -10.4, 0.9], armN: [-0.9, -0.5], armF: [1.9, -0.2], head: -0.72, k: 0.55 }
+    : { hip: -4.7, lean: -0.78, near: [6.4, -0.2, -0.1], far: [14.4, -0.8, -0.55], armN: [0.55, -1.05], armF: [-1.3, -0.15], head: 0.62, k: 0.55 },
+  wall: (p, t) => ({ hip: -16.4 + Math.sin(t * 0.3) * 0.2, lean: -0.2, near: [6.2, -8.4, -1], far: [6.6, -0.8, -0.85], armN: [-0.55, -1], armF: [2.1, -0.75], head: -0.05, k: 0.5 }),
   duck: (p, t) => ({ hip: -7.4 + Math.sin(t * 0.06) * 0.15, lean: 0.62, near: [-7, 0, 0.12], far: [6.4, 0, 0], armN: [-0.5, -1], armF: [0.9, -1.1], head: -0.52, k: 0.55 }),
   hurt: (p, t) => ({ hip: -15.2, lean: -0.5, near: [-2.6, 0, 0.1], far: [6.6, -2.2, -0.35], armN: [-1.6 + Math.sin(t) * 0.1, 0.3], armF: [2.3, -0.4], head: 0.4, face: "hurt" }),
   win: (p, t) => { if (rigId(p) === "kai") return danceP(t); const b = Math.sin(t * 0.05); return { hip: -17.6 + b * 0.2, lean: -0.08, near: [-4.8, 0, 0], far: [4.6, 0, 0], armN: [-0.75, -1.35], armF: [2.75 + b * 0.05, 0.3], head: -0.12 + b * 0.03, face: "happy" }; },

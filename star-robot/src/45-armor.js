@@ -44,7 +44,7 @@ function armorSkill() {
 }
 function tickArmor(p) {
   if (p.skCd > 0 && --p.skCd === 0) { sfx.full(); shockRing(p.x + 6, p.y + 10, ARMORS[AR.set] ? ARMORS[AR.set].col : "#fff", 22); }
-  if (p.shCd > 0) p.shCd--; if (pw("aurora", "head") && frame % 45 === 0) for (const w of unlocked()) if (w !== "buster") energy[w] = Math.min(28, energy[w] + 1);
+  if (p.shCd > 0) p.shCd--; if (pw("aurora", "head") && frame % 45 === 0) addMana(0.5);
 }
 /* 유성 낙하: 솟구쳤다가 내려꽂혀요 */
 function meteorMove(p) {

@@ -1,56 +1,66 @@
-/* ============ 무기와 보스 ============ */
+/* ============ 무기와 보스 ============
+   보스 행동은 pattern(처음), rage(체력 58%), fury(25%)에 순서대로 적어요. "a+b"는 이어지는 연속기예요 */
 const CH_MID = 26, CH_BIG0 = 62; let CH_BIG = CH_BIG0;
 const WEAPONS = {
-  buster: { name: "별빛 버스터", O: "#ff8a2a", o: "#c4460c", cost: 0, desc: "꾹 눌러 모아 쏘기" },
-  fire:   { name: "불꽃 파도",   O: "#ff5a48", o: "#a81a1a", cost: 2, desc: "땅을 타고 달리는 불" },
-  ice:    { name: "얼음 조각",   O: "#5fc8ff", o: "#1c62d8", cost: 1, desc: "세 갈래로 퍼져요" },
-  bolt:   { name: "번개 구슬",   O: "#ffd52e", o: "#b8780c", cost: 2, desc: "적을 뚫고 나가요" },
-  wind:   { name: "회오리",      O: "#5fe0a0", o: "#168a5c", cost: 2, desc: "위로 휘어 올라가요" },
-  water:  { name: "물방울 통통", O: "#5f86ff", o: "#2434b8", cost: 1, desc: "바닥에서 통통 튀어요" },
-  leaf:   { name: "나뭇잎 방패", O: "#9fe04a", o: "#2f8a2c", cost: 4, desc: "막고, 다시 눌러 발사" },
-  rock:   { name: "바위 던지기", O: "#d8a070", o: "#7a3a24", cost: 3, desc: "높이 던져서 쾅!" },
-  shadow: { name: "초음파",      O: "#c08cff", o: "#5a2ed0", cost: 2, desc: "벽을 뚫고 커져요" },
+  buster: { name: "별빛 버스터", O: "#ff8a2a", o: "#c4460c", desc: "꾹 눌러 모아 쏘기" },
+  fire:   { name: "불꽃 파도",   O: "#ff5a48", o: "#a81a1a", desc: "불길 세 줄기가 땅을 타고 달려요" },
+  ice:    { name: "얼음 칼날",   O: "#5fc8ff", o: "#1c62d8", desc: "얼음 칼날 다섯 개가 쫙 퍼져요" },
+  bolt:   { name: "벼락 부르기",   O: "#ffd52e", o: "#b8780c", desc: "번개 구슬에 벼락 세 줄기까지!" },
+  wind:   { name: "쌍둥이 회오리",      O: "#5fe0a0", o: "#168a5c", desc: "회오리 두 개가 적을 휘감아요" },
+  water:  { name: "물방울 폭탄", O: "#5f86ff", o: "#2434b8", desc: "물방울 다섯 개가 통통 튀어요" },
+  leaf:   { name: "나뭇잎 방패", O: "#9fe04a", o: "#2f8a2c", desc: "몸을 지키고, 다시 누르면 발사!" },
+  rock:   { name: "바위 떨구기", O: "#d8a070", o: "#7a3a24", desc: "큰 바위가 쾅! 조각이 튀어요" },
+  shadow: { name: "그림자 메아리",      O: "#c08cff", o: "#5a2ed0", desc: "벽을 뚫는 소리가 세 겹으로!" },
 };
 const WORDER = ["buster", "fire", "ice", "bolt", "wind", "water", "leaf", "rock", "shadow"];
 
 const BOSSES = [
   { id: "fire", name: "파이로온", kind: "불꽃 사자", art: "lion", weak: "water", theme: "fire", w: 22, h: 33,
     tip: "용암 위에서는 침착하게!", col: "#ff7a1f",
-    pattern: ["wait", "jump", "fireWave", "wait", "fireball", "fireball", "dash"], rage: ["pillars", "jump", "fireWave", "fireball", "dash", "wait"],
+    pattern: ["wait", "fireball+fireball", "slamFire", "dash", "wait", "fireWave+fireball"], rage: ["pillars", "slamFire+fireball", "dash+fireWave", "wait", "fireball+fireball+slamFire"],
+    fury: ["pillars+dash", "slamFire+slamFire", "fireball+fireball+fireWave", "pillars+slamFire"],
     segs: ["start", "flat", "lavapit", "stars1", "wave", "lavapit2", "tunnel", "check", "vaultA", "tower", "lavapit", "golem", "check", "plats", "breakwall", "lavapit2", "corridor", "flat2", "room"] },
   { id: "ice", name: "프로스티", kind: "얼음 펭귄", art: "penguin", weak: "fire", theme: "ice", w: 22, h: 30,
     tip: "얼음 바닥은 미끄러워요. 고드름도 조심!", col: "#3f9fe8",
-    pattern: ["wait", "ice3", "slide", "wait", "jump", "ice3", "slide"], rage: ["icicles", "slide", "slide", "ice3", "jump", "ice3"],
+    pattern: ["wait", "ice3", "slide", "slamIce", "wait", "ice3+ice3"], rage: ["icicles", "slide+ice3", "slamIce", "ice3+slide", "wait"],
+    fury: ["icicles+slide", "slamIce+slamIce", "ice3+ice3+slide", "icicles+slamIce"],
     segs: ["start", "flat", "icicle", "pit", "steps", "tunnel", "wave", "check", "vaultB", "spikes", "icicle", "golem", "check", "wallclimb", "gapbig", "plats", "icicle", "corridor", "flat2", "room"] },
   { id: "bolt", name: "볼트리", kind: "번개 여우", art: "fox", weak: "rock", theme: "bolt", w: 18, h: 32,
     tip: "번쩍이는 전기 기둥을 기다렸다 지나가요.", col: "#ffc92e",
-    pattern: ["wait", "strike", "boltOrb", "jump", "strike", "boltOrb", "dash"], rage: ["strike3", "dash", "boltOrb", "jump", "strike3", "boltOrb"],
+    pattern: ["wait", "strike+boltOrb", "dash", "slamBolt", "strikeRun"], rage: ["strikeRun", "dash+boltOrb", "slamBolt+strike", "dash+dash", "strike3"],
+    fury: ["strikeRun+dash", "slamBolt+slamBolt", "boltOrb+boltOrb+dash", "strike3+dash"],
     segs: ["start", "flat", "beams", "conveyor", "pit", "wave", "beams", "check", "vaultC", "tunnel", "conveyor2", "tower", "golem", "check", "beams2", "plats", "corridor", "flat2", "room"] },
   { id: "wind", name: "게일", kind: "폭풍 독수리", art: "eagle", weak: "ice", theme: "wind", fly: true, w: 24, h: 30,
     tip: "용수철을 밟고 높이높이! 바람도 살펴요.", col: "#4fd68a",
-    pattern: ["hover", "tornado", "hover", "swoop", "gust", "hover", "feathers"], rage: ["feathers", "swoop", "hover", "tornado", "feathers", "swoop", "gust"],
+    pattern: ["hover", "tornado", "swoop", "feathers", "hover", "gust+feathers"], rage: ["featherRain", "swoop+feathers", "hover", "tornado+swoop", "gust+feathers"],
+    fury: ["featherRain+swoop", "swoop+swoop", "feathers+feathers+tornado", "gust+featherRain"],
     segs: ["start", "flat", "springs", "pit", "plats", "steps", "springs2", "check", "vaultD", "wave", "gapbig", "tower", "golem", "check", "springs", "crumble", "wallclimb", "flat2", "room"] },
   { id: "water", name: "타코라", kind: "심해 문어", art: "octo", weak: "bolt", theme: "water", w: 24, h: 32,
     tip: "물속이라 높이 뛰어요. 기뢰에 닿지 마세요!", col: "#e05cc8",
-    pattern: ["wait", "bigjump", "bubbles", "wait", "bubbles", "jump", "dash"], rage: ["homing", "bigjump", "bubbles", "homing", "dash", "jump"],
+    pattern: ["wait", "slamWater", "bubbles", "arms", "wait", "dash"], rage: ["arms", "homing", "slamWater+bubbles", "dash", "arms+homing"],
+    fury: ["arms+bubbles", "slamWater+slamWater", "homing+dash", "arms+slamWater"],
     segs: ["start", "flat", "mines", "pit", "tower", "wave", "mines", "check", "vaultA", "spikes", "tunnel", "plats", "golem", "check", "gapbig", "mines", "breakwall", "corridor", "flat2", "room"] },
   { id: "leaf", name: "리프로", kind: "쌍칼 사마귀", art: "mantis", weak: "fire", theme: "leaf", w: 20, h: 33,
     tip: "발판이 움직이고 무너져요. 멈추지 말고!", col: "#6fd03e",
-    pattern: ["wait", "leafBoom", "jump", "leafRain", "dash", "leafBoom"], rage: ["scythes", "jump", "leafBoom", "dash", "scythes", "leafRain"],
+    pattern: ["wait", "leafBoom", "slamLeaf", "leafRain", "dash+leafBoom"], rage: ["scythes+dash", "leafBoom+slamLeaf", "leafRain+leafBoom", "wait", "dash+scythes"],
+    fury: ["slamLeaf+slamLeaf", "scythes+scythes+dash", "leafRain+slamLeaf", "leafBoom+leafBoom+dash"],
     segs: ["start", "flat", "mover", "crumble", "steps", "wave", "mover", "check", "vaultB", "tower", "stars1", "crumble", "golem", "check", "plats", "mover", "spikes", "tunnel", "flat2", "room"] },
   { id: "rock", name: "고르락", kind: "바위 고릴라", art: "gorilla", weak: "leaf", theme: "rock", w: 28, h: 35,
     tip: "금 간 벽은 모아 쏘기로 부숴요!", col: "#8a86a4",
-    pattern: ["wait", "quakeJump", "rockThrow", "wait", "quakeJump", "dash", "rockThrow"], rage: ["shock", "rockThrow", "quakeJump", "shock", "dash", "rockThrow"],
+    pattern: ["wait", "rockThrow", "quakeJump", "dash", "wait", "slamRock"], rage: ["shock", "rockThrow+quakeJump", "slamRock", "dash+shock", "rockThrow"],
+    fury: ["slamRock+slamRock", "rockThrow+rockThrow+dash", "quakeJump+shock", "dash+slamRock"],
     segs: ["start", "flat", "breakwall", "steps", "wave", "pit", "corridor", "check", "vaultC", "breakwall", "wallclimb", "gapbig", "golem", "check", "wave", "tunnel", "steps", "breakwall", "flat2", "room"] },
   { id: "shadow", name: "녹터", kind: "그림자 박쥐", art: "bat", weak: "bolt", theme: "shadow", fly: true, w: 20, h: 32,
     tip: "깜빡이는 발판은 박자를 세며 건너요.", col: "#a45cff",
-    pattern: ["hover", "sonic", "dive", "hover", "sonic", "sonic", "dive"], rage: ["darkRing", "dive", "sonic", "hover", "dive", "darkRing"],
+    pattern: ["hover", "sonic", "dive", "hover", "sonic+sonic", "dive+sonic"], rage: ["darkRing+dive", "echo", "hover", "dive+dive", "sonic+darkRing"],
+    fury: ["echo+dive", "dive+dive+darkRing", "sonic+echo", "darkRing+darkRing"],
     segs: ["start", "flat", "divers", "pit", "blinks", "steps", "corridor", "check", "vaultD", "wave", "blinks", "tunnel", "golem", "check", "divers", "spikes", "tower", "stars1", "flat2", "room"] },
 ];
 const FINAL = { id: "final", name: "딩동T", kind: "칠흑의 선생님", art: "emperor", theme: "final", final: true, w: 20, h: 38, col: "#d81e4a",
   tip: "마지막 시험이 기다려요. 준비됐나요?",
-  pattern: ["wait", "chalk", "jump", "dash", "stamp", "teleport", "check", "books"], rage: ["teleport", "stamp3", "chalk", "dash", "papers", "teleport", "check", "books"],
-  pattern2: ["hover", "quiz", "laser", "hover", "check", "books", "hover", "stamp3"], rage2: ["laser", "spiral", "quiz", "books", "stamp3", "papers", "hover", "check"],
+  pattern: ["wait", "chalk+dash", "stamp", "jump", "check+chalk", "teleport+books"], rage: ["stamp3", "teleport+chalk+dash", "papers", "check+check", "teleport+stamp", "books+dash"],
+  fury: ["stamp3+dash", "teleport+check+check", "books+chalk", "dash+dash+stamp"],
+  pattern2: ["hover", "quiz", "laser", "check+books", "hover", "stamp3+check"], rage2: ["laser+books", "spiral", "quiz", "stamp3+laser", "papers", "hover", "check+check+books"],
   segs: ["start", "wave", "mover", "beams", "lavapit2", "tunnel", "check", "blinks", "conveyor2", "wallclimb", "golem", "check", "spikes", "crumble", "beams2", "breakwall", "springs2", "check", "golem", "corridor", "flat2", "room"] };
 const ALL = [...BOSSES, FINAL];
 
@@ -117,13 +127,13 @@ const SIGNS = { start: "", tunnel: "대시로 미끄러져 지나가요!", break
 
 /* ============ 연구소 (별조각으로 사는 업그레이드) ============ */
 const SHOP = [
-  { id: "candy", name: "별사탕", cost: 60, max: 4, desc: "메뉴에서 먹으면 체력이 가득 차요 (최대 4개)" },
+  { id: "candy", name: "별사탕", cost: 60, max: 4, desc: "메뉴에서 먹고 체력 가득!" },
   { id: "magnet", name: "별 자석", cost: 80, max: 1, desc: "별조각이 저절로 끌려와요" },
   { id: "charger", name: "빠른 충전기", cost: 150, max: 1, desc: "모아 쏘기가 훨씬 빨라져요" },
   { id: "armor", name: "튼튼 갑옷", cost: 200, max: 1, desc: "맞았을 때 덜 아파요" },
-  { id: "saver", name: "절약 배터리", cost: 200, max: 1, desc: "보스 무기 에너지를 절반만 써요" },
+  { id: "saver", name: "절약 배터리", cost: 200, max: 1, desc: "기술 마나가 덜 들어요" },
   { id: "double", name: "별빛 날개", cost: 300, max: 1, desc: "공중에서 한 번 더 점프!" },
 ];
 const DIFFS = [
-  { name: "쉬움", dmg: 0.5, pit: 3, lives: 5, boss: 0.8 }, { name: "보통", dmg: 1, pit: 7, lives: 4, boss: 1 }, { name: "어려움", dmg: 1.5, pit: 99, lives: 3, boss: 1.2 },
+  { name: "쉬움", dmg: 0.5, lives: 6, boss: 0.9, hp: 40, hit: 1, spd: 0.85 }, { name: "보통", dmg: 1, lives: 5, boss: 1.2, hp: 54, hit: 1.2, spd: 1.1 }, { name: "어려움", dmg: 1.4, lives: 3, boss: 1.5, hp: 76, hit: 1.35, spd: 1.28 },
 ];

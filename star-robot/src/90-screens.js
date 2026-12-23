@@ -31,7 +31,7 @@ function update() {
     case "dex": updateDex(t); break;
     case "play": {
       if (talk) { updateTalk(t); player.shootAnim = 0; player.charge = 0; scarfStep(player, 0, 0, frame); if (!talk) { prevKeys.shoot = prevKeys.jump = true; if (boss && !boss.dead) { cut = { t: 66, max: 66, kind: "vs" }; sfx.roar(); } } break; }
-      if (edge("start")) { state = "menu"; menuIdx = Math.max(0, unlocked().indexOf(player.weapon)); sfx.menu(); break; }
+      if (edge("start")) { state = "menu"; menuIdx = Math.max(0, skills().indexOf(player.skill)); sfx.menu(); break; }
       const ox = player.x, oy = player.y;
       updateStageGimmicks(); updatePlayer();
       if (player.scarf || state === "play") scarfStep(player, clamp(player.x - ox, -5, 5), clamp(player.y - oy, -5, 5), frame);
@@ -44,13 +44,13 @@ function update() {
     case "dying":
       updateBullets(); if (st % 2) updateBoss();
       if (st > 130) {
-        lives--; writeSave();
+        if (!player.fell) lives--; writeSave();
         if (lives <= 0) { state = "gameover"; st = 0; menuIdx = 0; Music.play("over"); }
-        else { const w = player.weapon; loadStage(curDef, true); player.weapon = w; state = "ready"; st = 0; }
+        else { loadStage(curDef, true); state = "ready"; st = 0; }
       }
       break;
     case "getweapon":
-      if (st === 1) { lastGot = curDef.id; sfx.win(); }
+      if (st === 1) { lastGot = save.skill = curDef.id; writeSave(); sfx.win(); }
       if (st > 60 && (edge("start") || edge("jump") || edge("shoot") || t)) goSelect();
       break;
     case "gameover": updateGameOver(t); break;
@@ -123,7 +123,7 @@ function updateShop(t) {
   else if (save.bits < it.cost) { sfx.buzz(); say(`별조각이 ${it.cost - save.bits}개 모자라요`, "#ff9ab0"); }
   else { save.bits -= it.cost; save.up[it.id] = have + 1; writeSave(); sfx.win(); say(`${it.name} 완성!`, "#ffd34d"); }
 }
-function menuItems() { return [...unlocked(), ...(save.up.candy > 0 ? ["candy"] : []), "exit"]; }
+function menuItems() { return [...skills(), ...(save.up.candy > 0 ? ["candy"] : []), "exit"]; }
 const MY = i => 40 + i * 14;
 function updateMenu(t) {
   if (menuBr) { if (t || Object.values(tapped).some(Boolean)) { menuBr = false; sfx.menu(); } return; } if (edge("breath") || (t && t.y > 194)) { menuBr = true; sfx.select(); return; }
@@ -136,7 +136,7 @@ function updateMenu(t) {
   const it = items[menuIdx];
   if (it === "exit") goSelect();
   else if (it === "candy") { if (player.hp >= maxHp()) { sfx.buzz(); say("체력이 이미 가득해요"); } else { save.up.candy--; writeSave(); player.hp = maxHp(); sfx.win(); state = "play"; burst(player.x + 6, player.y + 10, "#8aff9a", 24, 2.6); say("별사탕 냠! 체력 가득!", "#8aff9a"); } }
-  else { setWeapon(it); state = "play"; prevKeys.shoot = true; }
+  else { setSkill(it); state = "play"; prevKeys.shoot = true; }
 }
 function updateGameOver(t) {
   if (edge("up") || edge("down")) { menuIdx = 1 - menuIdx; sfx.menu(); }
@@ -179,7 +179,7 @@ function drawSelect() {
     rrect(c.x, y, 58, 73, 6); ctx.fillStyle = "#150d30"; ctx.fill();
     ctx.save(); rrect(c.x + 1.6, y + 1.6, 54.8, 50, 4.6); ctx.clip();
     const bg = makeBg(th, b.theme); if (bg.scene) { const l = bg.lay[0]; ctx.drawImage(l.c, (((frame * 0.12) | 0) + 120) % (l.w - 200) * 2, 70, 380, 342, c.x, y, 60, 54); } else ctx.drawImage(bg.sky, 0, 60, 640, 480, c.x, y, 60, 54); if (!bg.scene) for (const l of makeBg(th, b.theme).lay) ctx.drawImage(l.c, ((frame * l.sp * 0.6) | 0) % 500, 90, 420, 340, c.x, y, 62, 54);
-    const [dx, dy, s] = PORT[b.art]; drawBossArt(b.art, c.x + 29 + dx, y + dy, i % 4 < 2 ? 1 : -1, s, { t: frame + i * 40, wind: sel ? 0.4 + 0.4 * Math.sin(frame * 0.06) : 0 }); if (done && !sel) { ctx.fillStyle = "rgba(20,12,56,0.55)"; ctx.fillRect(c.x, y, 60, 60); } ctx.restore();
+    const [dx, dy, s] = PORT[b.art]; drawBossArt(b.art, c.x + 29 + dx, y + dy, i % 4 < 2 ? 1 : -1, s, { t: frame + i * 40, run: sel, ph: frame * 0.11 }); if (done && !sel) { ctx.fillStyle = "rgba(20,12,56,0.55)"; ctx.fillRect(c.x, y, 60, 60); } ctx.restore();
     rrect(c.x, y, 58, 73, 6); ctx.strokeStyle = sel ? ((frame >> 3) % 2 ? "#ffffff" : "#ffd34d") : done ? "#4fe07a" : "#6a5ab0"; ctx.lineWidth = sel ? 2 : 1.1; ctx.stroke();
     if (save.rank[b.id]) T(save.rank[b.id], c.x + 9, y + 2.5, { size: 15, align: "center", color: RANKC[save.rank[b.id]], ink: "#2a1048" }); T(b.name, c.x + 29, y + 51.5, { size: 11, align: "center", color: "#ffffff" }); T(done ? "클리어 ★" : b.kind, c.x + 29, y + 62, { size: 8.5, align: "center", color: done ? "#6aff9a" : "#b8acd8" });
     disc(c.x + 50, y + 44, 6.4); paint("rgba(16,10,44,0.8)", 0.9, "#6a5ab0"); partIcon(...PART_AT[b.id], c.x + 50, y + 44, 9.6, !save.parts.includes(b.id)); if (save.seeds.includes(b.id)) glow(c.x + 51, y + 8, 7, "#8ff0ff", 1);
@@ -205,7 +205,7 @@ function drawIntro() {
   const k = ease(Math.min(1, st / 22)), H = 116 * k, y0 = 104 - H / 2;
   ctx.save(); poly([[0, y0 + 12], [SW, y0 - 8], [SW, y0 + H - 6], [0, y0 + H + 12]]); ctx.clip(); const b = makeBg(th, d.theme); if (b.scene) { ctx.save(); ctx.translate(0, 14); ctx.scale(1, 0.88); drawScene(b, st * 9 + 260); ctx.restore(); } else ctx.drawImage(b.sky, 0, 20, SW, 190); if (!b.scene) for (const l of b.lay) ctx.drawImage(l.c, -((st * l.sp * 5) % 250), 20, BGW, 170); for (const l of b.live) { ctx.save(); ctx.translate(-((st * l.sp * 5) % 250) + l.x, 20); ctx.scale(1, 170 / 224); drawLive(l, 0); ctx.restore(); }
   for (let i = 0; i < 12; i++) { ctx.fillStyle = "rgba(255,255,255,0.13)"; ctx.fillRect(((i * 71 - st * 9) % 330 + 330) % 330 - 60, 50 + (i * 37) % 110, 60, 1.2); }
-  const x = lerp(330, 128, ease(clamp((st - 14) / 22, 0, 1))), A = { t: frame, wind: st > 58 && st < 90 ? Math.min(1, (st - 58) / 14) : 0, atk: st >= 90 && st < 125 ? 1 - (st - 90) / 35 : 0 };
+  const x = lerp(330, 128, ease(clamp((st - 14) / 22, 0, 1))), A = { t: frame, wind: st > 58 && st < 90 ? Math.min(1, (st - 58) / 14) : 0, atk: st >= 90 && st < 125 ? 1 - (st - 90) / 35 : 0, run: st < 36, ph: st * 0.2, roar: st >= 38 && st < 60 };
   if (st > 40) glow(x, 100, 100, d.col, 0.6); drawBossArt(d.art, x, 168, -1, d.final ? 2.1 : 2.3, A, st > 38 && st < 44 ? "#ffffff" : null); ctx.restore();
   for (const [a, s] of [[y0 + 12, -20], [y0 + H + 12, -18]]) { ctx.strokeStyle = d.col; ctx.lineWidth = 2.4; ctx.beginPath(); ctx.moveTo(0, a); ctx.lineTo(SW, a + s); ctx.stroke(); }
   if (st === 40) { sfx.roar(); shake = 8; }
@@ -215,20 +215,20 @@ function drawIntro() {
 let menuBr = false;
 function drawMenu() {
   ctx.fillStyle = "rgba(8,4,26,0.78)"; full(); if (menuBr) { panel(8, 10, 240, 204, false); drawForms(HERO.id, 16, 16, 224); T("아무 버튼이나 누르면 돌아가요", SW / 2, 196, { size: 10, align: "center", color: "#ffd34d" }); return; }
-  panel(30, 12, 196, 200, false); T("기술 고르기", SW / 2, 19, { size: 13, align: "center", color: "#ffd34d" });
+  panel(30, 12, 196, 200, false); T(skills().length ? "기술 고르기" : "잠깐 멈춤", SW / 2, 19, { size: 13, align: "center", color: "#ffd34d" });
   menuItems().forEach((w, i) => {
     const y = MY(i), s = i === menuIdx; if (s) panel(36, y - 2, 184, 14, true);
     if (w === "exit") T("스테이지 나가기", 58, y, { size: 10, color: s ? "#fff" : "#b8acd8" });
     else if (w === "candy") { star(47, y + 5, 4.4, 2.2); paint("#ff8ad8", 1); T(`별사탕 먹기 ×${save.up.candy}`, 58, y, { size: 10, color: "#ffc8ec" }); }
-    else { const c = WEAPONS[w]; glow(47, y + 5, 8, c.O, 0.6); disc(47, y + 5, 3.8); paint(cel(heroCol(w), 0, y, 0, y + 9), 1); T(wpnName(w), 58, y, { size: 10, color: s ? "#fff" : "#d8ccf4" }); if (w === "buster") T(c.desc, 214, y + 0.6, { size: 9, align: "right", color: "#b8acd8" }); else bar(130, y + 3, 82, 4, energy[w], 28, c.O); }
+    else { const c = WEAPONS[w]; skIcon(w, 47, y + 5, 6); T(c.name, 58, y, { size: 10, color: s ? "#fff" : w === player.skill ? "#ffd34d" : "#d8ccf4" }); T(`마나 ${skCost(w)}`, 214, y + 0.6, { size: 9, align: "right", color: mana >= skCost(w) ? "#8fd0ff" : "#ff9aa8" }); }
   });
   T(`목숨 ${lives} · 별조각 ${runBits} · ${KN("F", "호흡")}: 7형 보기`, SW / 2, 199, { size: 9, align: "center", color: "#ffd34d" });
 }
 function drawGetWeapon() {
   space(1); const id = lastGot || curDef.id, w = WEAPONS[id], k = ease(clamp((st - 10) / 40, 0, 1));
   glow(128, 104, 60 + 50 * k, w.O, 0.8); for (let i = 0; i < 12; i++) at(128, 104, i / 12 * TAU + frame * 0.006, () => { poly([[24, -2], [130, -9], [130, 9], [24, 2]]); ctx.fillStyle = rgba(w.O, 0.09 * k); ctx.fill(); });
-  const f = st % 120; if (st > 74) { ctx.save(); ctx.translate(52, 146); ctx.scale(1.85, 1.85); crewDemo(HERO, 0, 0, id); ctx.restore(); } else show("got", 122, 148, 3.4, { weapon: st < 34 ? "buster" : id, pose: st < 70 ? "win" : null, onGround: true, shootAnim: st > 70 && f < 50 ? 5 : 0, muzzle: f % 16 < 5 && st > 70 ? 3 : 0, white: st > 24 && st < 42 && (st >> 1) % 2 }, 0.8, 0);
-  T("새 기술 획득!", SW / 2, 10, { size: 22, align: "center", color: "#ffd34d", ink: "#7a300c" }); T(wpnName(id), SW / 2, 152, { size: 20, align: "center", color: lite(w.O, 0.3) }); T(`${w.name}: ${w.desc}`, SW / 2, 175, { size: 11, align: "center", color: "#ffffff" });
+  const f = st % 120; show("got", st > 74 ? 66 : 122, 146, st > 74 ? 2.8 : 3.4, { weapon: st < 34 ? "buster" : id, pose: st < 70 ? "win" : null, onGround: true, shootAnim: st > 74 && (st - 75) % 80 < 26 ? 9 : 0, muzzle: st > 74 && (st - 75) % 80 < 8 ? 3 : 0, white: st > 24 && st < 42 && (st >> 1) % 2 }, 0, 0); if (st > 74) skillDemo(id, 108, 126, 128, st - 75);
+  T("새 기술 획득!", SW / 2, 10, { size: 22, align: "center", color: "#ffd34d", ink: "#7a300c" }); T(wpnName(id), SW / 2, 152, { size: 20, align: "center", color: lite(w.O, 0.3) }); T(w.desc, SW / 2, 174, { size: 11, align: "center", color: "#ffffff" }); T(`${KN("D", "기술")}: 마나를 쓰고 기술이 나가요!`, SW / 2, 34, { size: 10.5, align: "center", color: "#8fd8ff" });
   const wk = BOSSES.filter(b => b.weak === id && !save.cleared.includes(b.id)).map(b => b.name);
   T(finalOpen() ? FNAME + " 요새가 열렸어요!" : wk.length ? `힌트: ${wk.join(", ")}에게 잘 통할지도?` : `별조각 ${runBits}개를 모았어요`, SW / 2, 191, { size: 10, align: "center", color: finalOpen() ? "#ff8a9a" : "#d8c8ff" });
   if (st > 60 && (frame >> 4) % 2) T("눌러서 계속", SW / 2, 207, { size: 9, align: "center", color: "#b8acd8" });
@@ -276,9 +276,9 @@ function drawDex() {
     drawForms(CREW[dexBr].id, 14, 22, 228); foot("위·아래를 누르거나 화면을 두드리면 다음 친구"); 
   } else if (dexPage === 3) {
     WORDER.forEach((w, i) => { const x = 8 + (i % 5) * 49, y = 24 + (i / 5 | 0) * 82, met = unlocked().includes(w); panel(x, y, 45, 62, false); const o = OV; if (!met) OV = "#3a2f80"; show("w" + i, x + 21, y + 54, 1.35, { weapon: w, pose: i % 2 ? "run" : "idle", shootAnim: i % 2 ? 0 : 5 }, i % 2 ? 1.2 : 0, 0); OV = o; T(met ? WEAPONS[w].name : "???", x + 22.5, y + 64, { size: 9, align: "center", color: lite(WEAPONS[w].O, 0.3), max: 47 }); });
-    foot("보스를 이기면 그 힘이 내 무기에 실려요");
+    foot("보스를 이기면 얻고, 마나를 써서 써요");
   } else if (dexPage === 4) {
-    ALL.forEach((b, i) => { const x = 8 + (i % 5) * 49, y = 24 + (i / 5 | 0) * 82, met = save.cleared.includes(b.id); panel(x, y, 45, 62, false); ctx.save(); rrect(x + 1, y + 1, 43, 60, 4); ctx.clip(); drawBossArt(b.art, x + 22, y + 58, 1, b.final ? 0.78 : b.fly ? 0.76 : 0.88, { t: frame + i * 30, wind: Math.max(0, Math.sin(frame * 0.03 + i)) }, met ? null : "#3a2f80"); ctx.restore(); T(met ? b.name : "???", x + 22.5, y + 64, { size: 10, align: "center" }); T(met ? b.kind : "", x + 22.5, y + 74, { size: 8, align: "center", color: "#b8acd8" }); });
+    ALL.forEach((b, i) => { const x = 8 + (i % 5) * 49, y = 24 + (i / 5 | 0) * 82, met = save.cleared.includes(b.id); panel(x, y, 45, 62, false); ctx.save(); rrect(x + 1, y + 1, 43, 60, 4); ctx.clip(); drawBossArt(b.art, x + 22, y + 58, 1, b.final ? 0.78 : b.fly ? 0.76 : 0.88, { t: frame + i * 30, run: 1, ph: frame * 0.1 + i }, met ? null : "#3a2f80"); ctx.restore(); T(met ? b.name : "???", x + 22.5, y + 64, { size: 10, align: "center" }); T(met ? b.kind : "", x + 22.5, y + 74, { size: 8, align: "center", color: "#b8acd8" }); });
     foot("보스를 물리치면 도감에 모습이 나타나요");
   } else {
     [["walker", "태엽 딱정벌레"], ["flyer", "꼬마 드론"], ["turret", "눈알 포탑"], ["hopper", "용수철 개구리"], ["guard", "방패 병사"], ["bomber", "폭탄 비행선"], ["diver", "가시 박쥐"], ["mine", "떠돌이 기뢰"], ["golem", "문지기 골렘"]].forEach(([k, n], i) => { const x = 8 + (i % 5) * 49, y = 24 + (i / 5 | 0) * 82; panel(x, y, 45, 62, false); const e = actors["e" + k] || (actors["e" + k] = { type: k, dir: -1, mode: 1, onGround: true, vx: 0.4, vy: 0, aim: 3.2 }); e.cd = 60 - frame % 60; e.th = THEMES[BOSSES[i % 8].theme]; e.open = frame % 200 < 80; drawEnemyArt(e, x + 22, y + (k === "golem" || k === "guard" ? 56 : 48), ({ golem: 1.1, guard: 1.45, bomber: 1.4, walker: 1.7, flyer: 1.45 })[k] || 1.6); T(n, x + 22.5, y + 64, { size: 9, align: "center", max: 47 }); });
@@ -320,17 +320,17 @@ function loop(now) {
 if (document.fonts && document.fonts.load) document.fonts.load('24px "Do Hyeon"', /*GLYPHS*/"가"/*GLYPHS*/).catch(() => {});
 
 /* 시험용 도구 (개발 확인용) */
-window.__starbot = {
+window.__starbot = { draw: () => draw(),
   songs: () => Object.keys(SONGS), music: () => Music.name, view: () => [VW, SC],
   render: async (name, sec) => { const s = SONGS[name], ac = new OfflineAudioContext(2, 22050 * sec, 22050), A = buildAudio(ac), sp = 60 / s.bpm / 4; let n = 0; for (let t = 0; t < sec - 0.5; t += sp) playStep(A, s, n++, t + 0.02, sp, false); return ac.startRendering(); },
-  info: () => ({ state, st, lives, hp: player && player.hp, x: player && Math.round(player.x), y: player && Math.round(player.y), ground: player && player.onGround, wall: player && player.wall, dash: player && player.dash, roomX: stage && stage.roomX, W: stage && stage.W, res: SC, lite: LITE, px: boss && Math.round(boss.x), py: boss && Math.round(boss.y),
-    boss: boss && { hp: boss.hp, intro: boss.intro, dead: boss.dead, phase: boss.phase, rage: boss.rage, x: boss.x, y: boss.y, act: boss.act, dashing: boss.dashing }, awake: player && player.awake, star: player && player.star, cut: cut && cut.kind, cleared: save.cleared.slice(), bits: save.bits, seeds: save.seeds.slice(), rush, weapon: player && player.weapon }),
+  info: () => ({ mhp: player && maxHp(), eb: (eBullets || []).map(b => [b.x, b.y, b.vx, b.vy || 0, b.r || 5]), hz: (hazards || []).map(h => [h.type, h.x, h.t]), mana, fury: boss && boss.fury, state, st, lives, hp: player && player.hp, x: player && Math.round(player.x), y: player && Math.round(player.y), ground: player && player.onGround, wall: player && player.wall, dash: player && player.dash, roomX: stage && stage.roomX, W: stage && stage.W, res: SC, lite: LITE, px: boss && Math.round(boss.x), py: boss && Math.round(boss.y),
+    boss: boss && { hp: boss.hp, intro: boss.intro, dead: boss.dead, phase: boss.phase, rage: boss.rage, x: boss.x, y: boss.y, act: boss.act, dashing: boss.dashing }, awake: player && player.awake, star: player && player.star, cut: cut && cut.kind, cleared: save.cleared.slice(), bits: save.bits, seeds: save.seeds.slice(), rush, weapon: player && player.skill }),
   god: v => { god = v !== false; },
   zone: () => { const z = zoneOn(); return z && { kind: z.kind, t: z.t, cx: z.cx, lx: z.lx, wx: z.wx, lava: z.lava, plats: z.plats && z.plats.map(m => [m.x, m.y, m.w]), obs: z.obs, x0: z.x0, x1: z.x1 }; }, zones: () => zones.map(z => [z.kind, z.x0, z.x1, z.done]), run: () => run, over: () => { eBullets = []; }, talk: () => !!talk, reTalk: () => talkSeen.clear(), practice: () => startStage(PRACTICE), full: () => save, dmgAll: () => { boss.hp = 1; },
   play: i => { rush = -1; curDef = ALL[i]; startStage(curDef); state = "play"; ALL.forEach(d => talkSeen.add(d.id)); talkSeen.add("final2"); },
   goto: s => { state = s; st = 0; }, step: n => { for (let i = 0; i < n; i++) update(); }, st: n => { st = n; },
   warp: x => { player.x = x === undefined ? (stage.roomX - 1) * TILE : x; player.y = 12 * TILE - 21; cam.x = clamp(player.x - 100, 0, stage.W * TILE - VW); },
-  parts: (a, w) => { save.parts = a === "all" ? Object.keys(PART_AT) : a; save.wear = w; calcAR(); player && (player.skCd = 0); }, armor: () => openArmor(), arm: () => ({ h: player.h, duck: player.duck, met: player.met, skCd: player.skCd, shCd: player.shCd, wear: save.wear, parts: save.parts, pb: pBullets.map(b => b.kind), pk: pickups.filter(k => k.kind === "part").map(k => [k.x, k.y]) }), hurt: (n, x) => hurtPlayer(n, x), hero: id => setHero(id), crew: () => openCrew(goSelect), hold: v => { holdT = v; }, chat: () => talkSeen.clear(), star: n => { player.star = n; }, form: f => { player.star = 100; if (f === 5) { player.y -= 34; player.vy = -2; player.onGround = false; } useBreath(f); return player.br && player.br.f; }, br: () => player.br && [player.br.id, player.br.f, player.br.t], act: a => { boss.intro = false; boss.hp = boss.max; player.lock = 0; boss.wind = 0; boss.act = null; boss.cool = bossAct(boss, a); }, ph2: () => { boss.intro = false; boss.hp = 0.1; boss.inv = 0; damageBoss(boss, { wk: "buster", x: 0, y: 0, w: 1, h: 1 }); boss.intro = false; boss.hp = boss.max; player.lock = 0; talk = null; }, haz: () => hazards.map(h => [h.type, h.t, h.ans]), line: () => talk && talk.L.map(q => q.join(":")), weap: w => { save.cleared = BOSSES.map(b => b.id); setWeapon(w); }, got: id => { lastGot = id; state = "getweapon"; st = 0; }, drop: (kind, amt, dx) => pickups.push({ x: player.x + dx, y: player.y, w: 10, h: 10, vx: 0, vy: 0, kind, amt, id: "x", life: -1, fix: true }), shots: () => pBullets.map(b => [b.kind, Math.round(b.x), Math.round(b.y), b.dead ? 1 : 0]), foes: () => enemies.map(e => [e.type, Math.round(e.x), e.hp]), getpart: id => getPart(id), clearAll: () => { save.cleared = BOSSES.map(b => b.id); writeSave(); }, unlockAll: () => { save.cleared = ALL.map(b => b.id); }, bits: n => { save.bits = n; }, weapon: w => { player.weapon = w; }, star: n => { player.star = n; }, bossHp: n => { boss.hp = n; }, key: (k, v) => { if (v && !keys[k]) tapped[k] = true; keys[k] = v; },
+  parts: (a, w) => { save.parts = a === "all" ? Object.keys(PART_AT) : a; save.wear = w; calcAR(); player && (player.skCd = 0); }, armor: () => openArmor(), arm: () => ({ h: player.h, duck: player.duck, met: player.met, skCd: player.skCd, shCd: player.shCd, wear: save.wear, parts: save.parts, pb: pBullets.map(b => b.kind), pk: pickups.filter(k => k.kind === "part").map(k => [k.x, k.y]) }), hurt: (n, x) => hurtPlayer(n, x), hero: id => setHero(id), crew: () => openCrew(goSelect), hold: v => { holdT = v; }, chat: () => talkSeen.clear(), star: n => { player.star = n; }, form: f => { player.star = 100; if (f === 5) { player.y -= 34; player.vy = -2; player.onGround = false; } useBreath(f); return player.br && player.br.f; }, br: () => player.br && [player.br.id, player.br.f, player.br.t], act: a => { boss.intro = false; boss.hp = boss.max; player.lock = 0; boss.wind = 0; boss.act = null; boss.cool = bossAct(boss, a); }, ph2: () => { boss.intro = false; boss.hp = 0.1; boss.inv = 0; damageBoss(boss, { wk: "buster", x: 0, y: 0, w: 1, h: 1 }); boss.intro = false; boss.hp = boss.max; player.lock = 0; talk = null; }, haz: () => hazards.map(h => [h.type, h.t, h.ans]), line: () => talk && talk.L.map(q => q.join(":")), weap: w => { save.cleared = BOSSES.map(b => b.id); setSkill(w); mana = MANA; }, got: id => { lastGot = id; state = "getweapon"; st = 0; }, drop: (kind, amt, dx) => pickups.push({ x: player.x + dx, y: player.y, w: 10, h: 10, vx: 0, vy: 0, kind, amt, id: "x", life: -1, fix: true }), shots: () => pBullets.map(b => [b.kind, Math.round(b.x), Math.round(b.y), b.dead ? 1 : 0]), foes: () => enemies.map(e => [e.type, Math.round(e.x), e.hp]), getpart: id => getPart(id), clearAll: () => { save.cleared = BOSSES.map(b => b.id); writeSave(); }, unlockAll: () => { save.cleared = ALL.map(b => b.id); }, bits: n => { save.bits = n; }, weapon: w => { player.skill = w; }, mana: v => { if (v !== undefined) mana = v; return mana; }, lives: v => { if (v) lives = v; return lives; }, fall: () => fallPit(), cast: () => castSkill(), star: n => { player.star = n; }, bossHp: n => { boss.hp = n; }, key: (k, v) => { if (v && !keys[k]) tapped[k] = true; keys[k] = v; },
   map: () => map.map(r => r.join("")), segs: () => { const o = []; let x = 0; for (const n of curDef.segs) { o.push([n, x, SEG[n].w]); x += SEG[n].w; } return o; }, dex: n => { state = "dex"; dexPage = n; }, sel: i => { selIdx = i; },
 };
 requestAnimationFrame(loop);

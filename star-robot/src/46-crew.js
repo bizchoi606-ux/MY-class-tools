@@ -13,9 +13,7 @@ const CREW = [
 if (CAST) { for (const h of CREW) Object.assign(h, CAST.crew[h.id]); CREW.sort((a, b) => CAST.order.indexOf(a.id) - CAST.order.indexOf(b.id)); Object.assign(FINAL, CAST.final); }
 const CREW_BY = {}; for (const h of CREW) { h.C = [lite(h.col, 0.45), h.col, h.dk]; CREW_BY[h.id] = h; }
 let HERO = CREW[0];
-/* 보스를 이기면 그 보스의 힘이 내 무기에 실려요: 번개 버스터, 번개 세이버, 번개 화살… */
-const ELN = { fire: "불꽃", ice: "얼음", bolt: "번개", wind: "바람", water: "물결", leaf: "나뭇잎", rock: "바위", shadow: "그림자" };
-const wpnName = w => ELN[w] ? ELN[w] + " " + HERO.wsh : HERO.wname;
+const wpnName = w => w && w !== "buster" ? WEAPONS[w].name : HERO.wname;
 function setHero(id) { HERO = CREW_BY[id] || CREW[0]; save.hero = HERO.id; wearSkin(mySkin()); writeSave(); }
 /* 전신 그림, 그리고 얼굴 가까이 (얼굴 가운데가 x에 오고, 머리 끝이 yb - h) */
 const heroArt = (x, y, h, id) => drawArt("p_" + (id || HERO.id), x, y, h);
@@ -27,9 +25,7 @@ function drawFace(x, yb, h, id, white) {
 /* ============ 공격: 짧게 누르기 ============ */
 const shotN = k => { let n = 0; for (const b of pBullets) if (b.kind === k) n++; return n; };
 function attack(q, lv) { // lv 0: 톡, 1: 조금 모음, 2: 끝까지 모음
-  const p = player, w = p.weapon, own = () => lv ? heroCharged(q, lv > 1) : heroShot(q); if (w === "buster") return own();
-  if (!lv && p.atkCd > 0) { p.again = 6; return; } const n = pBullets.length, on = fireWeapon(lv), m = pBullets.length; own();
-  if (on && p.burst) p.burst.el = w; if (on) for (let i = m; i < pBullets.length; i++) pBullets[i].el = w; pBullets.splice(n, 0, ...pBullets.splice(m)); p.shootAnim = Math.max(p.shootAnim, 12);
+  if (lv) heroCharged(q, lv > 1); else heroShot(q);
 }
 function heroShot(q) {
   const p = player, f = q.f, up = keys.up && !p.duck; if (p.atkCd > 0) { p.again = 6; return; } p.again = 0;
@@ -68,7 +64,7 @@ function heroCharged(q, big) {
   }
   p.atkCd = 10; if (big && AR.arm && ARMORS[AR.set]) armorCharged(q);
 }
-function tickCrew(p) { const u = p.burst; if (u && ++u.t % 5 === 0) { if (u.n-- <= 0 || p.stun > 0) p.burst = null; else { danShot(gunPos(), u.up); if (u.el) pBullets[pBullets.length - 1].el = u.el; p.muzzle = 4; p.shootAnim = Math.max(p.shootAnim, 12); sfx.shoot(); } } if (p.atkCd > 0) p.atkCd--; if (p.comboT > 0) p.comboT--; if (p.again > 0) p.again--; p.away = shotN("flail") > 0; }
+function tickCrew(p) { const u = p.burst; if (u && ++u.t % 5 === 0) { if (u.n-- <= 0 || p.stun > 0) p.burst = null; else { danShot(gunPos(), u.up); p.muzzle = 4; p.shootAnim = Math.max(p.shootAnim, 12); sfx.shoot(); } } if (p.atkCd > 0) p.atkCd--; if (p.comboT > 0) p.comboT--; if (p.again > 0) p.again--; p.away = shotN("flail") > 0; }
 /* 부메랑, 세이버처럼 혼자 움직이는 것들. true를 돌려주면 여기서 다 처리한 거예요 */
 function moveCrewShot(b) {
   const p = player, cx = b.x + b.w / 2, cy = b.y + b.h / 2;

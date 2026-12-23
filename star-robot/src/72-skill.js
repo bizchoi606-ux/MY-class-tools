@@ -51,8 +51,8 @@ function hudMana(p) {
   const w = p.skill, C = WEAPONS[w], c = skCost(w), ok = mana >= c, red = manaNo > 0 && (manaNo >> 2) % 2;
   bar(26, 17.6, 66, 4.6, mana, MANA, red ? "#ff5a6a" : ok ? "#3fa8ff" : "#5a6a9a");
   for (let v = c; v < MANA; v += c) { ctx.fillStyle = "rgba(8,4,26,0.75)"; ctx.fillRect(26 + 66 * v / MANA - 0.4, 18.1, 0.8, 3.6); }
-  skIcon(w, 101, 15.4, 7.2, ok ? 1 : 0.4); if (!TOUCH()) T("D", 101, 22.6, { size: 7, align: "center", color: "#d8e8ff" });
-  if (weaponMsg > 0) T(C.name, 111, 10.4, { size: 10, color: lite(C.O, 0.4), alpha: Math.min(1, weaponMsg / 20) });
+  skIcon(w, 101, 22.4, 5.8, ok ? 1 : 0.4); if (!TOUCH() && weaponMsg <= 0) T("D", 112, 18.6, { size: 7, align: "center", color: "#d8e8ff" });
+  if (weaponMsg > 0) T(C.name, 110, 17.2, { size: 10, color: lite(C.O, 0.4), alpha: Math.min(1, weaponMsg / 20) });
 }
 const TOUCH = () => document.documentElement.classList.contains("touch-on");
 const SKFX = { fire: ["fire", -0.9], ice: ["ice", 0], bolt: ["bolt", -0.6], wind: ["wind", 0], water: ["water", 0], leaf: ["leaf", 0], rock: ["rock", 0], shadow: ["shadow", 0] };

@@ -67,12 +67,13 @@ function rigArm(p, C, sx, sy, up, el, near, gun, mode, t, aim) {
   const S = rigSet(p, "sh"); if (near || S === "meteor" || S === "nova") rigPut(S, "sh", sx + (near ? 0 : 1), sy - 0.4, clamp(-up * 0.18, -0.35, 0.35), C, md, { k: near ? 1 : 0.86 }); if (near && !CREW_BY[S]) at(sx - 1.5, sy - 2, -0.4, () => heroGear(p.weapon, C, t), 0.75);
 }
 /* 공격 자세: 사람마다 팔을 쓰는 법이 달라요. [앞팔, 뒷팔, 무기 각도] */
-function aimPose(H, p, st) {
+function aimPose(H, p, st) { const A = aimPose0(H, p, st), E = aimRad(p); if (!E || H.id === "tan") return A; const far = p.shootAnim > 0 && (H.id === "kai" || H.id === "kang" && p.fist) && (p.combo || 0) % 2; if (far) A[1][0] += E; else A[0][0] += E; if (A[1] && (H.id === "dan" || H.id === "haru")) A[1][0] += E * 0.8; return A; }
+function aimPose0(H, p, st) {
   const k = p.shootAnim > 0 ? clamp(1 - p.shootAnim / (H.id === "kang" ? 12 : 14), 0, 1) : -1, e = ease(clamp(k * 2.4, 0, 1)), c = p.combo || 0;
   switch (H.id) {
     case "jin": return k < 0 ? [[2.5, -1], [0.7, -0.9], -0.9] : c % 3 === 1 ? [[lerp(-0.3, 2.5, e), -0.35], [-0.5, -0.8], lerp(0.7, -0.5, e)] : [[lerp(2.9, 0.35, e), -0.3], [-0.6, -0.7], lerp(-1, 0.45, e)];
-    case "haru": return [keys.up && p === player ? [2.3, 0] : [1.45, 0.05], p.shootAnim > 11 ? [-0.2, -2] : [1.1, -1.7]];
-    case "dan": return [keys.up && p === player ? [1.5, 0.75] : [0.32, -1.25], [0.95, -0.75]];
+    case "haru": return [[1.45, 0.05], p.shootAnim > 11 ? [-0.2, -2] : [1.1, -1.7]];
+    case "dan": return [[0.32, -1.25], [0.95, -0.75]];
     case "tan": return [[lerp(0.4, -1.3, e), -0.6], [lerp(0.2, 1.7, e), -0.5]];
     case "kang": return k < 0 ? [[-1.1, -1.7], [1.2, -0.9]] : p.fist ? c % 2 ? [[-0.4, -1.9], [lerp(0.4, 1.62, e), lerp(-1.4, 0, e)]] : [[lerp(-0.4, 1.55, e), lerp(-1.6, 0.02, e)], [0.3, -2]] : [[lerp(2.9, 1.5, e), lerp(-1, 0, e)], [-0.5, -1.2]];
     case "kai": if (k >= 0 && c % 4 > 1) return [[lerp(0.8, -0.5, e), -1.5], [lerp(0.6, 1.1, e), -1.7]]; return k < 0 ? [[-0.9, -1.7], [1.1, -1]] : c % 2 ? [[-0.4, -1.9], [lerp(0.4, 1.62, e), lerp(-1.4, 0, e)]] : [[lerp(-0.4, 1.55, e), lerp(-1.6, 0.02, e)], [0.3, -2]];
@@ -107,7 +108,7 @@ function rigBody(p, C, t) {
   rigPut(bs, "body", hx, hy + 0.6, L, Cb, mode);
   if (!OV && !own) { const c = loc(...({ meteor: [1, -5.6], aurora: [1.4, -8.4], nova: [2.4, -7] })[bs]); glow(c[0], c[1], 6 + Math.sin(t * 0.08) * 1.4 + (ch > 24 ? 4 : 0), { meteor: "#4fe0ff", aurora: "#ff7ad8", nova: "#ff8a2a" }[bs], 0.55); }
   if (SC_) drawScarf(p, SC_, 0, sw, true);
-  const hd = q.head + L * 0.25; rigHead(p, Cb, neck[0] + 0.3 + sn * 1.2, neck[1] + 0.9, hd, mode);
+  const hd = q.head + L * 0.25 - (gA ? aimRad(p) * 0.28 : 0); rigHead(p, Cb, neck[0] + 0.3 + sn * 1.2, neck[1] + 0.9, hd, mode);
   const armN = gA ? gA[0] : q.armN; rigArm(p, Cb, sN[0] - kick, sN[1], armN[0], armN[1], true, gun && st !== "hurt", mode, t, gA ? gA[2] : undefined);
   ctx.restore();
 }

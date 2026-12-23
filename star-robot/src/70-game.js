@@ -1,13 +1,13 @@
 /* ============ 저장 ============ */
 let save = { cleared: [] };
 try { const s = JSON.parse(localStorage.getItem("starbot-save") || "null"); if (s && Array.isArray(s.cleared)) save = s; } catch (e) {}
-function fixSave() { if (save.hero === "rumi") save.hero = "yuri"; if (save.look !== 2) { save.look = 2; save.dot = true; } save.up = save.up || {}; save.seeds = Array.isArray(save.seeds) ? save.seeds : []; save.bits = +save.bits || 0; if (!(save.diff >= 0 && save.diff <= 2)) save.diff = 1; save.parts = Array.isArray(save.parts) ? save.parts.filter(id => PART_AT[id]) : []; if (!["meteor", "aurora", "nova"].includes(save.wear)) save.wear = "base"; calcAR(); HERO = CREW_BY[save.hero] || CREW[0]; for (const k of ["zone", "rank", "ach", "stat"]) if (!save[k] || typeof save[k] !== "object") save[k] = {}; if (save.vm >= 0 && save.vm <= 5) vol.m = save.vm; if (save.vs >= 0 && save.vs <= 5) vol.s = save.vs; }
+function fixSave() { if (save.hero === "rumi") save.hero = "yuri"; if (save.look !== 2) { save.look = 2; save.dot = true; } save.up = save.up || {}; save.seeds = Array.isArray(save.seeds) ? save.seeds : []; save.hearts = Array.isArray(save.hearts) ? save.hearts : []; save.bits = +save.bits || 0; if (!(save.diff >= 0 && save.diff <= 2)) save.diff = 1; save.parts = Array.isArray(save.parts) ? save.parts.filter(id => PART_AT[id]) : []; if (!["meteor", "aurora", "nova"].includes(save.wear)) save.wear = "base"; calcAR(); HERO = CREW_BY[save.hero] || CREW[0]; for (const k of ["zone", "rank", "ach", "stat"]) if (!save[k] || typeof save[k] !== "object") save[k] = {}; if (save.vm >= 0 && save.vm <= 5) vol.m = save.vm; if (save.vs >= 0 && save.vs <= 5) vol.s = save.vs; }
 fixSave(); muted = !!save.mute;
 function writeSave() { try { localStorage.setItem("starbot-save", JSON.stringify(save)); } catch (e) {} }
 const unlocked = () => WORDER.filter(w => w === "buster" || save.cleared.includes(w));
 const has = id => (save.up[id] || 0) > 0;
 const diff = () => DIFFS[save.diff];
-const maxHp = () => 28 + save.seeds.length + (HERO.hp || 0);
+const maxHp = () => HP0 + heartN() * HUP + (HERO.hp || 0);
 
 /* ============ 게임 상태 ============ */
 let state = "title", st = 0, frame = 0, menuIdx = 0, selIdx = 0, shake = 0, stop = 0, slow = 0;
@@ -59,7 +59,8 @@ function loadStage(def, fromCP) {
       case "h": pickups.push({ x: x + 3, y: y + 4, w: 10, h: 10, vx: 0, vy: 0, kind: "hp", amt: 12, life: -1 }); break;
       case "g": pickups.push({ x: x + 3, y: y + 4, w: 10, h: 10, vx: 0, vy: 0, kind: "en", amt: 12, life: -1 }); break;
       case "*": if (!taken.has(s.tx + "," + s.ty)) pickups.push({ x: x + 4, y: y + 5, w: 8, h: 8, vx: 0, vy: 0, kind: "bit", amt: 1, life: -1, fix: true, id: s.tx + "," + s.ty }); break;
-      case "S": if (!seedDone && !save.seeds.includes(def.id)) { seedDone = true; pickups.push({ x: x + 2, y: y - 4, w: 12, h: 14, vx: 0, vy: 0, kind: "seed", life: -1, fix: true }); } break;
+      case "S": if (!def.final && !seedDone && !save.seeds.includes(def.id)) { seedDone = true; pickups.push({ x: x + 2, y: y - 4, w: 12, h: 14, vx: 0, vy: 0, kind: "seed", life: -1, fix: true }); } break;
+      case "V": if (rush < 0 && !save.hearts.includes(def.id)) pickups.push({ x: x + 1, y: y - 1, w: 14, h: 15, vx: 0, vy: 0, kind: "heart", life: -1, fix: true }); break;
       case "A": if (rush < 0 && !save.parts.includes(def.id)) pickups.push({ x: x - 2, y: y - 14, w: 20, h: 30, vx: 0, vy: 0, kind: "part", id: def.id, life: -1, fix: true }); else pickups.push({ x: x + 3, y: y + 4, w: 10, h: 10, vx: 0, vy: 0, kind: "hp", amt: 12, life: -1 }); break;
       case "c": flags.push({ x: x + 6, y: y - 16, on: false }); break;
       case "z": beams.push({ x: x + 4, w: 8, phase: (s.tx * 37) % 160 }); break;
@@ -251,18 +252,17 @@ function updatePlayer() {
 
   if (ctrl) {
     if (edge("next")) cycleSkill(1);
-    if (edge("prev")) cycleSkill(-1); if (edge("skill")) castSkill();
-    if (AR.full && keys.up && edge("shoot") && p.skCd <= 0) { armorSkill(); prevKeys.shoot = true; delete tapped.shoot; }
+    if (edge("prev")) cycleSkill(-1); if (edge("skill")) { if (AR.full && keys.up) { if (p.skCd <= 0) armorSkill(); else sfx.buzz(); } else castSkill(); }
     {
-      if (edge("shoot") || (p.again > 0 && p.atkCd <= 0)) attack(gunPos(), 0);
+      if (edge("shoot") || (p.again > 0 && p.atkCd <= 0)) aimed(gunPos(), q => attack(q, 0));
       if (keys.shoot) {
         p.charge++; if (HERO.fast && p.charge % 3 === 0) p.charge++; if (p.awake > 0 && p.charge < CH_BIG - 1) p.charge++;
         if (p.charge > CH_MID && p.charge % 9 === 0) sfx.charge(); if (p.charge === CH_BIG) { sfx.full(); shockRing(p.x + 6, p.y + 10, "#fff3bd", 24); }
         if (p.charge > CH_MID && frame % 2) { const a = rnd(0, TAU), r = 20; parts.push({ x: p.x + 6 + Math.cos(a) * r, y: p.y + 10 + Math.sin(a) * r, vx: -Math.cos(a) * 1.6, vy: -Math.sin(a) * 1.6, life: 12, max: 12, color: p.charge >= CH_BIG ? "#fff3bd" : HERO.col, size: 1.6, keep: true }); }
       } else {
         const q = gunPos();
-        if (p.charge >= CH_BIG) { attack(q, 2); p.shootAnim = 18; p.muzzle = 8; sfx.big(); shake = 3; p.vx -= q.f * 1.2; shockRing(q.x, q.y, "#ffffff", 20); }
-        else if (p.charge >= CH_MID) { attack(q, 1); p.shootAnim = 16; p.muzzle = 6; sfx.mid(); }
+        if (p.charge >= CH_BIG) { aimed(q, q => attack(q, 2)); p.shootAnim = 18; p.muzzle = 8; sfx.big(); shake = 3; if (!p.aim) p.vx -= q.f * 1.2; shockRing(...muzzleAt(q), "#ffffff", 20); }
+        else if (p.charge >= CH_MID) { aimed(q, q => attack(q, 1)); p.shootAnim = 16; p.muzzle = 6; sfx.mid(); }
         p.charge = 0;
       }
     }
@@ -652,7 +652,7 @@ function updatePickups() {
       if (k.kind === "bit") { save.bits++; runBits++; addStar(1.5); stat("bit"); sfx.bit(); if (k.id) taken.add(k.id); }
       else if (k.kind === "part") { boom(k.x + 10, k.y + 14, 1); getPart(k.id); pickups = pickups.filter(q => !q.dead); return; }
       else if (k.kind === "goal") { sfx.win(); save.practice = 1; writeSave(); ach("practice"); state = "practiced"; st = 0; Music.stop(); return; }
-      else if (k.kind === "seed") { save.seeds.push(curDef.id); if (save.seeds.length >= 3) ach("seed3"); if (save.seeds.length >= 9) ach("seed9"); p.hp = maxHp(); writeSave(); sfx.win(); say(`별씨앗 발견! 최대 체력 +1 (${save.seeds.length}개)`, "#8ff0ff"); burst(k.x + 6, k.y + 6, "#8ff0ff", 26, 3); shockRing(k.x + 6, k.y + 6, "#8ff0ff", 50); }
+      else if (k.kind === "seed" || k.kind === "heart") gotHeart(k);
       else if (k.kind === "hp") { p.hp = Math.min(maxHp(), p.hp + k.amt); sfx.pick(); burst(c.x, c.y, "#8aff9a", 8, 1.4); }
       else { addMana(k.amt * 6); sfx.pick(); burst(c.x, c.y, "#5fb8ff", 8, 1.4); }
     }

@@ -4,8 +4,8 @@
 const CREW = [
   { id: "kai", wsh: "발차기", name: "카이", role: "태권도", wname: "태권 주먹", wdesc: "지르고, 지르고, 차기", atk: "주먹 두 번, 앞차기, 돌려차기!", trait: "기합을 남들보다 빨리 모아요", col: "#ff8a2a", dk: "#c4460c", hue: 28, gain: 1.15, hx: 0.63, fast: 1, run: 1.06, st: [5, 5, 1, 3] },
   { id: "jin", wsh: "세이버", name: "진", role: "세이버", wname: "푸른 세이버", wdesc: "세 번 이어 베기", atk: "세 번 이어 베고, 모으면 검기", trait: "달리기가 가장 빨라요", col: "#4a7cff", dk: "#1c2f9a", hue: 228, gain: 1.75, hx: 0.514, run: 1.14, st: [5, 5, 2, 3] },
-  { id: "haru", wsh: "화살", name: "하루", role: "활", wname: "빛의 활", wdesc: "적을 뚫는 화살", atk: "적을 뚫는 화살, 위를 누르면 하늘로", trait: "공중에서 한 번 더 뛰어요", col: "#ff7a8a", dk: "#b83450", hue: 355, gain: 0.95, hx: 0.469, jump: 1, st: [3, 4, 5, 2] },
-  { id: "tan", wsh: "슛", name: "탄", role: "축구", wname: "무쇠 다리 슛", wdesc: "뻥! 통통 튀다가 펑", atk: "발로 뻥! 통통 튀어 가서 펑", trait: "체력왕! 끝까지 지치지 않아요", col: "#ffc72e", dk: "#a8640c", hue: 46, gain: 1.05, hx: 0.41, hp: 8, st: [5, 3, 4, 5] },
+  { id: "haru", wsh: "화살", name: "하루", role: "활", wname: "빛의 활", wdesc: "적을 뚫는 화살", atk: "적을 뚫는 빛의 화살", trait: "공중에서 한 번 더 뛰어요", col: "#ff7a8a", dk: "#b83450", hue: 355, gain: 0.95, hx: 0.469, jump: 1, st: [3, 4, 5, 2] },
+  { id: "tan", wsh: "슛", name: "탄", role: "축구", wname: "무쇠 다리 슛", wdesc: "뻥! 통통 튀다가 펑", atk: "발로 뻥! 통통 튀어 가서 펑", trait: "체력왕! 끝까지 지치지 않아요", col: "#ffc72e", dk: "#a8640c", hue: 46, gain: 1.05, hx: 0.41, hp: 4, st: [5, 3, 4, 5] },
   { id: "dan", wsh: "소총", name: "단", role: "소총", wname: "별빛 소총", wdesc: "세 발씩 드르륵", atk: "세 발씩 쏘고, 모으면 저격 한 방", trait: "보스 기술을 아껴 써요", col: "#8a9a3a", dk: "#4a5420", hue: 82, gain: 1.2, hx: 0.466, save: 0.6, st: [3, 3, 5, 3] },
   { id: "kang", wsh: "철퇴", name: "강", role: "철퇴", wname: "무쇠 철퇴", wdesc: "가까우면 주먹, 멀면 철퇴", atk: "멀면 철퇴, 가까우면 주먹 연타", trait: "맞아도 덜 아파요", col: "#ff4632", dk: "#8a1010", hue: 3, gain: 1.15, hx: 0.44, guard: 0.7, st: [5, 3, 3, 5] },
   { id: "yuri", wsh: "마법", name: "유리", role: "마법사", wname: "수정 지팡이", wdesc: "적을 따라가는 빛", atk: "적을 스스로 따라가는 마법 빛", trait: "점프를 꾹 누르면 둥실 날아요", col: "#3fb4f4", dk: "#1560a8", hue: 202, gain: 1, hx: 0.474, glide: 1, st: [3, 3, 4, 2] },
@@ -28,22 +28,22 @@ function attack(q, lv) { // lv 0: 톡, 1: 조금 모음, 2: 끝까지 모음
   if (lv) heroCharged(q, lv > 1); else heroShot(q);
 }
 function heroShot(q) {
-  const p = player, f = q.f, up = keys.up && !p.duck; if (p.atkCd > 0) { p.again = 6; return; } p.again = 0;
+  const p = player, f = q.f; if (p.atkCd > 0) { p.again = 6; return; } p.again = 0;
   const go = (cd, anim, s) => { p.atkCd = cd; p.shootAnim = anim; p.muzzle = 5; p.combo = p.comboT > 0 ? p.combo + 1 : 0; p.comboT = 30; sfx[s](); };
   switch (HERO.id) {
-    case "kai": { const c = p.comboT > 0 ? (p.combo + 1) % 4 : 0; go(c > 1 ? 13 : 9, 14, c > 1 ? "slash" : "punch"); if (c < 2) pb({ kind: "jab", wk: "buster", x: q.x - 9 + f * 3, y: q.y - 8 + c * 2, w: 18, h: 16, vx: f * 4.4, dmg: 2, bd: 1.2, mid: true, pierce: true, cut: true, life: 8 }); else pb({ kind: "kick", wk: "buster", f, c, x: p.x, y: p.y, w: c === 3 ? 42 : 38, h: 36, vx: f * 0.01, dmg: c === 3 ? 4 : 3, bd: c === 3 ? 2 : 1.6, mid: true, pierce: true, ghost: true, cut: true, life: 11 }); if (p.onGround && Math.abs(p.vx) < 1) p.vx += f * 1.1; break; }
-    case "jin": { go(12, 14, "slash"); const c = p.combo % 3; pb({ kind: "slash", wk: "buster", f, c, x: p.x, y: p.y, w: c === 2 ? 40 : 34, h: 38, vx: f * 0.01, dmg: c === 2 ? 3 : 2, bd: c === 2 ? 1.6 : 1.2, pierce: true, ghost: true, cut: true, life: 10 }); if (p.onGround && Math.abs(p.vx) < 1) p.vx += f * 0.9; break; }
-    case "haru": if (shotN("arrow") > 3) return; go(9, 16, "bow"); pb({ kind: "arrow", wk: "buster", x: q.x - 8, y: q.y - 3, w: 16, h: 6, vx: f * (up ? 5.2 : 7.4), vy: up ? -5.2 : 0, dmg: 1, pierce: true, life: 60 }); break;
-    case "tan": if (shotN("shell") > 2) return; go(18, 14, "kick"); pb({ kind: "shell", wk: "buster", x: p.x + 1 + f * 13, y: p.y + p.h - 14, w: 10, h: 10, vx: f * 4.3, vy: up ? -5 : -1.7, grav: 0.15, bn: 2, dmg: 2, bd: 1.5, life: 120, blast: 34 }); dust(p.x + 6 + f * 10, p.y + p.h, f); break;
-    case "dan": if (shotN("pellet") > 6) return; go(17, 18, "shoot"); p.burst = { n: 2, t: 0, up }; danShot(q, up); break;
+    case "kai": { const c = p.comboT > 0 ? (p.combo + 1) % 4 : 0; go(c > 1 ? 13 : 9, 14, c > 1 ? "slash" : "punch"); if (c < 2) pb({ kind: "jab", wk: "buster", x: q.x - 9 + f * 3, y: q.y - 8 + c * 2, w: 18, h: 16, vx: f * 4.4, dmg: 2, bd: 1.2, mid: true, pierce: true, cut: true, life: 8 }); else pb({ kind: "kick", wk: "buster", f, c, x: p.x, y: p.y, w: c === 3 ? 42 : 38, h: 36, vx: f * 0.01, dmg: c === 3 ? 4 : 3, bd: c === 3 ? 2 : 1.6, mid: true, pierce: true, ghost: true, cut: true, life: 11 }); if (p.onGround && Math.abs(p.vx) < 1) p.vx += p.aim ? 0 : f * 1.1; break; }
+    case "jin": { go(12, 14, "slash"); const c = p.combo % 3; pb({ kind: "slash", wk: "buster", f, c, x: p.x, y: p.y, w: c === 2 ? 40 : 34, h: 38, vx: f * 0.01, dmg: c === 2 ? 3 : 2, bd: c === 2 ? 1.6 : 1.2, pierce: true, ghost: true, cut: true, life: 10 }); if (p.onGround && Math.abs(p.vx) < 1) p.vx += p.aim ? 0 : f * 0.9; break; }
+    case "haru": if (shotN("arrow") > 3) return; go(9, 16, "bow"); pb({ kind: "arrow", wk: "buster", x: q.x - 8, y: q.y - 3, w: 16, h: 6, vx: f * 7.4, dmg: 1, pierce: true, life: 60 }); break;
+    case "tan": if (shotN("shell") > 2) return; go(18, 14, "kick"); pb({ kind: "shell", wk: "buster", x: p.x + 1 + f * 13, y: p.y + p.h - 14, w: 10, h: 10, vx: f * 4.3, vy: -1.7, grav: 0.15, bn: 2, dmg: 2, bd: 1.5, life: 120, blast: 34 }); dust(p.x + 6 + f * 10, p.y + p.h, f); break;
+    case "dan": if (shotN("pellet") > 6) return; go(17, 18, "shoot"); p.burst = { n: 2, t: 0 }; danShot(q); break;
     case "kang": { if (shotN("flail")) return; const near = o => o && !o.dead && Math.abs(o.x + o.w / 2 - p.x - 6 - f * 14) < 15 + o.w / 2 && o.y < p.y + 24 && o.y + o.h > p.y - 6;
-      if ((p.fist = !up && (near(boss) || enemies.some(near)))) { go(9, 12, "punch"); pb({ kind: "jab", wk: "buster", x: q.x - 9 + f * 3, y: q.y - 8 + (p.combo % 2) * 2, w: 20, h: 18, vx: f * 4.4, dmg: 2, bd: 1.4, mid: true, pierce: true, cut: true, life: 8 }); break; }
-      go(24, 14, "wind"); pb({ kind: "flail", wk: "buster", f, a: up ? -0.95 : 0, R: 70, T: 24, sp: 0, s: 1, x: q.x - 9, y: q.y - 9, w: 19, h: 19, dmg: 4, bd: 2, mid: true, pierce: true, ghost: true, cut: true, vx: f * 0.01, life: 24 }); break; }
-    case "yuri": if (shotN("orb") > 2) return; go(11, 16, "bubble"); pb({ kind: "orb", wk: "buster", x: q.x - 1, y: q.y - 7, w: 10, h: 10, vx: f * 3.6, vy: up ? -2 : -0.4, dmg: 1.5, bd: 1.2, life: 95 }); break;
+      if ((p.fist = !p.aim && (near(boss) || enemies.some(near)))) { go(9, 12, "punch"); pb({ kind: "jab", wk: "buster", x: q.x - 9 + f * 3, y: q.y - 8 + (p.combo % 2) * 2, w: 20, h: 18, vx: f * 4.4, dmg: 2, bd: 1.4, mid: true, pierce: true, cut: true, life: 8 }); break; }
+      go(24, 14, "wind"); pb({ kind: "flail", wk: "buster", f, a: 0, R: 70, T: 24, sp: 0, s: 1, x: q.x - 9, y: q.y - 9, w: 19, h: 19, dmg: 4, bd: 2, mid: true, pierce: true, ghost: true, cut: true, vx: f * 0.01, life: 24 }); break; }
+    case "yuri": if (shotN("orb") > 2) return; go(11, 16, "bubble"); pb({ kind: "orb", wk: "buster", x: q.x - 1, y: q.y - 7, w: 10, h: 10, vx: f * 3.6, vy: -0.4, dmg: 1.5, bd: 1.2, life: 95 }); break;
   }
   if (AR.arm) extraShot(q); // 팔 파츠를 끼면 아머의 탄이 하나 더 나가요
 }
-const danShot = (q, up) => pb({ kind: "pellet", wk: "buster", x: q.x + 2, y: q.y - 3, w: 9, h: 6, vx: q.f * (up ? 4.6 : 7), vy: up ? -4.6 : rnd(-0.12, 0.12), dmg: 1, bd: 1, life: 60 });
+const danShot = q => pb({ kind: "pellet", wk: "buster", x: q.x + 2, y: q.y - 3, w: 9, h: 6, vx: q.f * 7, vy: rnd(-0.12, 0.12), dmg: 1, bd: 1, life: 60 });
 function extraShot(q) {
   const f = q.f, S = AR.set;
   if (S === "meteor" && shotN("slug") < 2) pb({ kind: "slug", wk: "buster", x: q.x - 5, y: q.y - 4, w: 11, h: 7, vx: f * 4.7, dmg: 1, bd: 1, life: 80 });
@@ -54,7 +54,7 @@ function extraShot(q) {
 function heroCharged(q, big) {
   const p = player, f = q.f, wk = "buster", C = { wk, pierce: true, charged: true };
   switch (HERO.id) {
-    case "kai": p.combo = 3; p.vx = f * (big ? 5 : 3.6); p.wallLock = big ? 13 : 9; pb({ kind: "kick", wk, f, c: 3, x: p.x, y: p.y, w: 44, h: 40, vx: f * 0.01, dmg: 4, bd: 2, mid: true, pierce: true, ghost: true, cut: true, life: 14 }); pb({ ...C, kind: "wave", fire: 1, x: q.x - 8, y: q.y - (big ? 17 : 11), w: big ? 20 : 13, h: big ? 34 : 22, vx: f * 5.6, dmg: big ? 5 : 3, bd: big ? 3 : 2, life: big ? 46 : 22, s: big ? 1.5 : 1 }); break;
+    case "kai": p.combo = 3; if (!p.aim) { p.vx = f * (big ? 5 : 3.6); p.wallLock = big ? 13 : 9; } pb({ kind: "kick", wk, f, c: 3, x: p.x, y: p.y, w: 44, h: 40, vx: f * 0.01, dmg: 4, bd: 2, mid: true, pierce: true, ghost: true, cut: true, life: 14 }); pb({ ...C, kind: "wave", fire: 1, x: q.x - 8, y: q.y - (big ? 17 : 11), w: big ? 20 : 13, h: big ? 34 : 22, vx: f * 5.6, dmg: big ? 5 : 3, bd: big ? 3 : 2, life: big ? 46 : 22, s: big ? 1.5 : 1 }); break;
     case "jin": pb({ kind: "slash", wk, f, c: 2, x: p.x, y: p.y, w: 42, h: 40, vx: f * 0.01, dmg: 3, bd: 2, pierce: true, ghost: true, cut: true, life: 10 }); p.combo = 2; pb({ ...C, kind: "wave", x: q.x - 8, y: q.y - (big ? 17 : 11), w: big ? 20 : 13, h: big ? 34 : 22, vx: f * 5.2, dmg: big ? 5 : 3, bd: big ? 3 : 2, life: big ? 70 : 34, s: big ? 1.5 : 1 }); break;
     case "haru": if (big) for (const v of [-0.9, 0, 0.9]) pb({ ...C, kind: "arrowbig", x: q.x - 12, y: q.y - 5, w: 26, h: 10, vx: f * 7, vy: v, dmg: 4, life: 60 }); else pb({ kind: "arrowbig", wk, x: q.x - 12, y: q.y - 4, w: 24, h: 8, vx: f * 7, dmg: 3, bd: 2, mid: true, pierce: true, life: 60 }); break;
     case "tan": p.shootAnim = 14; pb({ kind: "shellbig", wk, x: p.x - 2 + f * 16, y: p.y + p.h - 21, w: 17, h: 17, vx: f * 4.9, vy: -1.9, grav: 0.12, bn: 1, dmg: big ? 4 : 3, bd: big ? 2 : 1.5, mid: true, life: 120, blast: big ? 84 : 52, bigB: big }); break;
@@ -64,7 +64,7 @@ function heroCharged(q, big) {
   }
   p.atkCd = 10; if (big && AR.arm && ARMORS[AR.set]) armorCharged(q);
 }
-function tickCrew(p) { const u = p.burst; if (u && ++u.t % 5 === 0) { if (u.n-- <= 0 || p.stun > 0) p.burst = null; else { danShot(gunPos(), u.up); p.muzzle = 4; p.shootAnim = Math.max(p.shootAnim, 12); sfx.shoot(); } } if (p.atkCd > 0) p.atkCd--; if (p.comboT > 0) p.comboT--; if (p.again > 0) p.again--; p.away = shotN("flail") > 0; }
+function tickCrew(p) { const u = p.burst; if (u && ++u.t % 5 === 0) { if (u.n-- <= 0 || p.stun > 0) p.burst = null; else { aimed(gunPos(), danShot); p.muzzle = 4; p.shootAnim = Math.max(p.shootAnim, 12); sfx.shoot(); } } if (p.atkCd > 0) p.atkCd--; if (p.comboT > 0) p.comboT--; if (p.again > 0) p.again--; p.away = shotN("flail") > 0; }
 /* 부메랑, 세이버처럼 혼자 움직이는 것들. true를 돌려주면 여기서 다 처리한 거예요 */
 function moveCrewShot(b) {
   const p = player, cx = b.x + b.w / 2, cy = b.y + b.h / 2;
@@ -74,7 +74,7 @@ function moveCrewShot(b) {
     if (b.t <= b.sp) { const a = b.t * 0.5 * b.f; b.x = hx + Math.cos(a) * 38 - b.w / 2; b.y = hy + Math.sin(a) * 22 - b.h / 2; if (b.t % 12 === 0) { b.hits = new Set(); sfx.wind(); } if (b.t === b.sp) { b.hits = new Set(); b.f = p.face; b.tr = []; sfx.big(); } return true; }
     const k = (b.t - b.sp) / b.T, r = Math.sin(Math.pow(k, 0.8) * Math.PI) * b.R; b.x = hx + Math.cos(b.a) * r * b.f - b.w / 2; b.y = hy + Math.sin(b.a) * r - b.h / 2; if (!b.back && k > 0.5) { b.back = 1; b.hits = new Set(); } return true;
   }
-  if (b.kind === "slash" || b.kind === "kick") { const f = p.face; b.f = f; b.x = p.x + p.w / 2 + (f > 0 ? -4 : 4 - b.w); b.y = p.y + p.h - 34; if (p.stun > 0) b.dead = true; return true; }
+  if (b.kind === "slash" || b.kind === "kick") { const f = p.face; b.f = f; b.x = p.x + p.w / 2 + (f > 0 ? -4 : 4 - b.w); b.y = p.y + p.h - 34; if (b.aim) turnMelee(b); if (p.stun > 0) b.dead = true; return true; }
   if ((b.kind === "shell" || b.kind === "shellbig") && b.bn > 0 && b.vy > 0) { const X = Math.floor(cx / TILE), Y = Math.floor((b.y + b.h + b.vy) / TILE); if (solidAt(X, Y) || tileAt(X, Y) === "=") { b.bn--; b.y = Y * TILE - b.h - 0.1; b.vy = -2.7; sfx.boing(); } }
   if (b.kind === "orb" && b.t > 7) steerWisp(b);
   return false;

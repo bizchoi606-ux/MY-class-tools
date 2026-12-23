@@ -38,7 +38,7 @@ function drawSelect() {
     rrect(c.x + 3, y + 3, 20, 11, 4); ctx.fillStyle = on ? b.col : "#3a3268"; ctx.fill(); T(b.sub, c.x + 13, y + 4.2, { size: 8.4, align: "center", color: on ? "#ffffff" : "#a89cd0" });
     if (save.rank[b.id]) T(save.rank[b.id], c.x + W - 8, y + 2, { size: 14, align: "center", color: RANKC[save.rank[b.id]], ink: "#2a1048" });
     T(b.name, c.x + W / 2, y + 52.4, { size: 10, align: "center", color: on ? "#ffffff" : "#8a7ec0", max: W - 4 }); T(done ? "되찾음 ★" : on ? b.kind : "준비 중", c.x + W / 2, y + 63, { size: 7.8, align: "center", color: done ? "#6aff9a" : on ? "#ffe9a8" : "#6a5ea0", max: W - 4 });
-    if (on && PART_AT[b.id]) { disc(c.x + W - 8, y + 45, 6); paint("rgba(16,10,44,0.8)", 0.9, "#6a5ab0"); partIcon(...PART_AT[b.id], c.x + W - 8, y + 45, 9, !save.parts.includes(b.id)); } if (on) ico("i_book", c.x + 8, y + 45, 9, 1, 0, save.seeds.includes(b.id) ? null : "#2a2058");
+    if (on && PART_AT[b.id]) { disc(c.x + W - 8, y + 45, 6); paint("rgba(16,10,44,0.8)", 0.9, "#6a5ab0"); partIcon(...PART_AT[b.id], c.x + W - 8, y + 45, 9, !save.parts.includes(b.id)); } if (on) ico("i_book", c.x + 8, y + 45, 9, 1, 0, save.seeds.includes(b.id) ? null : "#2a2058"), ico("i_heart", c.x + 8, y + 35.5, 8.5, 1, 0, save.hearts.includes(b.id) ? null : "#2a2058");
   });
   SB2.forEach((b, i) => { const s = selIdx === NI + i, on = i !== 2; panel(b.x, 176, b.w, 20, s, i === 2 ? "#ff5a7a" : "#ffd34d"); T((on ? "" : "🔒 ") + b.label, b.x + b.w / 2, 181, { size: 10.6, align: "center", color: on ? "#ffffff" : "#8a7ec0", max: b.w - 5 }); });
   const s = selIdx < NI ? BOSSES[selIdx].tip : ["별조각으로 업그레이드를 사요", `모은 아머 파츠 ${save.parts.length}/8`, "시간표 열 칸을 모두 되찾으면 열려요", `지금은 ${HERO.name}! 일곱 명 중에 골라요`][selIdx - NI];

@@ -216,7 +216,7 @@ function drawPelletArt(x, y, d, el) { const E = elC(el, "", "#ffd34d", "#c4460c"
 function drawProjectiles() {
   for (const b of pBullets) {
     const x = b.x - cam.x + b.w / 2, y = b.y + b.h / 2, d = b.vx < 0 ? -1 : 1, t = frame;
-    switch (b.kind) {
+    turnDraw(b, () => { switch (b.kind) {
       case "meteor": case "wisp": case "aurora": case "comet": case "quake": case "nova": case "slug": case "needle": case "flare": case "ram": drawArmorShot(b, x, y, d, t); break;
       case "slash": case "wave": case "arrow": case "arrowbig": case "shell": case "shellbig": case "blast": case "jab": case "orb": drawCrewShot(b, x, y, d, t); break;
       case "br": drawBreathShot(b, x, y, t); break;
@@ -235,7 +235,7 @@ function drawProjectiles() {
       case "rock": fxAim("rock", x, y, 30 * (b.s || 1), b.vx, b.vy); break;
       case "pebble": fx("rock", x, y, 15, { r: t * 0.3 }); break;
       case "ring": if (b.wait > 0) break; glow(x, y, b.h * 0.7, "#a45cff", 0.4); fx("shadow", x, y, b.h * 1.7, { d }); break;
-    }
+    } });
   }
   for (const b of eBullets) {
     const x = b.x - cam.x, y = b.y, r = b.r, t = frame, d = b.vx < 0 ? -1 : 1;
@@ -305,7 +305,7 @@ function drawPickup(k) {
   if (k.kind === "part") { drawCapsule(k, x, y); return; }
   const T2 = frame * 0.08 + k.x, big = k.amt > 6;
   if (k.kind === "bit") { glow(x, y, 9, "#ffd34d", 0.5); const c = Math.cos(T2); ico("i_star", x, y, 10.5, (c < 0 ? -1 : 1) * Math.max(0.25, Math.abs(c))); }
-  else if (k.kind === "seed") { glow(x, y, 25 + Math.sin(frame * 0.1) * 4, "#8ff0ff", 0.85); for (let i = 0; i < 4; i++) { const a = frame * 0.05 + i * TAU / 4; glow(x + Math.cos(a) * 13, y + Math.sin(a) * 7, 3, "#ffffff", 0.9); } const c = Math.cos(frame * 0.05); ico("i_coin", x, y, 18, (c < 0 ? -1 : 1) * Math.max(0.3, Math.abs(c))); }
+  else if (k.kind === "seed" || k.kind === "heart") drawBigHeart(x, y);
   else if (k.kind === "goal") { glow(x, y, 46, "#ffd34d", 0.75); rays(x, y, "#ffd34d", 0.5); for (let i = 0; i < 6; i++) glow(x + Math.cos(frame * 0.05 + i) * 24, y + Math.sin(frame * 0.05 + i) * 24, 5, "#ffffff", 0.9); ico("i_coin", x, y, 34, 1, Math.sin(frame * 0.05) * 0.12); }
   else if (k.kind === "hp") { glow(x, y, big ? 17 : 10, "#ff4a7a", 0.55 + 0.15 * Math.sin(T2)); ico(big ? "i_heartbig" : "i_heart", x, y - (big ? 2 : 0), big ? 18 : 11, 1 + Math.sin(T2 * 1.4) * 0.05); }
   else { glow(x, y, big ? 16 : 10, "#5fc8ff", 0.55 + 0.15 * Math.sin(T2)); ico(big ? "i_canbig" : "i_can", x, y - (big ? 3 : 0.5), big ? 19 : 12.5); }
@@ -351,7 +351,7 @@ function drawDarkness() {
   for (const b of pBullets) light(b.x + b.w / 2 - cam.x, b.y + b.h / 2, b.wk === "bolt" ? 60 : b.charged ? 50 : 22);
   for (const b of eBullets) light(b.x - cam.x, b.y, 16);
   for (const h of hazards) if (h.type === "strike" && h.t >= 38) light(h.x - cam.x, 120, 120);
-  for (const k of pickups) light(k.x + 4 - cam.x, k.y + 4, k.kind === "seed" ? 34 : 13);
+  for (const k of pickups) light(k.x + 4 - cam.x, k.y + 4, k.kind === "seed" || k.kind === "heart" ? 34 : 13);
   for (const f of flags) if (f.on) light(f.x + 8 - cam.x, f.y + 8, 44);
   for (const e of enemies) light(e.x + e.w / 2 - cam.x, e.y + e.h / 2, e.big ? 40 : 15);
   if (boss && boss.vis) light(boss.x + boss.w / 2 - cam.x, boss.y + boss.h / 2, 62);
@@ -389,7 +389,7 @@ const btnSk = document.getElementById("t-skill"), btnWp = document.getElementByI
 function skillBtn(p) { // 휴대폰 기술 버튼: 지금 고른 기술 색으로 빛나요
   const w = p.skill, s = w ? w + (mana >= skCost(w) ? "" : " low") : ""; if (s === skOn) return; skOn = s; btnSk.className = "skill" + (w ? " has" : "") + (s.endsWith("low") ? " low" : ""); btnSk.style.setProperty("--sk", w ? WEAPONS[w].O : "#5a4aa0"); btnWp.hidden = skills().length < 2;
 }
-let hpShow = 28, bShow = 0, btnOn = -1; const btnBr = document.getElementById("t-breath");
+let hpShow = HP0, mhShow = HP0, bShow = 0, btnOn = -1; const btnBr = document.getElementById("t-breath");
 function breathBtn(p) { // 호흡을 쓸 수 있으면 버튼이 빛나요
   const s = p.star >= 100 ? 2 : p.star >= BR1 ? 1 : 0; if (s !== btnOn) { btnOn = s; btnBr.className = "breath" + (s ? " rdy" : "") + (s > 1 ? " full" : ""); }
   if (s && !p.br && state === "play") T(s > 1 ? "7형!" : "호흡", 14, 27, { size: 8.4, align: "center", color: s > 1 && (frame >> 3) % 2 ? "#ffffff" : "#ffd34d" });
@@ -398,12 +398,12 @@ function drawHUD() { inUI(0, 0, hudL); inUI(1, 0, hudR); inUI(0.5, 0, hudC); inU
 function hudL() {
   const p = player, C = WEAPONS[p.weapon], hp = Math.max(0, p.hp), low = hp <= maxHp() * 0.3;
   hpShow = hpShow < hp ? hp : lerp(hpShow, hp, 0.08);
-  bar(26, 9, 66, 5.4, hp, maxHp(), low ? ((frame >> 3) % 2 ? "#ff8a8a" : "#ff3a5a") : "#4fe07a", hpShow);
+  mhShow = Math.abs(mhShow - maxHp()) > 12 ? maxHp() : lerp(mhShow, maxHp(), 0.05); bar(26, 9, BAR * mhShow / (HP0 + HTOP() * HUP), 5.4, hp, maxHp(), low ? ((frame >> 3) % 2 ? "#ff8a8a" : "#ff3a5a") : "#4fe07a", hpShow);
   disc(14, 14, 10); paint("rgba(12,6,32,0.8)", 1.2, C.O); ctx.save(); disc(14, 14, 9.4); ctx.clip(); at(12.6, 15.8, 0, () => heroHead(p.awake > 0 ? AWAKE : heroCol(p.weapon), p.stun > 0 ? "hurt" : null, frame, p), 1.15); ctx.restore();
   { const v = p.awake > 0 ? p.awake / AWAKE_T : p.star / 100, full = p.star >= 100; if (v > 0) { ctx.lineCap = "round"; ctx.beginPath(); ctx.arc(14, 14, 11.6, -Math.PI / 2, -Math.PI / 2 + TAU * v); ctx.strokeStyle = p.awake > 0 || (full && (frame >> 3) % 2) ? "#ffffff" : "#ffd23a"; ctx.lineWidth = full || p.awake > 0 ? 2.6 : 1.8; ctx.stroke(); if (full) { glow(14, 14, 22, "#ffd23a", 0.5 + 0.3 * Math.sin(frame * 0.2)); star(23, 23, 4.4, 2, 5, frame * 0.05); paint(cel(GOLD, 0, 19, 0, 27), 1); } } }
   if (p.skill) hudMana(p);
   { const y = p.skill ? 29.4 : 22.4; ico("i_helm", 31.5, y + 0.8, 11); T(`×${Math.max(0, lives)}`, 38.4, y - 3.4, { size: 8.6, color: "#ffffff" }); }
-  if (AR.full) { const A = ARMORS[AR.set], k = 1 - p.skCd / A.cd, X = 56, Y = p.skill ? 29.4 : 22.4, on = p.skCd <= 0; if (on) glow(X, Y, 11, A.col, 0.6 + 0.3 * Math.sin(frame * 0.12)); disc(X, Y, 4.4); paint("rgba(12,6,32,0.85)", 1, "#4a4080"); ctx.beginPath(); ctx.moveTo(X, Y); ctx.arc(X, Y, 3.8, -Math.PI / 2, -Math.PI / 2 + TAU * k); ctx.closePath(); ctx.fillStyle = A.col; ctx.fill(); if (on) T("위+공격", X + 7, Y - 4.4, { size: 8, color: lite(A.col, 0.5) }); }
+  if (AR.full) { const A = ARMORS[AR.set], k = 1 - p.skCd / A.cd, X = 56, Y = p.skill ? 29.4 : 22.4, on = p.skCd <= 0; if (on) glow(X, Y, 11, A.col, 0.6 + 0.3 * Math.sin(frame * 0.12)); disc(X, Y, 4.4); paint("rgba(12,6,32,0.85)", 1, "#4a4080"); ctx.beginPath(); ctx.moveTo(X, Y); ctx.arc(X, Y, 3.8, -Math.PI / 2, -Math.PI / 2 + TAU * k); ctx.closePath(); ctx.fillStyle = A.col; ctx.fill(); if (on) T("위+기술", X + 7, Y - 4.4, { size: 8, color: lite(A.col, 0.5) }); }
   drawBreathMsg(); breathBtn(p); skillBtn(p);
 }
 function hudR() { ico("i_star", SW - 38, 11.2, 10); T(save.bits, SW - 31, 6.6, { size: 10, color: "#ffe9a8" }); if (muted) T("소리 끔", SW - 6, 20, { size: 8, align: "right", color: "#a8a0d8" }); }
@@ -411,7 +411,7 @@ function hudB() {
   if (boss && !boss.gone) { const b = boss; bShow = bShow < b.hp ? b.hp : lerp(bShow, b.hp, 0.07); T(b.phase === 2 ? TXT("phase2", FNAME + " · 진짜 실력") : b.def.name, SW / 2, 198.5, { size: 9, align: "center", color: b.rage ? "#ff8a8a" : "#ffffff" }); bar(48, 211, 160, 6, b.hp, b.max, b.rage ? "#ff3a5a" : b.def.col === "#8a86a4" ? "#b8a0d8" : b.def.col, bShow); }
 }
 function hudC() {
-  if (rush >= 0) T(`러시 ${rush + 1}/${ALL.length}  ${fmt(clock)}`, SW / 2, 4, { size: 9, align: "center", color: "#ffd34d" });
+  if (rush >= 0) T(`러시 ${rush + 1}/${ALL.length}  ${fmt(clock)}`, SW / 2, 20, { size: 9, align: "center", color: "#ffd34d" });
   if (toast) T(toast.s, SW / 2, 66 - (toast.t > 100 ? (toast.t - 100) * -0.8 : 0), { size: 13, align: "center", color: toast.c || "#ffffff", alpha: Math.min(1, toast.t / 20), max: SW - 20 });
   if (windOn()) T("◀ 바람 ◀", SW / 2, 30, { size: 9, align: "center", color: "#d8fff0", alpha: 0.6 + 0.4 * Math.sin(frame * 0.2) });
   drawQuizBoard(); hudLife();

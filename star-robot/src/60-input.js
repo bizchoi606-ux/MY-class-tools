@@ -36,8 +36,8 @@ function dpadKeys(x, y) {
   const r = dpad.getBoundingClientRect(), dx = x - (r.left + r.width / 2), dy = y - (r.top + r.height / 2);
   if (Math.hypot(dx, dy) < r.width * 0.12) return [];
   const out = [];
-  if (Math.abs(dx) > Math.abs(dy) * 0.6) out.push(dx < 0 ? "left" : "right");
-  if (Math.abs(dy) > Math.abs(dx) * (player && player.wall && dy < 0 ? 0.5 : 1.4)) out.push(dy < 0 ? "up" : "down");
+  if (Math.abs(dx) > Math.abs(dy) * (state === "play" ? 0.42 : 0.6)) out.push(dx < 0 ? "left" : "right");
+  if (Math.abs(dy) > Math.abs(dx) * (state === "play" && (dy < 0 || player && !player.onGround) ? 0.5 : 1.4)) out.push(dy < 0 ? "up" : "down");
   return out;
 }
 function keysAt(x, y) {

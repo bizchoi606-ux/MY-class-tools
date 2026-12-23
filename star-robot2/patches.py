@@ -4,7 +4,8 @@ P = [
     # 이름과 저장 칸
     ("shell.html", "<title>식세븐즈</title>", "<title>식세븐즈 2: 사라진 시간표</title>"), ("shell.html", 'aria-label="식세븐즈 게임 화면"', 'aria-label="식세븐즈 2 게임 화면"'),
     (G, '"starbot-save"', '"starbot2-save"', 2),
-    (G, "28 + save.seeds.length", "28 + save.seeds.length + save.cleared.length * 2"),
+    ("44-hearts.js", 'const HEART_AT = { fire: "hSky", ice: "hLow", bolt: "hWall", wind: "hBox", water: "hWall", leaf: "hSky", rock: "hBox", shadow: "hLow" };', 'const HEART_AT = { kor: "hWall", eng: "hBox", math: "hSky", soc: "hWall", sci: "hLow", moral: "hSky", prac: "hBox", art: "hLow", pe: "hWall", music: "hBox" };'),
+    ("44-hearts.js", ": `하트 발견! 체력", ": `${V ? '하트' : '교과서 조각'} 발견! 체력"), ("44-hearts.js", '"하트를 다 모았어요!', '"하트와 교과서를 다 모았어요!'),
     # 박자: 발판, 전기 기둥, 개구리
     (G, "const blinkOn = c => {", "const blinkOn = c => { if (PADT()) return padOk(c, 0, 0);"),
     (G, '"#=^~Bxy<>".includes(ch)', '"#=^~Bxy<>qw".includes(ch)'),
@@ -19,11 +20,10 @@ P = [
     (S, 'fire: "#1c0612",', 'fire: "#1c0612", music: "#0a0a26", sci: "#06141c", eng: "#0c1236", math: "#0a0620", soc: "#0a1024", moral: "#0e1636", kor: "#100e24",'),
     (M, "(this.heat ? 1.08 : 1)", "(this.heat ? this.rate || 1.08 : 1)"), (M, "this.step = 0; this.heat = false;", "this.step = 0; this.heat = false; this.rate = 0;"),
     # 교과서 조각: 문제를 맞히면 얻어요
-    (G, 'else if (k.kind === "seed") {', 'else if (k.kind === "seed" && !k.ok) { k.dead = false; askPiece(k); }\n      else if (k.kind === "seed") {'),
-    (G, "별씨앗 발견! 최대 체력 +1", "교과서 조각 획득! 최대 체력 +1"),
+    (G, 'else if (k.kind === "seed" || k.kind === "heart") gotHeart(k);', 'else if (k.kind === "seed" && !k.ok) { k.dead = false; askPiece(k); }\n      else if (k.kind === "seed" || k.kind === "heart") gotHeart(k);'),
     (X, "if (talk) { updateTalk(t);", "if (ask) { updateAsk(t); player.shootAnim = player.charge = 0; scarfStep(player, 0, 0, frame); if (!ask) prevKeys.shoot = prevKeys.jump = true; break; }\n      if (talk) { updateTalk(t);"),
     (X, "if (talk) inUI(0.5, 0, drawTalk);", "if (talk) inUI(0.5, 0, drawTalk); if (ask) inUI(0.5, 0.5, drawAsk);"),
-    (S, 'ico("i_coin", x, y, 18, (c < 0', 'ico("i_book", x, y, 18, (c < 0'),
+    (S, 'k.kind === "heart") drawBigHeart(x, y);', 'k.kind === "heart") drawBigHeart(x, y, k.kind === "seed");'), ("44-hearts.js", "function drawBigHeart(x, y) {", "function drawBigHeart(x, y, book) {"), ("44-hearts.js", 'ico("i_heartbig", x, y, 18', 'ico(book ? "i_book" : "i_heartbig", x, y, 18'),
     (G, "function loadStage(def, fromCP) {", "function loadStage(def, fromCP) { ask = null; islReset();"),
     # 섬마다 하나뿐인 특별 장면
     (V, "const EVS = {", 'const EVS = { music: "evKeys", sci: "evClimb", eng: "evFly", math: "evAnswer", soc: "evSnow", moral: "evLamp", kor: "evWorm",'), (V, "for (const d of ALL) {", "for (const d of ALL) { if (!d.segs) continue;"),
@@ -56,9 +56,9 @@ P = [
     (E, "const TALK = {", "const TALK = { ...TALK2,"), (E, "if (i === 2) { stars", "if (i === 2) drawTorn(q); else if (i === 3) drawIsles(q);\n  if (i === 99) { stars"), (E, "if (i === 3) { village(false", "if (i === 99) { village(false"),
     (E, "if (i === 2 && q === 40)", "if (i === 1 && q === 60)"), (E, "BOSSES.forEach((b, j) => { const x = 42 + (j % 4) * 57, y = 62 + (j >> 2) * 46;", "BOSSES.forEach((b, j) => { const x = 28 + (j % 5) * 50, y = 62 + (j / 5 | 0) * 46;"),
     (E, "에게서 별빛을 되찾았어요", "에게서 시간표 한 칸을 되찾았어요"), (E, '["all8", "여덟 별빛", "8보스 모두 이기기"]', '["all8", "시간표 완성", "대빵 열 명 모두 이기기"]'), (E, "특별 장면 9개", "특별 장면 10개"), (V, ".length >= 9) ach", ".length >= 10) ach"),
-    (E, '"씨앗 농부", "별씨앗 3개 모으기"', '"예습왕", "교과서 조각 3개 모으기"'), (E, '["seed9", "별씨앗 정원", "별씨앗 9개 모으기"]', '["seed9", "교과서 완성", "교과서 조각 9개 모으기"]'), (E, '["rush", "아홉 번의 승부", "보스 러시 완주"], ', ""),
+    (E, '"하트 사냥꾼", "숨은 하트 3개 찾기"', '"예습왕", "하트와 교과서 3개 찾기"'), (E, '["seed9", "심장이 쿵쿵", "숨은 하트 모두 찾기"]', '["seed9", "교과서 완성", "하트와 교과서 모두 찾기"]'), (E, '["rush", "아홉 번의 승부", "보스 러시 완주"], ', ""),
     (X, 'finalOpen() ? FNAME + " 요새가 열렸어요!"', 'finalOpen() ? "시간표를 모두 되찾았어요!"'), (E, '"첫 별빛"', '"첫 교시 끝"'), (E, "별빛 그 자체!", "백 점 만점!"),
-    (X, "`이어하기 (${n}/8)`", "`이어하기 (${n}/10)`"), (X, "`별씨앗 ${save.seeds.length}/9`", "`교과서 ${save.seeds.length}/10`"), (X, "const go = save.practice || save.cleared.length || save.story ? goSelect : prac", "const go = goSelect"),
+    (X, "`이어하기 (${n}/8)`", "`이어하기 (${n}/10)`"), (X, "`하트 ${heartN()}/${HTOP()}`", "`하트 ${heartN()}/${HTOP()}`"), (X, "const go = save.practice || save.cleared.length || save.story ? goSelect : prac", "const go = goSelect"),
     (X, '"일식을 막는 일곱 로봇"', '"사라진 시간표"'), (X, 'T("식세븐즈", 176, 36', 'T("식세븐즈 2", 176, 36'), (X, "titleOpts().forEach((o, i) => { const y = TY0", 'drawTwo(); titleOpts().forEach((o, i) => { const y = TY0'),
     (X, "const PORT = {", "const PORT = { crane: [0, 66, 1.06], parrot: [0, 60, 1.05], spider: [0, 58, 1.02], turtle: [0, 58, 1.05], chameleon: [0, 62, 1.08], deer: [0, 66, 1.02], raccoon: [0, 60, 1.08], peacock: [0, 64, 1.02], kangaroo: [0, 64, 1.05], whale: [0, 64, 1],"),
     (X, 'WORDER.forEach((w, i) => { const x = 8 + (i % 5) * 49, y = 24 + (i / 5 | 0) * 82', 'WORDER.forEach((w, i) => { const x = 5 + (i % 6) * 41.5, y = 24 + (i / 6 | 0) * 82'), (X, 'panel(x, y, 45, 62, false); const o = OV; if (!met)', 'panel(x, y, 39, 62, false); const o = OV; if (!met)'),

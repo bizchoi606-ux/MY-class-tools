@@ -83,5 +83,5 @@ function drawIsles(q) {
 }
 Object.assign(window.__starbot, { beat: () => beatF, sync: () => [+beatErr.toFixed(3), actx && actx.state, Music.name, +beatF.toFixed(2)], ask: () => ask && { q: ask.q, L: ask.L, right: ask.L.indexOf(ask.a), i: ask.i, done: ask.done }, askNow: q => { askPiece({}); if (q) { const [Q, a, no, why] = q; Object.assign(ask, { q: Q, a, why, L: [a, ...no] }); } }, quiz: () => QUESTIONS,
   gifts: () => pickups.filter(k => k.kind === "qbox").map(k => k.gift || "-").join(), put: (x, y) => { player.x = x; player.y = y; player.vy = 0; }, giftNow: g => { const G = GIFTS; for (const k in G) G[k][2] = () => k === g; }, ach: () => [ACH.length, Object.keys(save.ach)],
-  sayNow: id => { talkSeen.delete(id); startTalk(id); },
+  pv: () => player.vy, sayNow: id => { talkSeen.delete(id); startTalk(id); },
   pad: (c, tx, ty, dt) => padOk(c, tx, ty, dt), isl: () => ({ temp: isl.temp, out: isl.out, sc: isl.scales.map(q => [q.L.x, q.L.y, q.R.x, q.R.y]) }), diff: n => { save.diff = n; }, bossDo: a => { const b = boss; b.wind = 0; b.dashing = false; b.act = null; b.q = []; b.tele = 0; b.cool = bossAct(b, a); b.atk = 1; b.last = a; }, bst: () => boss, hzr: () => hazards, zst: () => zoneOn(), skill: w => { save.skill = player.skill = w; mana = 100; player.castCd = 0; castSkill(); } }); // 시험용

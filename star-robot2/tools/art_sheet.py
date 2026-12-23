@@ -1,4 +1,4 @@
-"""마젠타 배경 동작 시트(가로 4칸 × 세로 2칸)를 잘라서 b_이름_자세 그림으로 넣어요.
+"""마젠타(또는 투명) 배경 동작 시트(가로 4칸 × 세로 2칸)를 잘라서 b_이름_자세 그림으로 넣어요.
 python3 tools/art_sheet.py 시트.png 이름 자세번호8개 몸중심8개(0~1, 시트에서 본 가로 위치)"""
 import sys, json, pathlib, numpy as np
 from PIL import Image
@@ -38,7 +38,8 @@ def split(rgba,cols=4,rows=2,min_=40):
 if __name__ == "__main__":
     f, name, poses, cxs = sys.argv[1], sys.argv[2], sys.argv[3].split(","), [float(v) for v in sys.argv[4].split(",")]
     S = json.loads((A / "sprites.json").read_text())
-    for (a, _, _), p, cx in zip(split(key(Image.open(f), True)), poses, cxs):
+    src = Image.open(f); src = np.array(src.convert("RGBA")) if src.mode == "RGBA" else key(src, True)  # 투명 배경이면 그대로 써요
+    for (a, _, _), p, cx in zip(split(src), poses, cxs):
         im = Image.fromarray(a, "RGBA").transpose(Image.FLIP_LEFT_RIGHT); im.save(A / f"b_{name}_{p}.webp", quality=84, method=6)
         S[f"b_{name}_{p}"] = [im.width, im.height, round(1 - cx, 3)]; print(name, p, im.size)
     (A / "sprites.json").write_text(json.dumps(S, separators=(",", ":")))

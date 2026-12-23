@@ -1,6 +1,6 @@
 /* ============ 섬마다 다른 발판 규칙 ============
    과학 온도 단추, 영어 IN·OUT, 수학 분수, 사회 밀물·썰물, 국어 붓길, 도덕 저울. 음악 박자 발판은 52-beat.js에 있어요 */
-let isl = {}; const PADT = () => stage.th.beat || stage.th.pads, easeD = () => [1, 0.5, 0][save.diff];
+let isl = {}; const TRIO = { pan: 1, canvas: 1, track: 1 }; const PADT = () => stage.th.beat || stage.th.pads, easeD = () => [1, 0.5, 0][save.diff];
 function islReset() { isl = { temp: 0, out: 0, btns: [], scales: [], strokes: null, vents: null, paint: {}, tT: 0, jT: 0 }; }
 const TIDE = 380, tideL = f => { const q = ((f % TIDE) + TIDE) % TIDE; return q < 100 ? 0 : q < 190 ? (q - 100) / 90 : q < 290 ? 1 : 1 - (q - 290) / 90; }; // 0 썰물, 1 밀물
 const FRQ = [["1", 4, 130], ["1/2", 2, 85], ["1/4", 1, 60], ["1/2", 2, 50]], FRT = 325;
@@ -9,6 +9,7 @@ function fracAt(tx, c, f) { let q = (((f + (tx - "xyqw".indexOf(c)) * 23) % FRT)
 function padOk(c, tx, ty, dt) {
   const f = frame + (dt || 0), e = easeD();
   switch (stage.th.pads) {
+    case "pan": case "canvas": case "track": return trioPad(c, tx, ty, f);
     case "temp": return c === "q" ? true : c === "x" ? isl.temp < 0 : isl.temp > 0;
     case "inout": return c === "x" ? !isl.out : !!isl.out;
     case "frac": { const i = "xyqw".indexOf(c), a = fracAt(tx, c, f), b = e ? fracAt(tx, c, f - 14 * e) : a; return i < Math.max(a.k, b.k); }
@@ -25,6 +26,7 @@ function isleSpawn(c, x, y) {
 function isleJump() { if (stage.th.pads !== "inout") return; isl.out ^= 1; isl.jT = 16; }
 function isleStep() {
   const p = player, th = stage.th; if (isl.jT > 0) isl.jT--; if (isl.tT > 0) isl.tT--;
+  if (TRIO[th.pads]) { trioStep(); return; }
   for (const b of isl.btns) { if (b.t > 0) b.t--; const want = b.k === "H" ? 1 : -1; if (isl.temp !== want && overlap({ x: b.x, y: b.y + 6, w: 16, h: 10 }, p)) { isl.temp = want; isl.tT = 40; b.t = 14; shake = 6; shockRing(b.x + 8, b.y + 8, want > 0 ? "#ff7a3a" : "#8fe0ff", 90); (want > 0 ? sfx.fire : sfx.ice)(); say(want > 0 ? "뜨거워졌다! 얼음은 증기로" : "차가워졌다! 물이 얼음으로", want > 0 ? "#ffb08a" : "#a8f0ff"); } }
   if (th.pads === "temp") {
     if (!isl.vents) isl.vents = mapRuns("q"); if (isl.temp > 0) for (const v of isl.vents) if (p.x + 6 > v.x0 + 2 && p.x + 6 < v.x1 - 2 && p.y + p.h <= v.ty * TILE + 2 && p.stun <= 0) { p.vy = Math.max(p.vy - 0.62, p.y > 40 ? -3 : p.y > 30 ? -0.2 : 0.6); p.airDash = airDashes(); }
@@ -48,6 +50,7 @@ const edgeL = (tx, ty) => !PADS[tileAt(tx - 1, ty)], edgeR = (tx, ty) => !PADS[t
 function ghost(x, y, w, h, c) { ctx.strokeStyle = c; ctx.lineWidth = 1; ctx.setLineDash([2.5, 2.5]); ctx.strokeRect(x + 0.6, y + 0.6, w - 1.2, h); ctx.setLineDash([]); }
 function drawIslePad(c, x, y, tx, ty) {
   const on = padOk(c, tx, ty), L = tileAt(tx - 1, ty) !== c, R = tileAt(tx + 1, ty) !== c, a0 = ctx.globalAlpha;
+  if (TRIO[stage.th.pads]) { drawTrioPad(c, x, y, tx, ty, L, R); return; }
   switch (stage.th.pads) {
     case "temp":
       if (c === "q") { ctx.fillStyle = INK; ctx.fillRect(x, y - 1, 16.05, 17); ctx.fillStyle = "#3a4a58"; ctx.fillRect(x, y, 16.05, 16); for (let i = 0; i < 4; i++) { ctx.fillStyle = isl.temp > 0 ? "#ff9a5a" : "#141c26"; ctx.fillRect(x + 1.5 + i * 4, y + 1.5, 2, 9); } if (L) { ctx.fillStyle = "#c8883c"; ctx.fillRect(x, y - 0.6, 1.8, 16); } if (R) { ctx.fillStyle = "#c8883c"; ctx.fillRect(x + 14.2, y - 0.6, 1.8, 16); } }
@@ -86,7 +89,7 @@ function drawIsleBack() {
   for (const s of isl.scales) { const x = s.x - cam.x; if (x < -90 || x > VW + 90) continue; const y = s.y - 74, a = Math.atan2(-s.d, 50); rrect(x - 3, y, 6, 140, 2); paint(cel(["#fff3c8", "#e8b84a", "#8a5a20"], x - 3, 0, x + 3, 0), 1.4); at(x, y, a, () => { rrect(-42, -2.4, 84, 4.8, 2.4); paint(cel(["#fff3c8", "#e8b84a", "#8a5a20"], 0, -3, 0, 3), 1.4); }); disc(x, y, 5); paint("#8ff0ff", 1.4); ctx.strokeStyle = "#e8d8a8"; ctx.lineWidth = 1; for (const [m, k] of [[s.L, -1], [s.R, 1]]) { const X = m.x + 24 - cam.x, tx = x + k * 40 * Math.cos(a), ty = y + k * 40 * Math.sin(a); ctx.beginPath(); ctx.moveTo(tx, ty); ctx.lineTo(X - 20, m.y); ctx.moveTo(tx, ty); ctx.lineTo(X + 20, m.y); ctx.stroke(); } }
 }
 function drawIsleFront() {
-  const th = stage.th;
+  const th = stage.th; if (th.pads === "pan") { isl.btns.forEach(drawSewBtn); return; }
   for (const b of isl.btns) { const x = b.x - cam.x + 8, y = b.y + 16, on = isl.temp === (b.k === "H" ? 1 : -1), c = b.k === "H" ? "#ff5a3a" : "#4fc8ff"; if (x < -20 || x > VW + 20) continue; glow(x, y - 6, on ? 12 : 22 + Math.sin(frame * 0.12) * 4, c, on ? 0.3 : 0.8); rrect(x - 9, y - 4, 18, 4, 1.4); paint("#5a6478", 1.3); rrect(x - 6.5, y - (on ? 6 : 10), 13, on ? 3 : 7, 2.4); paint(cel([lite(c, 0.6), c, dark(c, 0.4)], x, y - 10, x, y - 3), 1.3); if (!on) T(b.k === "H" ? "뜨겁게" : "차갑게", x, y - 24, { size: 8.5, align: "center", color: lite(c, 0.5) }); }
   if (th.pads === "tide") {
     const lv = tideL(frame), Y = 219 - lv * 34; for (let tx = Math.max(0, Math.floor(cam.x / 16)); tx <= Math.min(stage.W - 1, (cam.x + VW) / 16); tx++) if (map[13][tx] === ".") { const x = tx * 16 - cam.x; for (let i = 0; i < 16; i += 4) { const wx = tx * 16 + i, y = Y + Math.sin(wx * 0.06 + frame * 0.05) * 1.6 + Math.sin(wx * 0.15 - frame * 0.07) * 0.8; ctx.fillStyle = "rgba(38,120,200,0.62)"; ctx.fillRect(x + i, y, 4.1, SH - y + 2); ctx.fillStyle = "rgba(230,250,255,0.85)"; ctx.fillRect(x + i, y - 0.6, 4.1, 1.5); } }

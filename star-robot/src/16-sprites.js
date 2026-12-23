@@ -54,9 +54,9 @@ function drawEnemySpr(e, C) {
     case "flyer": dy = 1 + Math.sin(t * 0.9) * 0.4; o.lean = Math.sin(t * 0.07) * 0.08; if (!OV) { const a = ctx.globalAlpha; ctx.globalAlpha = a * 0.5; ctx.fillStyle = "#ffffff"; for (const [x, q] of [[-6.6, 1], [5.4, 1.3]]) { disc(x, -18.6 + dy, 6 * Math.abs(Math.sin(t * 1.3 * q)) + 0.8, 0.7); ctx.fill(); } ctx.globalAlpha = a; } break;
     case "turret": { const n = e.cd < 22 ? 1 - e.cd / 22 : e.cd > 96 ? -(e.cd - 96) / 9 : 0; sx = 1 - n * 0.06; sy = 1 + n * 0.04; if (e.cd < 22 && !OV) glow(-3, -13, 6 + n * 8, "#ff3a3a", n); break; }
     case "hopper": if (!e.onGround) { q = e.vy < 1.2 ? 2 : 3; rot = clamp(-e.vy * 0.09, -0.4, 0.45); } else if (e.cd < 14) { q = 1; sy = 0.94; } else sy = 1 + Math.sin(t * 0.1) * 0.02; break;
-    case "guard": if (e.open) f = "e_guard2"; dy = e.vx ? -Math.abs(Math.sin(t * 0.16)) * 0.8 : 0; o.br = Math.sin(t * 0.07) * 0.012; if (e.open && e.cd > 28 && e.cd < 50 && !OV) glow(-9, -13, (50 - e.cd) * 0.6, "#ff5a3a", 0.9); break;
+    case "guard": if (e.open) f = "e_guard2"; else if (e.vx) q = 1 + (t >> 3) % 4; o.br = Math.sin(t * 0.07) * 0.012; if (e.open && e.cd > 28 && e.cd < 50 && !OV) glow(-9, -13, (50 - e.cd) * 0.6, "#ff5a3a", 0.9); break;
     case "bomber": dy = 2; o.lean = Math.sin(t * 0.05) * 0.05; if (!OV) glow(12, -9 + Math.sin(t) * 0.3, 7, "#ff9a3a", 0.7); break;
-    case "diver": if (!e.mode) { sy = -0.92; sx = 0.8; dy = -17; } else { const w = Math.sin(t * 0.5); sy = 1 + w * 0.2; sx = 1 - w * 0.07; dy = 2 - w * 2; } break;
+    case "diver": if (!e.mode) { sy = -0.92; sx = 0.8; dy = -17; } else { q = 1 + (t >> 2) % 4; dy = 2 + [1.4, 0, -1.4, 0][(t >> 2) % 4]; } break;
     case "mine": dy = 3; if (!OV) glow(0, -7, 14 + Math.sin(t * 0.12) * 4, C[1], 0.5); break;
     case "golem": if (!e.onGround && e.t > 4) { sy = 1.05; sx = 0.97; } else if (e.cd < 18) { sy = 0.92; sx = 1.05; if (!OV) glow(-4, -30, 24, C[1], 0.8); } o.br = Math.sin(t * 0.06) * 0.014; break;
   }

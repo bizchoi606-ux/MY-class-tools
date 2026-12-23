@@ -222,7 +222,7 @@ function drawMenu() {
     else if (w === "candy") { star(47, y + 5, 4.4, 2.2); paint("#ff8ad8", 1); T(`별사탕 먹기 ×${save.up.candy}`, 58, y, { size: 10, color: "#ffc8ec" }); }
     else { const c = WEAPONS[w]; glow(47, y + 5, 8, c.O, 0.6); disc(47, y + 5, 3.8); paint(cel(heroCol(w), 0, y, 0, y + 9), 1); T(wpnName(w), 58, y, { size: 10, color: s ? "#fff" : "#d8ccf4" }); if (w === "buster") T(c.desc, 214, y + 0.6, { size: 9, align: "right", color: "#b8acd8" }); else bar(130, y + 3, 82, 4, energy[w], 28, c.O); }
   });
-  T(`목숨 ${lives} · 별조각 ${runBits} · 호흡 버튼: 7형 보기`, SW / 2, 199, { size: 9, align: "center", color: "#ffd34d" });
+  T(`목숨 ${lives} · 별조각 ${runBits} · ${KN("F", "호흡")}: 7형 보기`, SW / 2, 199, { size: 9, align: "center", color: "#ffd34d" });
 }
 function drawGetWeapon() {
   space(1); const id = lastGot || curDef.id, w = WEAPONS[id], k = ease(clamp((st - 10) / 40, 0, 1));

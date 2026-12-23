@@ -175,7 +175,7 @@ function killPlayer() {
 }
 /* 별빛: 공격이 맞을 때마다 모여서 호흡 기술에 써요. 오의를 쓰고 나면 잠깐 황금빛으로 각성해요 */
 const AWAKE_T = 360;
-function addStar(n) { const p = player; if (p.awake > 0 || p.star >= 100 || state !== "play") return; const s0 = p.star; p.star = Math.min(100, p.star + n * (pw("meteor", "head") ? 2 : 1)); if (s0 < BR1 && p.star >= BR1) { sfx.ding(); if (!p.brTip) { p.brTip = 1; say("호흡 준비! 방향키랑 같이 누르면 형이 바뀌어요", "#8ff4ff"); } } if (p.star >= 100) { sfx.full(); say("숨이 가득! 호흡 버튼으로 제7형!", "#ffd34d"); shockRing(p.x + 6, p.y + 10, "#ffd34d", 40); } }
+function addStar(n) { const p = player; if (p.awake > 0 || p.star >= 100 || state !== "play") return; const s0 = p.star; p.star = Math.min(100, p.star + n * (pw("meteor", "head") ? 2 : 1)); if (s0 < BR1 && p.star >= BR1) { sfx.ding(); if (!p.brTip) { p.brTip = 1; say("호흡 준비! 방향키랑 같이 누르면 형이 바뀌어요", "#8ff4ff"); } } if (p.star >= 100) { sfx.full(); say(`별빛 가득! ${KN("F", "호흡")}: 궁극기 제7형!`, "#ffd34d"); shockRing(p.x + 6, p.y + 10, "#ffd34d", 40); } }
 /* 구덩이: 어려움이 아니면 마지막 안전한 땅으로 돌아가요 */
 function fallPit() {
   const p = player, d = diff(); run.falls++; p.met = 0; p.fx = p.x;

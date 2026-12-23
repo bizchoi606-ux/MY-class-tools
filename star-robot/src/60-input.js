@@ -3,8 +3,8 @@ const keys = {}, prevKeys = {}, tapped = {};
 let tap = null;
 const edge = k => !!(tapped[k] || (keys[k] && !prevKeys[k]));
 const KEYMAP = { ArrowLeft: "left", ArrowRight: "right", ArrowUp: "up", ArrowDown: "down",
-  KeyZ: "jump", Space: "jump", KeyK: "jump", KeyX: "shoot", KeyJ: "shoot",
-  KeyC: "dash", ShiftLeft: "dash", ShiftRight: "dash", KeyL: "dash", KeyA: "prev", KeyQ: "prev", KeyS: "next", KeyE: "next", KeyV: "breath", KeyD: "breath", KeyF: "breath", Enter: "start", Escape: "start", KeyP: "start" };
+  KeyZ: "shoot", KeyJ: "shoot", KeyX: "jump", KeyK: "jump", Space: "jump",
+  KeyC: "dash", ShiftLeft: "dash", ShiftRight: "dash", KeyL: "dash", KeyA: "prev", KeyQ: "prev", KeyS: "next", KeyE: "next", KeyF: "breath", KeyV: "breath", Enter: "start", Escape: "start", KeyP: "start" };
 addEventListener("keydown", e => {
   initAudio();
   const k = KEYMAP[e.code];

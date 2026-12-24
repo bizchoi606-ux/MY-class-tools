@@ -2,14 +2,13 @@
 const keys = {}, prevKeys = {}, tapped = {};
 let tap = null;
 const edge = k => !!(tapped[k] || (keys[k] && !prevKeys[k]));
-const KEYMAP = { ArrowLeft: "left", ArrowRight: "right", ArrowUp: "up", ArrowDown: "down",
-  KeyZ: "shoot", KeyJ: "shoot", KeyX: "jump", KeyK: "jump", Space: "jump",
-  KeyC: "dash", ShiftLeft: "dash", ShiftRight: "dash", KeyL: "dash", KeyA: "prev", KeyQ: "prev", KeyS: "next", KeyE: "next", KeyD: "skill", KeyI: "skill", KeyF: "breath", KeyV: "breath", Enter: "start", Escape: "start", KeyP: "start" };
+const KEYMAP = {}; // 어떤 키가 무엇을 하는지는 59-controls.js에서 채워요
 addEventListener("keydown", e => {
   initAudio();
+  if (rebind) { catchKey(e); return; }
   const k = KEYMAP[e.code];
   if (k) { e.preventDefault(); if (e.repeat) return; keys[k] = true; tapped[k] = true; }
-  if (e.code === "KeyM" && !e.repeat) { muted = !muted; save.mute = muted; writeSave(); }
+  if (e.code === "KeyM" && !k && !e.repeat) { muted = !muted; save.mute = muted; writeSave(); }
 });
 addEventListener("keyup", e => { const k = KEYMAP[e.code]; if (k) keys[k] = false; });
 addEventListener("blur", () => { for (const k in keys) keys[k] = false; });
@@ -21,12 +20,12 @@ const ptrs = new Map(), touchHeld = {};
 const PADH = 196, scrBox = scr.parentElement;
 function layout() {
   const root = document.documentElement; if (!root.classList.contains("touch-on")) { scrBox.style.width = scrBox.style.height = ""; setView(SW); return; }
-  const cs = () => getComputedStyle(document.body), land = innerWidth > innerHeight * 1.1; root.classList.toggle("land", land);
+  const cs = () => getComputedStyle(document.body), land = innerWidth > innerHeight * 1.1; root.classList.toggle("land", land); stylePads(land);
   const c = cs(), W = document.body.clientWidth, H = document.body.clientHeight - parseFloat(c.paddingTop) - parseFloat(c.paddingBottom); if (W < 50 || H < 50) return;
   let w, h, v;
   if (land) { h = H; v = clamp(SH * W / H, SW, LITE > 1 ? 336 : 400); w = h * v / SH; if (w > W) { w = W; h = w * SH / v; } }
-  else { h = Math.min(W * SH / 208, Math.max(H - PADH, H * 0.5)); v = SH * W / h; w = W; if (v > SW) { v = SW; w = h * SW / SH; } }
-  setView(v); scrBox.style.width = Math.floor(w) + "px"; scrBox.style.height = Math.floor(h) + "px";
+  else { h = Math.min(W * SH / 208, Math.max(H - PADH * Math.max(1, padScale(false)), H * 0.5)); v = SH * W / h; w = W; if (v > SW) { v = SW; w = h * SW / SH; } }
+  setView(v); scrBox.style.width = Math.floor(w) + "px"; scrBox.style.height = Math.floor(h) + "px"; placePads();
 }
 addEventListener("resize", layout); addEventListener("orientationchange", () => setTimeout(layout, 250));
 function enableTouch() { document.documentElement.classList.add("touch-on"); layout(); }
@@ -62,14 +61,14 @@ function readPtr(e) {
   p.keys = p.zone === "dpad" ? dpadKeys(e.clientX, e.clientY) : keysAt(e.clientX, e.clientY);
 }
 touchEl.addEventListener("pointerdown", e => {
-  e.preventDefault(); initAudio(); enableTouch();
+  e.preventDefault(); initAudio(); enableTouch(); if (padEdit) { dragStart(e); try { touchEl.setPointerCapture(e.pointerId); } catch (err) {} return; }
   ptrs.set(e.pointerId, { zone: e.target.closest(".left") ? "dpad" : "btn", keys: [] });
   readPtr(e);
   try { touchEl.setPointerCapture(e.pointerId); } catch (err) {}
   syncTouch();
 });
-touchEl.addEventListener("pointermove", e => { if (ptrs.has(e.pointerId)) { e.preventDefault(); readPtr(e); syncTouch(); } });
-const endPtr = e => { if (ptrs.delete(e.pointerId)) syncTouch(); };
+touchEl.addEventListener("pointermove", e => { if (padEdit) { dragMove(e); return; } if (ptrs.has(e.pointerId)) { e.preventDefault(); readPtr(e); syncTouch(); } });
+const endPtr = e => { if (padEdit) { dragEnd(e); return; } if (ptrs.delete(e.pointerId)) syncTouch(); };
 touchEl.addEventListener("pointerup", endPtr);
 touchEl.addEventListener("pointercancel", endPtr);
 touchEl.addEventListener("lostpointercapture", endPtr);

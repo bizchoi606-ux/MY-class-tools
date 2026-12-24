@@ -75,7 +75,7 @@
   .left, .right { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; }
   .left { align-self: stretch; padding-right: 14px; }
   .dpad {
-    --size: clamp(112px, 33vw, 150px);
+    --size: calc(clamp(112px, 33vw, 150px) * var(--k, 1));
     position: relative; width: var(--size); height: var(--size); border-radius: 50%;
     background: radial-gradient(circle, #241e4a 0 30%, var(--panel) 31% 100%);
     border: 3px solid var(--line); box-shadow: inset 0 -6px 0 #0006;
@@ -102,7 +102,7 @@
     border: 2px solid var(--line); border-radius: 999px; padding: 3px 12px; min-width: 54px; min-height: 34px;
   }
   /* 엄지가 자연스럽게 도는 자리: 점프가 가장 크고 아래, 발사는 왼쪽, 대시는 위 */
-  .big { --b: clamp(58px, 17vw, 78px); position: relative; width: calc(var(--b) * 2.75); height: calc(var(--b) * 1.95); }
+  .big { --b: calc(clamp(58px, 17vw, 78px) * var(--k, 1)); position: relative; width: calc(var(--b) * 2.75); height: calc(var(--b) * 1.95); }
   .big button {
     position: absolute; width: var(--b); height: var(--b); border-radius: 50%;
     font-family: var(--ui); white-space: nowrap; padding: 0; font-size: calc(var(--b) * 0.27); color: #ffe9c8;
@@ -121,12 +121,17 @@
   .mini button.on, .big button.on { transform: translateY(3px); filter: brightness(1.35); box-shadow: none; }
   /* 가로로 눕히면: 게임이 화면을 가득 채우고, 버튼은 그 위에 비쳐 보여요 */
   html.touch-on.land body { padding: env(safe-area-inset-top, 0px) 0 env(safe-area-inset-bottom, 0px); justify-content: center; gap: 0; }
-  html.land .touch { position: fixed; inset: 0; max-width: none; pointer-events: none; align-items: flex-end; opacity: 0.62;
+  html.land .touch { position: fixed; inset: 0; max-width: none; pointer-events: none; align-items: flex-end; opacity: var(--op, 0.62);
     padding: 0 max(14px, env(safe-area-inset-right, 0px)) max(10px, env(safe-area-inset-bottom, 0px)) max(14px, env(safe-area-inset-left, 0px)); }
   html.land .left, html.land .right { pointer-events: auto; align-self: flex-end; }
   html.land .left { padding: 14px 14px 0 0; }
-  html.land .dpad { --size: clamp(104px, 34vh, 150px); }
-  html.land .big { --b: clamp(52px, 17vh, 78px); }
+  html.land .dpad { --size: calc(clamp(104px, 34vh, 150px) * var(--k, 1)); }
+  html.land .big { --b: calc(clamp(52px, 17vh, 78px) * var(--k, 1)); }
+  /* 왼손·오른손 바꾸기, 버튼 자리 옮기기 */
+  html.flip.touch-on .touch { flex-direction: row-reverse; } html.flip .left { padding-right: 0; padding-left: 14px; }
+  html.pad-edit .touch { opacity: 1; } html.pad-edit .mini [hidden] { display: block !important; }
+  html.pad-edit .touch button, html.pad-edit .dpad { outline: 2px dashed #ffd34d; outline-offset: 3px; opacity: 1; }
+  .help [hidden] { display: none; }
   button:focus-visible { outline: 3px solid var(--spark); outline-offset: 2px; }
 </style>
 
@@ -157,13 +162,13 @@
   <span class="keys"><kbd>←</kbd><kbd>→</kbd> 이동</span>
   <span class="keys"><kbd>Z</kbd> 공격 · <b>꾹 눌렀다 떼면 강한 공격</b></span>
   <span class="keys"><kbd>↑</kbd>+<kbd>Z</kbd> 위로 쏘기 · <kbd>↑</kbd><kbd>→</kbd>+<kbd>Z</kbd> 대각선 · <b>공중에서 <kbd>↓</kbd>+<kbd>Z</kbd> 아래로</b></span>
-  <span class="keys"><kbd>X</kbd>/<kbd>Space</kbd> 점프 · <b>벽에 붙어 <kbd>↑</kbd> 기어오르기, 점프하면 벽차기</b></span>
-  <span class="keys"><kbd>C</kbd>/<kbd>Shift</kbd> 대시</span>
+  <span class="keys"><kbd>X</kbd><span class="alt">/<kbd>Space</kbd></span> 점프 · <b>벽에 붙어 <kbd>↑</kbd> 기어오르기, 점프하면 벽차기</b></span>
+  <span class="keys"><kbd>C</kbd><span class="alt">/<kbd>Shift</kbd></span> 대시</span>
   <span class="keys"><kbd>F</kbd> 수업 · <b>방향키와 함께 누르면 1교시~6교시, 별빛이 가득 차거나 여섯 교시를 다 쓰면 종례</b></span>
   <span class="keys"><kbd>↓</kbd> 수그리기</span>
   <span class="keys"><kbd>↑</kbd>+<kbd>D</kbd> 아머 기술</span>
   <span class="keys"><kbd>D</kbd> 보스 기술(마나) · <kbd>A</kbd><kbd>S</kbd> 기술 바꾸기</span>
-  <span class="keys"><kbd>Enter</kbd> 메뉴 · <kbd>M</kbd> 소리</span>
+  <span class="keys"><kbd>Enter</kbd> 메뉴<span class="mute"> · <kbd>M</kbd> 소리</span> · <b>메뉴에서 조작 바꾸기</b></span>
 </div>
 
 <script>
@@ -2951,18 +2956,119 @@ Object.assign(SONGS, {
   pe: M(6007, 148, "major", 62, [0, 4, 3, 4], [5, 3, 0, 4], { drum: "march", bass: "drive", lead: "brass", lead2: "chip", soft: "marimba", arp: "jump" }),
   boss_pe: M(6029, 176, "mixo", 57, [0, 6, 3, 4], [5, 6, 0, 4], { drum: "blast", bass: "gallop", lead: "brass", lead2: "guitar", soft: "chip", arp: "up", heavy: true }),
 });
+/* ============ 조작 바꾸기: 키보드 키와 휴대폰 버튼을 내 손에 맞게 ============
+   기록과 따로 저장해서 '처음부터'를 눌러도 그대로 남아요 */
+const ACTS = [["left", "왼쪽"], ["right", "오른쪽"], ["up", "위"], ["down", "아래"], ["shoot", "공격"], ["jump", "점프"], ["dash", "대시"], ["breath", document.getElementById("t-breath").textContent], ["skill", "기술"], ["prev", "이전 기술"], ["next", "다음 기술"], ["start", "메뉴"]];
+const KEYSETS = [
+  { name: "기본 배치", hint: "화살표 + ZXC", k: { left: "ArrowLeft", right: "ArrowRight", up: "ArrowUp", down: "ArrowDown", shoot: "KeyZ", jump: "KeyX", dash: "KeyC", breath: "KeyF", skill: "KeyD", prev: "KeyA", next: "KeyS", start: "Enter" } },
+  { name: "WASD 배치", hint: "WASD + JKL", k: { left: "KeyA", right: "KeyD", up: "KeyW", down: "KeyS", shoot: "KeyJ", jump: "KeyK", dash: "KeyL", breath: "KeyI", skill: "KeyU", prev: "KeyQ", next: "KeyE", start: "Enter" } },
+];
+/* 덤으로 듣는 키: 다른 데 쓰지 않을 때만 살아 있어요. 화살표와 Enter, Esc가 늘 남아서 메뉴에 갇히지 않아요 */
+const SPARE = { ArrowLeft: "left", ArrowRight: "right", ArrowUp: "up", ArrowDown: "down", KeyJ: "shoot", KeyK: "jump", Space: "jump", KeyL: "dash", ShiftLeft: "dash", ShiftRight: "dash", KeyQ: "prev", KeyE: "next", KeyI: "skill", KeyV: "breath", Enter: "start", KeyP: "start" };
+const PAD0 = () => ({ size: 2, op: 1, flip: false, at: { p: {}, l: {} } }), PSIZE = [0.8, 0.9, 1, 1.15, 1.3], POP = [["연하게", 0.42], ["보통", 0.62], ["진하게", 0.88]];
+let binds = { ...KEYSETS[0].k }, padSet = PAD0(), rebind = null, padEdit = null, ctlTab = 0, ctlBack = "title", ctlNo = 0;
+try {
+  const s = JSON.parse(localStorage.getItem("starbot-keys") || "null") || {};
+  if (s.k && ACTS.every(([a]) => typeof s.k[a] === "string") && new Set(Object.values(s.k)).size === ACTS.length) ACTS.forEach(([a]) => { binds[a] = s.k[a]; });
+  if (s.pad) { const q = s.pad, at = o => { const r = {}; for (const k in o || {}) if (Array.isArray(o[k]) && o[k].every(Number.isFinite)) r[k] = [o[k][0], o[k][1]]; return r; }; padSet = { size: clamp(q.size | 0, 0, 4), op: clamp(q.op | 0, 0, 2), flip: !!q.flip, at: { p: at(q.at && q.at.p), l: at(q.at && q.at.l) } }; }
+} catch (e) {}
+const saveCtl = () => { try { localStorage.setItem("starbot-keys", JSON.stringify({ k: binds, pad: padSet })); } catch (e) {} };
+const KEYNAME = { ArrowLeft: "←", ArrowRight: "→", ArrowUp: "↑", ArrowDown: "↓", Space: "스페이스", Enter: "Enter", ShiftLeft: "왼쪽 Shift", ShiftRight: "오른쪽 Shift", Backspace: "지우기", Semicolon: ";", Quote: "'", Comma: ",", Period: ".", Slash: "/", Backslash: "\\", BracketLeft: "[", BracketRight: "]", Minus: "-", Equal: "=", Backquote: "`", NumpadAdd: "숫자판 +", NumpadSubtract: "숫자판 -", NumpadMultiply: "숫자판 *", NumpadDivide: "숫자판 /", NumpadDecimal: "숫자판 .", NumpadEnter: "숫자판 Enter", Insert: "Insert", Delete: "Delete", Home: "Home", End: "End", PageUp: "PageUp", PageDown: "PageDown" };
+const keyName = c => KEYNAME[c] || (/^Key[A-Z]$/.test(c) ? c[3] : /^Digit\d$/.test(c) ? c[5] : /^Numpad\d$/.test(c) ? "숫자판 " + c[6] : "");
+/* 설명에 쓰는 글자(Z, X …)가 지금 어느 키인지 */
+const KEYACT = { "←": "left", "→": "right", "↑": "up", "↓": "down" }; for (const a in KEYSETS[0].k) KEYACT[keyName(KEYSETS[0].k[a])] = KEYACT[keyName(KEYSETS[0].k[a])] || a;
+const keyOf = n => KEYACT[n] ? keyName(binds[KEYACT[n]]) : n;
+const helpKbd = [...document.querySelectorAll(".help kbd")].map(el => [el, el.textContent]);
+function applyKeys() {
+  for (const c in KEYMAP) delete KEYMAP[c];
+  Object.assign(KEYMAP, SPARE, { Escape: "start" }); for (const a in binds) KEYMAP[binds[a]] = a;
+  for (const k in keys) keys[k] = false;
+  const spare = { Space: ["Space", "jump"], Shift: ["ShiftLeft", "dash"] };
+  helpKbd.forEach(([el, n]) => { const s = spare[n], alt = el.closest(".alt"); if (s && alt) alt.hidden = KEYMAP[s[0]] !== s[1] || binds[s[1]] === s[0]; else el.textContent = keyOf(n); if (n === "M") el.closest(".mute").hidden = !!KEYMAP.KeyM; });
+}
+/* 새 키를 기다리는 동안 누른 키를 가로채요. 이미 쓰던 키면 두 자리를 서로 바꿔요 */
+function catchKey(e) {
+  e.preventDefault(); if (e.repeat) return; const a = rebind;
+  if (e.code === "Escape") { rebind = null; ctlNo = 0; sfx.menu(); return; }
+  if (!keyName(e.code)) { ctlNo = 90; sfx.buzz(); return; }
+  const o = Object.keys(binds).find(k => binds[k] === e.code); if (o) binds[o] = binds[a]; binds[a] = e.code; rebind = null; ctlNo = 0; applyKeys(); saveCtl(); sfx.ding();
+}
+
+/* ---- 휴대폰 버튼: 크기, 진하기, 왼손·오른손, 자리 ---- */
+const padEls = () => [["dpad", dpad], ...[...touchEl.querySelectorAll("[data-key]")].map(b => [b.dataset.key, b])], padMode = () => document.documentElement.classList.contains("land") ? "l" : "p";
+function placePads() {
+  const at = padSet.at[padMode()], W = innerWidth, H = innerHeight;
+  for (const [k, el] of padEls()) {
+    el.style.translate = "none"; const o = at[k]; if (!o) continue; const r = el.getBoundingClientRect(); if (!r.width) continue;
+    const dx = clamp(o[0] * W, 2 - r.left, W - 2 - r.right), dy = clamp(o[1] * H, 2 - r.top, H - 2 - r.bottom); el.style.translate = `${dx.toFixed(1)}px ${dy.toFixed(1)}px`;
+  }
+}
+/* 세로 화면은 폭이 좁아서 왼쪽 패드와 오른쪽 버튼이 겹치지 않을 만큼만 커져요 */
+const padScale = land => land ? PSIZE[padSet.size] : Math.min(PSIZE[padSet.size], Math.max(1, (Math.min(innerWidth, 640) - 62) / (clamp(innerWidth * 0.33, 112, 150) + clamp(innerWidth * 0.17, 58, 78) * 2.75)));
+function stylePads(land) { const s = document.documentElement.style; s.setProperty("--k", padScale(land).toFixed(3)); s.setProperty("--op", POP[padSet.op][1]); document.documentElement.classList.toggle("flip", padSet.flip); }
+function padsChanged() { layout(); saveCtl(); }
+function dragStart(e) { const el = e.target.closest("[data-key], .dpad"); if (!el) return; const k = el === dpad ? "dpad" : el.dataset.key, o = padSet.at[padMode()][k] || [0, 0]; padEdit.set(e.pointerId, { k, x: e.clientX, y: e.clientY, o: [...o] }); }
+function dragMove(e) { const d = padEdit.get(e.pointerId); if (!d) return; padSet.at[padMode()][d.k] = [d.o[0] + (e.clientX - d.x) / innerWidth, d.o[1] + (e.clientY - d.y) / innerHeight]; placePads(); }
+function dragEnd(e) {
+  if (!padEdit.delete(e.pointerId)) return; const at = padSet.at[padMode()]; // 화면 끝에 걸린 만큼은 빼고 기억해요
+  for (const [k, el] of padEls()) if (at[k]) { const t = (el.style.translate || "").split(" ").map(parseFloat); if (t.length === 2 && t.every(Number.isFinite)) at[k] = [t[0] / innerWidth, t[1] / innerHeight]; } saveCtl();
+}
+function setEdit(on) { padEdit = on ? new Map() : null; ptrs.clear(); syncTouch(); document.documentElement.classList.toggle("pad-edit", on); placePads(); }
+
+/* ---- 화면 ---- */
+function openControls(back) { ctlBack = back; ctlTab = tch() ? 1 : 0; state = "controls"; st = 0; menuIdx = 0; rebind = null; sfx.select(); }
+function closeControls() { state = ctlBack; st = 0; menuIdx = ctlBack === "settings" ? 5 : 0; prevKeys.shoot = prevKeys.jump = prevKeys.start = true; for (const k in tapped) tapped[k] = false; sfx.menu(); }
+const CY = () => tch() ? 43 : 32, keyBox = i => i < 12 ? { x: 8 + (i / 6 | 0) * 122, y: CY() + (i % 6) * 19, w: 118, h: 17 } : i < 14 ? { x: 8 + (i - 12) * 122, y: CY() + 120, w: 118, h: 19 } : { x: 78, y: CY() + 144, w: 100, h: 17 };
+const PADROWS = () => [["버튼 크기", ["아주 작게", "작게", "보통", "크게", "아주 크게"][padSet.size]], ["버튼 진하기", POP[padSet.op][0]], ["방향 패드", padSet.flip ? "오른쪽" : "왼쪽"], ["버튼 자리 옮기기", "▶"], ["버튼 처음대로", ""], ["돌아가기", ""]], padBox = i => ({ x: 24, y: 46 + i * 24, w: SW - 48, h: 20 });
+const inBox = (t, b) => t.x >= b.x && t.x < b.x + b.w && t.y >= b.y - 1 && t.y < b.y + b.h + 1;
+const EDITB = [{ x: 30, y: 58, w: 94, h: 24 }, { x: 132, y: 58, w: 94, h: 24 }];
+function updateControls(t) {
+  if (ctlNo > 0) ctlNo--;
+  if (padEdit) { if (t && inBox(t, EDITB[0])) { padSet.at[padMode()] = {}; padsChanged(); sfx.menu(); } else if (t && inBox(t, EDITB[1]) || edge("start") || !tch()) { setEdit(false); saveCtl(); sfx.select(); } return; }
+  if (rebind) { if (t || Object.values(tapped).some(Boolean)) { rebind = null; sfx.menu(); } return; }
+  if (t && tch() && t.y > 22 && t.y < 41) { ctlTab = t.x < SW / 2 ? 0 : 1; menuIdx = 0; sfx.menu(); return; }
+  let go = ok();
+  if (ctlTab) {
+    const n = 6; if (edge("up")) { menuIdx = (menuIdx + n - 1) % n; sfx.menu(); } if (edge("down")) { menuIdx = (menuIdx + 1) % n; sfx.menu(); }
+    let d = edge("left") ? -1 : edge("right") ? 1 : 0; if (t) for (let i = 0; i < n; i++) if (inBox(t, padBox(i))) { menuIdx = i; go = true; } if (st < 12 || !go && !d) return; if (!d) d = 1;
+    switch (menuIdx) {
+      case 0: padSet.size = go ? (padSet.size + 1) % 5 : clamp(padSet.size + d, 0, 4); break; case 1: padSet.op = go ? (padSet.op + 1) % 3 : clamp(padSet.op + d, 0, 2); break;
+      case 2: padSet.flip = !padSet.flip; for (const m of ["p", "l"]) for (const k in padSet.at[m]) padSet.at[m][k][0] *= -1; break;
+      case 3: if (go) { setEdit(true); sfx.select(); } return; case 4: if (!go) return; padSet = PAD0(); break; default: if (go) closeControls(); return;
+    } padsChanged(); sfx.menu(); return;
+  }
+  const mv = i => { menuIdx = i; sfx.menu(); }, m = menuIdx;
+  if (edge("left") || edge("right")) { if (m < 12) mv((m + 6) % 12); else if (m < 14) mv(25 - m); }
+  if (edge("up")) mv(m === 14 ? 12 : m > 11 ? (m - 12) * 6 + 5 : m % 6 ? m - 1 : 14); if (edge("down")) mv(m === 14 ? 0 : m > 11 ? 14 : m % 6 < 5 ? m + 1 : 12 + (m / 6 | 0));
+  if (t) for (let i = 0; i < 15; i++) if (inBox(t, keyBox(i))) { menuIdx = i; go = true; }
+  if (!go || st < 12) return;
+  if (menuIdx < 12) { rebind = ACTS[menuIdx][0]; ctlNo = 0; sfx.select(); } else if (menuIdx < 14) { binds = { ...KEYSETS[menuIdx - 12].k }; applyKeys(); saveCtl(); sfx.ding(); ctlNo = 0; } else closeControls();
+}
+function drawControls() {
+  space(0.2);
+  if (padEdit) {
+    T("버튼 자리 옮기기", SW / 2, 10, { size: 15, align: "center", color: "#ffd34d" }); T("버튼을 끌어서 편한 자리에 놓아요", SW / 2, 34, { size: 11, align: "center", color: "#ffffff" });
+    EDITB.forEach((b, i) => { panel(b.x, b.y, b.w, b.h, i === 1); T(["처음 자리로", "다 됐어요"][i], b.x + b.w / 2, b.y + 7, { size: 11.5, align: "center", color: i ? "#fff" : "#b8acd8" }); }); return;
+  }
+  T("조작 바꾸기", SW / 2, 6, { size: 15, align: "center", color: "#ffd34d" });
+  if (tch()) ["키보드", "화면 버튼"].forEach((n, i) => { panel(8 + i * 122, 24, 118, 15, ctlTab === i); T(n, 67 + i * 122, 26.5, { size: 10, align: "center", color: ctlTab === i ? "#ffd34d" : "#b8acd8" }); });
+  if (ctlTab) { PADROWS().forEach(([a, b], i) => { const q = padBox(i), s = i === menuIdx; panel(q.x, q.y, q.w, q.h, s); T(a, b ? 34 : SW / 2, q.y + 4.6, { size: 11.5, align: b ? "left" : "center", color: s ? "#fff" : "#b8acd8" }); if (b) T(b, SW - 34, q.y + 4.6, { size: 11.5, align: "right", color: "#8ff0ff" }); }); T(document.documentElement.classList.contains("land") ? "세로로 든 화면의 자리는 따로 기억해요" : "가로로 눕힌 화면의 자리는 따로 기억해요", SW / 2, 196, { size: 9, align: "center", color: "#d8c8ff" }); return; }
+  ACTS.forEach(([a, n], i) => { const b = keyBox(i), s = i === menuIdx, w = rebind === a; panel(b.x, b.y, b.w, b.h, s, w ? "#6aff9a" : undefined); T(n, b.x + 8, b.y + 3.6, { size: 10.5, color: s ? "#fff" : "#b8acd8" }); T(w ? (frame % 40 < 26 ? "키를 눌러요" : "") : keyName(binds[a]), b.x + b.w - 8, b.y + 3.6, { size: 10.5, align: "right", color: w ? "#6aff9a" : "#8ff0ff", max: 66 }); });
+  KEYSETS.forEach((k, i) => { const b = keyBox(12 + i), s = menuIdx === 12 + i, on = ACTS.every(([a]) => binds[a] === k.k[a]); panel(b.x, b.y, b.w, b.h, s, on ? "#6aff9a" : undefined); T(k.hint, b.x + b.w / 2, b.y + 4.4, { size: 10, align: "center", color: on ? "#6aff9a" : s ? "#fff" : "#b8acd8" }); });
+  { const b = keyBox(14); panel(b.x, b.y, b.w, b.h, menuIdx === 14); T("돌아가기", b.x + b.w / 2, b.y + 3.4, { size: 10.5, align: "center", color: menuIdx === 14 ? "#fff" : "#b8acd8" }); }
+  T(ctlNo > 0 ? "그 키는 쓸 수 없어요. 다른 키를 눌러요" : rebind ? "새 키를 눌러요 · 그만두려면 Esc" : "칸을 고르고 새 키를 눌러요 · 쓰던 키면 서로 바뀌어요", SW / 2, CY() + 166, { size: 9, align: "center", color: ctlNo > 0 ? "#ff9ab0" : "#ffd34d", max: 244 });
+}
 /* ============ 입력 ============ */
 const keys = {}, prevKeys = {}, tapped = {};
 let tap = null;
 const edge = k => !!(tapped[k] || (keys[k] && !prevKeys[k]));
-const KEYMAP = { ArrowLeft: "left", ArrowRight: "right", ArrowUp: "up", ArrowDown: "down",
-  KeyZ: "shoot", KeyJ: "shoot", KeyX: "jump", KeyK: "jump", Space: "jump",
-  KeyC: "dash", ShiftLeft: "dash", ShiftRight: "dash", KeyL: "dash", KeyA: "prev", KeyQ: "prev", KeyS: "next", KeyE: "next", KeyD: "skill", KeyI: "skill", KeyF: "breath", KeyV: "breath", Enter: "start", Escape: "start", KeyP: "start" };
+const KEYMAP = {}; // 어떤 키가 무엇을 하는지는 59-controls.js에서 채워요
 addEventListener("keydown", e => {
   initAudio();
+  if (rebind) { catchKey(e); return; }
   const k = KEYMAP[e.code];
   if (k) { e.preventDefault(); if (e.repeat) return; keys[k] = true; tapped[k] = true; }
-  if (e.code === "KeyM" && !e.repeat) { muted = !muted; save.mute = muted; writeSave(); }
+  if (e.code === "KeyM" && !k && !e.repeat) { muted = !muted; save.mute = muted; writeSave(); }
 });
 addEventListener("keyup", e => { const k = KEYMAP[e.code]; if (k) keys[k] = false; });
 addEventListener("blur", () => { for (const k in keys) keys[k] = false; });
@@ -2974,12 +3080,12 @@ const ptrs = new Map(), touchHeld = {};
 const PADH = 196, scrBox = scr.parentElement;
 function layout() {
   const root = document.documentElement; if (!root.classList.contains("touch-on")) { scrBox.style.width = scrBox.style.height = ""; setView(SW); return; }
-  const cs = () => getComputedStyle(document.body), land = innerWidth > innerHeight * 1.1; root.classList.toggle("land", land);
+  const cs = () => getComputedStyle(document.body), land = innerWidth > innerHeight * 1.1; root.classList.toggle("land", land); stylePads(land);
   const c = cs(), W = document.body.clientWidth, H = document.body.clientHeight - parseFloat(c.paddingTop) - parseFloat(c.paddingBottom); if (W < 50 || H < 50) return;
   let w, h, v;
   if (land) { h = H; v = clamp(SH * W / H, SW, LITE > 1 ? 336 : 400); w = h * v / SH; if (w > W) { w = W; h = w * SH / v; } }
-  else { h = Math.min(W * SH / 208, Math.max(H - PADH, H * 0.5)); v = SH * W / h; w = W; if (v > SW) { v = SW; w = h * SW / SH; } }
-  setView(v); scrBox.style.width = Math.floor(w) + "px"; scrBox.style.height = Math.floor(h) + "px";
+  else { h = Math.min(W * SH / 208, Math.max(H - PADH * Math.max(1, padScale(false)), H * 0.5)); v = SH * W / h; w = W; if (v > SW) { v = SW; w = h * SW / SH; } }
+  setView(v); scrBox.style.width = Math.floor(w) + "px"; scrBox.style.height = Math.floor(h) + "px"; placePads();
 }
 addEventListener("resize", layout); addEventListener("orientationchange", () => setTimeout(layout, 250));
 function enableTouch() { document.documentElement.classList.add("touch-on"); layout(); }
@@ -3015,14 +3121,14 @@ function readPtr(e) {
   p.keys = p.zone === "dpad" ? dpadKeys(e.clientX, e.clientY) : keysAt(e.clientX, e.clientY);
 }
 touchEl.addEventListener("pointerdown", e => {
-  e.preventDefault(); initAudio(); enableTouch();
+  e.preventDefault(); initAudio(); enableTouch(); if (padEdit) { dragStart(e); try { touchEl.setPointerCapture(e.pointerId); } catch (err) {} return; }
   ptrs.set(e.pointerId, { zone: e.target.closest(".left") ? "dpad" : "btn", keys: [] });
   readPtr(e);
   try { touchEl.setPointerCapture(e.pointerId); } catch (err) {}
   syncTouch();
 });
-touchEl.addEventListener("pointermove", e => { if (ptrs.has(e.pointerId)) { e.preventDefault(); readPtr(e); syncTouch(); } });
-const endPtr = e => { if (ptrs.delete(e.pointerId)) syncTouch(); };
+touchEl.addEventListener("pointermove", e => { if (padEdit) { dragMove(e); return; } if (ptrs.has(e.pointerId)) { e.preventDefault(); readPtr(e); syncTouch(); } });
+const endPtr = e => { if (padEdit) { dragEnd(e); return; } if (ptrs.delete(e.pointerId)) syncTouch(); };
 touchEl.addEventListener("pointerup", endPtr);
 touchEl.addEventListener("pointercancel", endPtr);
 touchEl.addEventListener("lostpointercapture", endPtr);
@@ -4049,7 +4155,7 @@ function drawFish(x, y, m) {
 }
 
 /* ============ 연습장 ============ */
-const tch = () => document.documentElement.classList.contains("touch-on"), KN = (k, t) => tch() ? `${t} 버튼` : k + " 키";
+const tch = () => document.documentElement.classList.contains("touch-on"), KN = (k, t) => tch() ? `${t} 버튼` : keyOf(k) + " 키";
 Object.assign(SEG, {
   pMove: floor(16, { 9: "......***.......", 11: ".s.............." }), pJump: { w: 17, r: { 8: "............***..", 10: "...........====..", 11: ".s...##..........", 12: "########...######", 13: "########...######" } },
   pShoot: floor(17, { 11: ".s........e...t.." }), pCharge: floor(15, { 0: "........##.....", 1: "........##.....", 2: "........##.....", 3: "........##.....", 4: "........##.....", 5: "........##.....", 6: "........##.....", 7: "........##.....", 8: "........##.....", 9: "........BB.....", 10: "........BB.....", 11: ".s......BB..**." }),
@@ -4057,7 +4163,7 @@ Object.assign(SEG, {
   pWall: floor(18, { 3: "..........****....", 4: ".......#########..", 5: ".......#########..", 6: ".......#########..", 7: ".......#########..", 8: ".......#########..", 9: ".......#########..", 10: ".......#########..", 11: ".s.....#########..", 0: "...##.............", 1: "...##.............", 2: "...##.............", 4.5: "" }), pGoal: floor(17, { 9: "...***...........", 11: ".s........Q......" }),
 });
 delete SEG.pWall.r["4.5"]; for (let y = 3; y < 9; y++) SEG.pWall.r[y] = "...##" + (SEG.pWall.r[y] || E(18)).slice(5);
-Object.assign(SIGNS, { get pMove() { return tch() ? "왼쪽 패드를 밀어서 움직여요" : "← → 키로 움직여요"; }, get pJump() { return `${KN("X", "점프")}: 점프! 오래 누르면 더 높이`; }, get pShoot() { return `${KN("Z", "공격")}: 공격! 위나 대각선으로도 쏠 수 있어요`; }, get pCharge() { return `${KN("Z", "공격")}: 꾹 눌렀다 떼면 벽이 와장창!`; }, get pDash() { return `${KN("C", "대시")}: 미끄러져서 낮은 굴 통과!`; }, get pWall() { return "벽 쪽으로 밀면서 점프! 위를 누르면 기어올라요"; }, pGoal: "참 잘했어요! 큰 별을 잡으세요" });
+Object.assign(SIGNS, { get pMove() { return tch() ? "왼쪽 패드를 밀어서 움직여요" : `${keyOf("←")} ${keyOf("→")} 키로 움직여요`; }, get pJump() { return `${KN("X", "점프")}: 점프! 오래 누르면 더 높이`; }, get pShoot() { return `${KN("Z", "공격")}: 공격! 위나 대각선으로도 쏠 수 있어요`; }, get pCharge() { return `${KN("Z", "공격")}: 꾹 눌렀다 떼면 벽이 와장창!`; }, get pDash() { return `${KN("C", "대시")}: 미끄러져서 낮은 굴 통과!`; }, get pWall() { return "벽 쪽으로 밀면서 점프! 위를 누르면 기어올라요"; }, pGoal: "참 잘했어요! 큰 별을 잡으세요" });
 const PRACTICE = { id: "practice", name: "연습장", kind: "", theme: "leaf", music: "practice", practice: true, tip: "", col: "#ffd34d", segs: ["pMove", "pJump", "pShoot", "pCharge", "check", "pDash", "pWall", "check", "pGoal"] };
 /* ============ 음악 섬 특별 장면: 건반 무대 ============
    네 박 동안 빛나는 건반을 기억하고, 여섯째 박이 되기 전에 그 위로! 나머지 건반은 소리가 솟아요 */
@@ -5393,24 +5499,24 @@ function updateDeco(t) {
 let selSkin = 0;
 function drawDeco() {
   space(0.2); ["꾸미기", "도전 과제"].forEach((n, i) => { panel(8 + i * 122, 5, 118, 18, deco === i); T(n + (i ? ` ${Object.keys(save.ach).length}/${ACH.length}` : ""), 67 + i * 122, 8, { size: 11.5, align: "center", color: deco === i ? "#ffd34d" : "#b8acd8" }); });
-  if (deco === 0) { SKINS.forEach((s, i) => { const x = 8 + (i % 5) * 49, y = 30 + (i / 5 | 0) * 80, on = openSkin(s), me = mySkin() === s; panel(x, y, 45, 60, selSkin === i, me ? "#6aff9a" : "#ffd34d"); wearSkin(s); if (s.rb) WEAPONS.buster.C = rainbow(((frame % 360) / 30 | 0) * 30); const o = OV; if (!on) OV = "#3a2f80"; ctx.save(); rrect(x + 1, y + 1, 43, 58, 4); ctx.clip(); show("skin" + i, x + 21, y + 53, 1.4, { pose: selSkin === i ? "run" : "idle", weapon: "buster", wear: NOGEAR }, selSkin === i ? 1.3 : 0.2, 0); ctx.restore(); OV = o; T(on ? s.name : "🔒", x + 22.5, y + 62, { size: 10, align: "center", color: me ? "#6aff9a" : "#ffffff", max: 46 }); }); wearSkin(mySkin()); T(tch() ? "눌러서 갈아입기" : "Z: 갈아입기 · S: 도전 과제", SW / 2, 192, { size: 9.5, align: "center", color: "#fff3bd" }); }
+  if (deco === 0) { SKINS.forEach((s, i) => { const x = 8 + (i % 5) * 49, y = 30 + (i / 5 | 0) * 80, on = openSkin(s), me = mySkin() === s; panel(x, y, 45, 60, selSkin === i, me ? "#6aff9a" : "#ffd34d"); wearSkin(s); if (s.rb) WEAPONS.buster.C = rainbow(((frame % 360) / 30 | 0) * 30); const o = OV; if (!on) OV = "#3a2f80"; ctx.save(); rrect(x + 1, y + 1, 43, 58, 4); ctx.clip(); show("skin" + i, x + 21, y + 53, 1.4, { pose: selSkin === i ? "run" : "idle", weapon: "buster", wear: NOGEAR }, selSkin === i ? 1.3 : 0.2, 0); ctx.restore(); OV = o; T(on ? s.name : "🔒", x + 22.5, y + 62, { size: 10, align: "center", color: me ? "#6aff9a" : "#ffffff", max: 46 }); }); wearSkin(mySkin()); T(tch() ? "눌러서 갈아입기" : `${keyOf("Z")}: 갈아입기 · ${keyOf("S")}: 도전 과제`, SW / 2, 192, { size: 9.5, align: "center", color: "#fff3bd" }); }
   else { ACH.slice(achPage * 9, achPage * 9 + 9).forEach((a, i) => { const y = 28 + i * 18.6, d = save.ach[a[0]]; panel(8, y, SW - 16, 17, false); ico("i_star", 20, y + 8.4, 12.5, 1, 0, d ? null : "#4a3f80"); T(a[1], 32, y + 3, { size: 10.5, color: d ? "#ffd34d" : "#8a7ec0" }); T(a[2], SW - 14, y + 4, { size: 9, align: "right", color: d ? "#ffffff" : "#8a7ec0", max: 134 }); }); T(`${achPage + 1}/2 · 눌러서 넘기기`, SW / 2, 196, { size: 9, align: "center", color: "#b8acd8" }); }
   T("◀ 돌아가기", 8, 209, { size: 10, color: "#ffd34d" });
 }
 
 /* ============ 설정 ============ */
-const SETS = () => [["음악", "●".repeat(vol.m) + "○".repeat(5 - vol.m)], ["효과음", "●".repeat(vol.s) + "○".repeat(5 - vol.s)], ["난이도", diff().name], ["그림", save.dot ? "도트" : "매끈하게"], ["화면 흔들림", save.calm ? "끔" : "켬"], ["이야기 다시 보기", "▶"], [sure > 0 ? "정말 지울까요? 한 번 더!" : "처음부터 (기록 지우기)", ""], ["돌아가기", ""]];
+const SETS = () => [["음악", "●".repeat(vol.m) + "○".repeat(5 - vol.m)], ["효과음", "●".repeat(vol.s) + "○".repeat(5 - vol.s)], ["난이도", diff().name], ["그림", save.dot ? "도트" : "매끈하게"], ["화면 흔들림", save.calm ? "끔" : "켬"], ["조작 바꾸기", "▶"], ["이야기 다시 보기", "▶"], [sure > 0 ? "정말 지울까요? 한 번 더!" : "처음부터 (기록 지우기)", ""], ["돌아가기", ""]];
 function updateSettings(t) {
   if (sure > 0) sure--; const n = SETS().length; if (edge("up")) { menuIdx = (menuIdx + n - 1) % n; sfx.menu(); sure = 0; } if (edge("down")) { menuIdx = (menuIdx + 1) % n; sfx.menu(); sure = 0; }
-  let d = edge("left") ? -1 : edge("right") ? 1 : 0, go = ok(); if (t && t.y > 32 && t.y < 32 + n * 22) { menuIdx = Math.floor((t.y - 32) / 22); go = true; if (menuIdx < 2) { go = false; d = t.x < 150 ? -1 : 1; } } if (st < 12) return; if (go && menuIdx < 5) d = 1; if (!d && !go) return;
+  let d = edge("left") ? -1 : edge("right") ? 1 : 0, go = ok(); if (t && t.y > 32 && t.y < 32 + n * 20.5) { menuIdx = Math.floor((t.y - 32) / 20.5); go = true; if (menuIdx < 2) { go = false; d = t.x < 150 ? -1 : 1; } } if (st < 12) return; if (go && menuIdx < 5) d = 1; if (!d && !go) return;
   switch (menuIdx) {
     case 0: vol.m = go ? (vol.m + 1) % 6 : clamp(vol.m + d, 0, 5); save.vm = vol.m; applyVol(); break; case 1: vol.s = go ? (vol.s + 1) % 6 : clamp(vol.s + d, 0, 5); save.vs = vol.s; applyVol(); sfx.big(); break;
-    case 2: save.diff = (save.diff + d + 3) % 3; break; case 3: save.dot = !save.dot; break; case 4: save.calm = !save.calm; break; case 5: if (go) openStory(() => { state = "title"; st = 0; menuIdx = 0; }); return;
-    case 6: if (!go) return; if (sure <= 0) { sure = 200; sfx.buzz(); return; } newGame(); sure = 0; sfx.boom(); state = "title"; st = 0; menuIdx = 0; return;
-    case 7: if (go) { state = "title"; st = 0; menuIdx = 0; sfx.select(); } return;
+    case 2: save.diff = (save.diff + d + 3) % 3; break; case 3: save.dot = !save.dot; break; case 4: save.calm = !save.calm; break; case 5: if (go) openControls("settings"); return; case 6: if (go) openStory(() => { state = "title"; st = 0; menuIdx = 0; }); return;
+    case 7: if (!go) return; if (sure <= 0) { sure = 200; sfx.buzz(); return; } newGame(); sure = 0; sfx.boom(); state = "title"; st = 0; menuIdx = 0; return;
+    case 8: if (go) { state = "title"; st = 0; menuIdx = 0; sfx.select(); } return;
   } writeSave(); sfx.menu();
 }
-function drawSettings() { space(0.2); T("설정", SW / 2, 8, { size: 17, align: "center", color: "#ffd34d" }); SETS().forEach(([a, b], i) => { const y = 32 + i * 22, s = i === menuIdx; panel(24, y, SW - 48, 19, s); T(a, b ? 34 : SW / 2, y + 4, { size: 11.5, align: b ? "left" : "center", color: s ? "#fff" : "#b8acd8" }); if (b) T(b, SW - 34, y + 4, { size: 11.5, align: "right", color: i < 2 ? "#ffd34d" : "#8ff0ff" }); }); }
+function drawSettings() { space(0.2); T("설정", SW / 2, 8, { size: 17, align: "center", color: "#ffd34d" }); SETS().forEach(([a, b], i) => { const y = 32 + i * 20.5, s = i === menuIdx; panel(24, y, SW - 48, 18, s); T(a, b ? 34 : SW / 2, y + 4, { size: 11.5, align: b ? "left" : "center", color: s ? "#fff" : "#b8acd8" }); if (b) T(b, SW - 34, y + 4, { size: 11.5, align: "right", color: i < 2 ? "#ffd34d" : "#8ff0ff" }); }); }
 
 /* ============ 연습 끝 ============ */
 function drawPracticed() { space(1); glow(128, 118, 90, "#ffd34d", 0.5); if (!heroArt(128, 162 + Math.sin(frame * 0.05) * 2, 116)) show("prac", 128, 158, 3.4, { pose: "win" }, 0.7, 0); T("연습 끝!", SW / 2, 14, { size: 28, align: "center", color: "#ffd34d", ink: "#7a300c" }); T("이제 진짜 모험을 떠나 볼까요?", SW / 2, 168, { size: 13, align: "center" }); T("처음이라면 불꽃 사자나 얼음 펭귄부터!", SW / 2, 188, { size: 10, align: "center", color: "#d8c8ff" }); }
@@ -5430,7 +5536,7 @@ function update() {
     case "story": updateStory(t); break;
     case "result": updateResult(t); break;
     case "deco": updateDeco(t); break;
-    case "settings": updateSettings(t); break;
+    case "settings": updateSettings(t); break; case "controls": updateControls(t); break;
     case "practiced": if (st > 60 && (ok() || t)) goSelect(); break;
     case "select": updateSelect(t); break;
     case "shop": updateShop(t); break;
@@ -5564,18 +5670,18 @@ function updateShop(t) {
   else if (save.bits < it.cost) { sfx.buzz(); say(`별조각이 ${it.cost - save.bits}개 모자라요`, "#ff9ab0"); }
   else { save.bits -= it.cost; save.up[it.id] = have + 1; writeSave(); sfx.win(); say(`${it.name} 완성!`, "#ffd34d"); }
 }
-function menuItems() { return [...skills(), ...(save.up.candy > 0 ? ["candy"] : []), "exit"]; }
-const MY = i => 40 + i * 14;
+function menuItems() { return [...skills(), ...(save.up.candy > 0 ? ["candy"] : []), "ctl", "exit"]; }
+const MS = () => Math.min(14, 154 / menuItems().length), MY = i => 40 + i * MS();
 function updateMenu(t) {
   if (menuBr) { if (t || Object.values(tapped).some(Boolean)) { menuBr = false; sfx.menu(); } return; } if (edge("breath") || (t && t.y > 194)) { menuBr = true; sfx.select(); return; }
   const items = menuItems(), n = items.length; menuIdx = Math.min(menuIdx, n - 1);
   if (edge("up")) { menuIdx = (menuIdx + n - 1) % n; sfx.menu(); }
   if (edge("down")) { menuIdx = (menuIdx + 1) % n; sfx.menu(); }
   if (edge("start")) { state = "play"; sfx.menu(); return; }
-  let go = edge("jump") || edge("shoot"); if (t) { const i = Math.floor((t.y - 38) / 14); if (i >= 0 && i < n && t.x > 30 && t.x < 226) { menuIdx = i; go = true; } }
+  let go = edge("jump") || edge("shoot"); if (t) { const i = Math.floor((t.y - 38) / MS()); if (i >= 0 && i < n && t.x > 30 && t.x < 226) { menuIdx = i; go = true; } }
   if (!go) return;
   const it = items[menuIdx];
-  if (it === "exit") goSelect();
+  if (it === "exit") goSelect(); else if (it === "ctl") openControls("menu");
   else if (it === "candy") { if (player.hp >= maxHp()) { sfx.buzz(); say("체력이 이미 가득해요"); } else { save.up.candy--; writeSave(); player.hp = maxHp(); sfx.win(); state = "play"; burst(player.x + 6, player.y + 10, "#8aff9a", 24, 2.6); say("별사탕 냠! 체력 가득!", "#8aff9a"); } }
   else { setSkill(it); state = "play"; prevKeys.shoot = true; }
 }
@@ -5659,8 +5765,9 @@ function drawMenu() {
   ctx.fillStyle = "rgba(8,4,26,0.78)"; full(); if (menuBr) { panel(8, 10, 240, 204, false); drawForms(HERO.id, 16, 16, 224); T("아무 버튼이나 누르면 돌아가요", SW / 2, 196, { size: 10, align: "center", color: "#ffd34d" }); return; }
   panel(30, 12, 196, 200, false); T(skills().length ? "기술 고르기" : "잠깐 멈춤", SW / 2, 19, { size: 13, align: "center", color: "#ffd34d" });
   menuItems().forEach((w, i) => {
-    const y = MY(i), s = i === menuIdx; if (s) panel(36, y - 2, 184, 14, true);
-    if (w === "exit") T("스테이지 나가기", 58, y, { size: 10, color: s ? "#fff" : "#b8acd8" });
+    const y = MY(i), s = i === menuIdx; if (s) panel(36, y - 2, 184, Math.min(14, MS() + 1), true);
+    if (w === "ctl") T("조작 바꾸기", 58, y, { size: 10, color: s ? "#fff" : "#8ff0ff" });
+    else if (w === "exit") T("스테이지 나가기", 58, y, { size: 10, color: s ? "#fff" : "#b8acd8" });
     else if (w === "candy") { star(47, y + 5, 4.4, 2.2); paint("#ff8ad8", 1); T(`별사탕 먹기 ×${save.up.candy}`, 58, y, { size: 10, color: "#ffc8ec" }); }
     else { const c = WEAPONS[w]; skIcon(w, 47, y + 5, 6); T(c.name, 58, y, { size: 10, color: s ? "#fff" : w === player.skill ? "#ffd34d" : "#d8ccf4" }); T(`마나 ${skCost(w)}`, 214, y + 0.6, { size: 9, align: "right", color: mana >= skCost(w) ? "#8fd0ff" : "#ff9aa8" }); }
   });
@@ -5737,7 +5844,7 @@ function draw() {
   syncDot(); if (++sideN % 10 === 0) drawSides(); ctx = mainCtx; ctx.setTransform(SC, 0, 0, SC, 0, 0); ctx.globalAlpha = 1; OV = null;
   ctx.save();
   if (shake > 0 && !REDUCED && !save.calm) ctx.translate(rnd(-1, 1) * Math.min(shake, 5) * 0.5, rnd(-1, 1) * Math.min(shake, 5) * 0.5);
-  const S = { title: drawTitle, select: drawSelect, shop: drawShop, armor: drawArmor, crew: drawCrew, getpart: drawGetPart, intro: drawIntro, getweapon: drawGetWeapon, gameover: drawGameOver, ending: drawEnding, story: drawStory, result: drawResult, deco: drawDeco, settings: drawSettings, practiced: drawPracticed, rushwin: drawRushWin, dex: drawDex }[state];
+  const S = { title: drawTitle, select: drawSelect, shop: drawShop, armor: drawArmor, crew: drawCrew, getpart: drawGetPart, intro: drawIntro, getweapon: drawGetWeapon, gameover: drawGameOver, ending: drawEnding, story: drawStory, result: drawResult, deco: drawDeco, settings: drawSettings, controls: drawControls, practiced: drawPracticed, rushwin: drawRushWin, dex: drawDex }[state];
   if (S) inUI(0.5, 0.5, () => { if (BOXED[state]) { ctx.fillStyle = "#08041a"; full(); ctx.beginPath(); ctx.rect(0, 0, SW, SH); ctx.clip(); } S(); });
   else {
     if (focus && state === "play") { const k = 1 + 0.55 * ease(Math.min(1, (110 - focus.t) / 14)) * Math.min(1, focus.t / 24), fx = clamp(focus.x - cam.x, 60, VW - 60), fy = clamp(focus.y, 70, SH - 40); ctx.translate(fx, fy); ctx.scale(k, k); ctx.translate(-fx, -fy); }
@@ -5759,10 +5866,11 @@ function loop(now) {
   // 느린 기기에서는 2초 안에 알아채고 빛·먼지·해상도를 줄여서 부드럽게
   if (dt < 200 && !document.hidden) { fpsT += dt; if (++fpsN >= 40) { const a = fpsT / fpsN; slowN = a > 20.5 ? slowN + 1 : 0; if (slowN >= 2) { slowN = 0; if (SC > 2) setRes(a > 26 ? 2 : SC - 1); else if (LITE < 2) { LITE++; layout(); } } fpsN = fpsT = 0; } }
 }
-if (document.fonts && document.fonts.load) document.fonts.load('24px "Do Hyeon"', "가각간갈감갑값갔강같갚갛개객갯걀거건걸검겁것겉게겠겨격견결겹겼경곁계고곡곤곧골곱곳공과곽관광괜교구국군굴굽권귀귄규균그극근글금급긋긍기긴길김깃깊까깎깐깔깜깥깨꺼꺾껑께껴꼬꼭꽂꽃꽉꽹꾸꾹꾼꿀꿈꿔꿰뀌뀐뀔끄끈끊끌끓끔끝끼낌나낙난날남낫났낮낱내낸냈냉냐냠냥너넉넌넓넘넣네넬넷녀년녕노녹논놀농높놓누눈눌눕눗눠뉴느는늘능늬늴니닌님닝다닥단닫달닭닳담답닷당닿대댄댓더덕던덜덟덥덩덮데도독돈돌돕동돼됐되된두둔둘둠둡둥둬뒤뒷드득든듣들듬등디딩딪따딱딸땀땅때땡떠떡떤떨떳떴떻떼또똑똥뚜뚝뚫뛰뛸뜨뜯뜸뜻띠라락란람랏랐랑래랙램러런럼럽렀렁렇레렌렘려력련렬렴렷렸령례로록론롤롭롱뢰료루뤄류륙률륨르륵른를름릉릎리릭린릴림립릿링마막만많말맑맙맛망맞맡매맥맨머먹먼멀멈멋멍메멜멧며면명몇모목몫몰몸못몽묘무묵문묻물뭇뭐믐미민믿밀밑바박밖반받발밝밟밤밥방밭배백뱀버벅번벌범법벗베벨벼벽변별볍볏병보복볶본볼봄봇봉봐부북분불붓붙브븐블비빈빌빗빚빛빠빡빨빵빼빽뻐뻗뻥뼈뽑뾰뿌뿐뿔쁘삐삑사산살삶삼샀상새색생서석섞선설섬섭섯성세센셀셈셋셔셴소속손솔솜솟송쇠쇳수숙순술숨숫숲숴쉬쉴쉼쉽쉿슐슛스슨슬슴습승시식신실싫심싱싶싸싹쌍쌓써썰썼쏘쏙쏜쏠쓰쓴쓸씀씨씩씬아악안앉않알암압앗았앙앞애액앤앵야약얀얇얍양얘어억언얹얻얼엄업없엇었에엔엣여역연열염엽였영옅옆옇예오옥온올옮옳옴옷와완왔왕왜외왼요욕용우운울움웃웅워원월웠위윗윙유육윤율융으은을음응의이익인일읽임입있잊잎자작잔잖잘잠잡장재쟁저적전절점접정젖제져졌조족존졸좀좁종좋좌주죽준줄중줘줬쥐즈즐즘증지직진질짐집짓징짙짜짝짧째쩍쪽쫓쫙쭉쯤찌찍찔찜찢차착찮찰참창찾채책챙처척천철첨첩첫청체첼쳐쳤초촉촌촛총최추축춘출춤춥충춰췄츠치칙친칠침칭카칸칼캄캐캔캡캥커컨컬컴컵컷컹켓켜켬켰코콕콘콜콤콧콩쾅쾌쿄쿤쿵퀴크큰클큼키킥킨타탁탄탈탐탑탓탕태택탱터턱턴털테텐템텝토톡톤톰톱통퇴투툼퉁튀튕트특튼틀틈티팀파판팔팡팥패팬퍼퍽펄펌펑페펙펜펫펭펴편평폐포폭폰폴표푸푼풀품풍퓨프플픔피픽핀필핑하학한할함합항해햇했행향허헌험헤헬혀혁현혈혔형혜호혼홀홈홉홍화확환활황회획횟효후훔훨휘휙휴흉흐흑흔흘흡흥흰히힌힘").catch(() => {});
+if (document.fonts && document.fonts.load) document.fonts.load('24px "Do Hyeon"', "가각간갇갈감갑값갔강같갚갛개객갯걀거건걸검겁것겉게겠겨격견결겹겼경곁계고곡곤곧골곱곳공과곽관광괜교구국군굴굽권귀귄규균그극근글금급긋긍기긴길김깃깊까깎깐깔깜깥깨꺼꺾껑께껴꼬꼭꽂꽃꽉꽹꾸꾹꾼꿀꿈꿔꿰뀌뀐뀔끄끈끊끌끓끔끝끼낌나낙난날남낫났낮낱내낸냈냉냐냠냥너넉넌넓넘넣네넬넷녀년녕노녹논놀농높놓누눈눌눕눗눠뉴느는늘능늬늴니닌님닝다닥단닫달닭닳담답닷당닿대댄댓더덕던덜덟덤덥덩덮데도독돈돌돕동돼됐되된두둔둘둠둡둥둬뒤뒷드득든듣들듬등디딩딪따딱딸땀땅때땡떠떡떤떨떳떴떻떼또똑똥뚜뚝뚫뛰뛸뜨뜯뜸뜻띠라락란람랏랐랑래랙램러런럼럽렀렁렇레렌렘려력련렬렴렷렸령례로록론롤롭롱뢰료루뤄류륙률륨르륵른를름릉릎리릭린릴림립릿링마막만많말맑맙맛망맞맡매맥맨머먹먼멀멈멋멍메멜멧며면명몇모목몫몰몸못몽묘무묵문묻물뭇뭐믐미민믿밀밑바박밖반받발밝밟밤밥방밭배백뱀버벅번벌범법벗베벨벼벽변별볍볏병보복볶본볼봄봇봉봐부북분불붓붙브븐블비빈빌빗빚빛빠빡빨빵빼빽뻐뻗뻥뼈뽑뾰뿌뿐뿔쁘삐삑사산살삶삼샀상새색생서석섞선설섬섭섯성세센셀셈셋셔셴소속손솔솜솟송쇠쇳수숙순술숨숫숲숴쉬쉴쉼쉽쉿슐슛스슨슬슴습승시식신실싫심싱싶싸싹쌍쌓써썰썼쏘쏙쏜쏠쓰쓴쓸씀씨씩씬아악안앉않알암압앗았앙앞애액앤앵야약얀얇얍양얘어억언얹얻얼엄업없엇었에엔엣여역연열염엽였영옅옆옇예오옥온올옮옳옴옷와완왔왕왜외왼요욕용우운울움웃웅워원월웠위윗윙유육윤율융으은을음응의이익인일읽임입있잊잎자작잔잖잘잠잡장재쟁저적전절점접정젖제져졌조족존졸좀좁종좋좌주죽준줄중줘줬쥐즈즐즘증지직진질짐집짓징짙짜짝짧째쩍쪽쫓쫙쭉쯤찌찍찔찜찢차착찮찰참창찾채책챙처척천철첨첩첫청체첼쳐쳤초촉촌촛총최추축춘출춤춥충춰췄츠치칙친칠침칭카칸칼캄캐캔캡캥커컨컬컴컵컷컹켓켜켬켰코콕콘콜콤콧콩쾅쾌쿄쿤쿵퀴크큰클큼키킥킨타탁탄탈탐탑탓탕태택탱터턱턴털테텐템텝토톡톤톰톱통퇴투툼퉁튀튕트특튼틀틈티팀파판팔팡팥패팬퍼퍽펄펌펑페펙펜펫펭펴편평폐포폭폰폴표푸푼풀품풍퓨프플픔피픽핀필핑하학한할함합항해햇했행향허헌험헤헬혀혁현혈혔형혜호혼홀홈홉홍화확환활황회획횟효후훔훨휘휙휴흉흐흑흔흘흡흥흰히힌힘").catch(() => {});
 
+applyKeys(); layout();
 /* 시험용 도구 (개발 확인용) */
-window.__starbot = { draw: () => draw(),
+window.__starbot = { draw: () => draw(), ctl: () => ({ state, menuIdx, binds: { ...binds }, pad: padSet, rebind, edit: !!padEdit, keys: { ...KEYMAP }, held: Object.keys(keys).filter(k => keys[k]) }),
   songs: () => Object.keys(SONGS), music: () => Music.name, view: () => [VW, SC],
   render: async (name, sec) => { const s = SONGS[name], ac = new OfflineAudioContext(2, 22050 * sec, 22050), A = buildAudio(ac), sp = 60 / s.bpm / 4; let n = 0; for (let t = 0; t < sec - 0.5; t += sp) playStep(A, s, n++, t + 0.02, sp, false); return ac.startRendering(); },
   info: () => ({ mhp: player && maxHp(), eb: (eBullets || []).map(b => [b.x, b.y, b.vx, b.vy || 0, b.r || 5]), hz: (hazards || []).map(h => [h.type, h.x, h.t]), mana, fury: boss && boss.fury, state, st, lives, hp: player && player.hp, x: player && Math.round(player.x), y: player && Math.round(player.y), ground: player && player.onGround, wall: player && player.wall, dash: player && player.dash, roomX: stage && stage.roomX, W: stage && stage.W, res: SC, lite: LITE, px: boss && Math.round(boss.x), py: boss && Math.round(boss.y),

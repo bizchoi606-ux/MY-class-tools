@@ -181,7 +181,7 @@ function drawFish(x, y, m) {
 }
 
 /* ============ 연습장 ============ */
-const tch = () => document.documentElement.classList.contains("touch-on"), KN = (k, t) => tch() ? `${t} 버튼` : k + " 키";
+const tch = () => document.documentElement.classList.contains("touch-on"), KN = (k, t) => tch() ? `${t} 버튼` : keyOf(k) + " 키";
 Object.assign(SEG, {
   pMove: floor(16, { 9: "......***.......", 11: ".s.............." }), pJump: { w: 17, r: { 8: "............***..", 10: "...........====..", 11: ".s...##..........", 12: "########...######", 13: "########...######" } },
   pShoot: floor(17, { 11: ".s........e...t.." }), pCharge: floor(15, { 0: "........##.....", 1: "........##.....", 2: "........##.....", 3: "........##.....", 4: "........##.....", 5: "........##.....", 6: "........##.....", 7: "........##.....", 8: "........##.....", 9: "........BB.....", 10: "........BB.....", 11: ".s......BB..**." }),
@@ -189,5 +189,5 @@ Object.assign(SEG, {
   pWall: floor(18, { 3: "..........****....", 4: ".......#########..", 5: ".......#########..", 6: ".......#########..", 7: ".......#########..", 8: ".......#########..", 9: ".......#########..", 10: ".......#########..", 11: ".s.....#########..", 0: "...##.............", 1: "...##.............", 2: "...##.............", 4.5: "" }), pGoal: floor(17, { 9: "...***...........", 11: ".s........Q......" }),
 });
 delete SEG.pWall.r["4.5"]; for (let y = 3; y < 9; y++) SEG.pWall.r[y] = "...##" + (SEG.pWall.r[y] || E(18)).slice(5);
-Object.assign(SIGNS, { get pMove() { return tch() ? "왼쪽 패드를 밀어서 움직여요" : "← → 키로 움직여요"; }, get pJump() { return `${KN("X", "점프")}: 점프! 오래 누르면 더 높이`; }, get pShoot() { return `${KN("Z", "공격")}: 공격! 위나 대각선으로도 쏠 수 있어요`; }, get pCharge() { return `${KN("Z", "공격")}: 꾹 눌렀다 떼면 벽이 와장창!`; }, get pDash() { return `${KN("C", "대시")}: 미끄러져서 낮은 굴 통과!`; }, get pWall() { return "벽 쪽으로 밀면서 점프! 위를 누르면 기어올라요"; }, pGoal: "참 잘했어요! 큰 별을 잡으세요" });
+Object.assign(SIGNS, { get pMove() { return tch() ? "왼쪽 패드를 밀어서 움직여요" : `${keyOf("←")} ${keyOf("→")} 키로 움직여요`; }, get pJump() { return `${KN("X", "점프")}: 점프! 오래 누르면 더 높이`; }, get pShoot() { return `${KN("Z", "공격")}: 공격! 위나 대각선으로도 쏠 수 있어요`; }, get pCharge() { return `${KN("Z", "공격")}: 꾹 눌렀다 떼면 벽이 와장창!`; }, get pDash() { return `${KN("C", "대시")}: 미끄러져서 낮은 굴 통과!`; }, get pWall() { return "벽 쪽으로 밀면서 점프! 위를 누르면 기어올라요"; }, pGoal: "참 잘했어요! 큰 별을 잡으세요" });
 const PRACTICE = { id: "practice", name: "연습장", kind: "", theme: "leaf", music: "practice", practice: true, tip: "", col: "#ffd34d", segs: ["pMove", "pJump", "pShoot", "pCharge", "check", "pDash", "pWall", "check", "pGoal"] };

@@ -14,7 +14,7 @@ function update() {
     case "story": updateStory(t); break;
     case "result": updateResult(t); break;
     case "deco": updateDeco(t); break;
-    case "settings": updateSettings(t); break;
+    case "settings": updateSettings(t); break; case "controls": updateControls(t); break;
     case "practiced": if (st > 60 && (ok() || t)) goSelect(); break;
     case "select": updateSelect(t); break;
     case "shop": updateShop(t); break;
@@ -147,18 +147,18 @@ function updateShop(t) {
   else if (save.bits < it.cost) { sfx.buzz(); say(`별조각이 ${it.cost - save.bits}개 모자라요`, "#ff9ab0"); }
   else { save.bits -= it.cost; save.up[it.id] = have + 1; writeSave(); sfx.win(); say(`${it.name} 완성!`, "#ffd34d"); }
 }
-function menuItems() { return [...skills(), ...(save.up.candy > 0 ? ["candy"] : []), "exit"]; }
-const MY = i => 40 + i * 14;
+function menuItems() { return [...skills(), ...(save.up.candy > 0 ? ["candy"] : []), "ctl", "exit"]; }
+const MS = () => Math.min(14, 154 / menuItems().length), MY = i => 40 + i * MS();
 function updateMenu(t) {
   if (menuBr) { if (t || Object.values(tapped).some(Boolean)) { menuBr = false; sfx.menu(); } return; } if (edge("breath") || (t && t.y > 194)) { menuBr = true; sfx.select(); return; }
   const items = menuItems(), n = items.length; menuIdx = Math.min(menuIdx, n - 1);
   if (edge("up")) { menuIdx = (menuIdx + n - 1) % n; sfx.menu(); }
   if (edge("down")) { menuIdx = (menuIdx + 1) % n; sfx.menu(); }
   if (edge("start")) { state = "play"; sfx.menu(); return; }
-  let go = edge("jump") || edge("shoot"); if (t) { const i = Math.floor((t.y - 38) / 14); if (i >= 0 && i < n && t.x > 30 && t.x < 226) { menuIdx = i; go = true; } }
+  let go = edge("jump") || edge("shoot"); if (t) { const i = Math.floor((t.y - 38) / MS()); if (i >= 0 && i < n && t.x > 30 && t.x < 226) { menuIdx = i; go = true; } }
   if (!go) return;
   const it = items[menuIdx];
-  if (it === "exit") goSelect();
+  if (it === "exit") goSelect(); else if (it === "ctl") openControls("menu");
   else if (it === "candy") { if (player.hp >= maxHp()) { sfx.buzz(); say("체력이 이미 가득해요"); } else { save.up.candy--; writeSave(); player.hp = maxHp(); sfx.win(); state = "play"; burst(player.x + 6, player.y + 10, "#8aff9a", 24, 2.6); say("별사탕 냠! 체력 가득!", "#8aff9a"); } }
   else { setSkill(it); state = "play"; prevKeys.shoot = true; }
 }
@@ -242,8 +242,9 @@ function drawMenu() {
   ctx.fillStyle = "rgba(8,4,26,0.78)"; full(); if (menuBr) { panel(8, 10, 240, 204, false); drawForms(HERO.id, 16, 16, 224); T("아무 버튼이나 누르면 돌아가요", SW / 2, 196, { size: 10, align: "center", color: "#ffd34d" }); return; }
   panel(30, 12, 196, 200, false); T(skills().length ? "기술 고르기" : "잠깐 멈춤", SW / 2, 19, { size: 13, align: "center", color: "#ffd34d" });
   menuItems().forEach((w, i) => {
-    const y = MY(i), s = i === menuIdx; if (s) panel(36, y - 2, 184, 14, true);
-    if (w === "exit") T("스테이지 나가기", 58, y, { size: 10, color: s ? "#fff" : "#b8acd8" });
+    const y = MY(i), s = i === menuIdx; if (s) panel(36, y - 2, 184, Math.min(14, MS() + 1), true);
+    if (w === "ctl") T("조작 바꾸기", 58, y, { size: 10, color: s ? "#fff" : "#8ff0ff" });
+    else if (w === "exit") T("스테이지 나가기", 58, y, { size: 10, color: s ? "#fff" : "#b8acd8" });
     else if (w === "candy") { star(47, y + 5, 4.4, 2.2); paint("#ff8ad8", 1); T(`별사탕 먹기 ×${save.up.candy}`, 58, y, { size: 10, color: "#ffc8ec" }); }
     else { const c = WEAPONS[w]; skIcon(w, 47, y + 5, 6); T(c.name, 58, y, { size: 10, color: s ? "#fff" : w === player.skill ? "#ffd34d" : "#d8ccf4" }); T(`마나 ${skCost(w)}`, 214, y + 0.6, { size: 9, align: "right", color: mana >= skCost(w) ? "#8fd0ff" : "#ff9aa8" }); }
   });
@@ -320,7 +321,7 @@ function draw() {
   syncDot(); if (++sideN % 10 === 0) drawSides(); ctx = mainCtx; ctx.setTransform(SC, 0, 0, SC, 0, 0); ctx.globalAlpha = 1; OV = null;
   ctx.save();
   if (shake > 0 && !REDUCED && !save.calm) ctx.translate(rnd(-1, 1) * Math.min(shake, 5) * 0.5, rnd(-1, 1) * Math.min(shake, 5) * 0.5);
-  const S = { title: drawTitle, select: drawSelect, shop: drawShop, armor: drawArmor, crew: drawCrew, getpart: drawGetPart, intro: drawIntro, getweapon: drawGetWeapon, gameover: drawGameOver, ending: drawEnding, story: drawStory, result: drawResult, deco: drawDeco, settings: drawSettings, practiced: drawPracticed, rushwin: drawRushWin, dex: drawDex }[state];
+  const S = { title: drawTitle, select: drawSelect, shop: drawShop, armor: drawArmor, crew: drawCrew, getpart: drawGetPart, intro: drawIntro, getweapon: drawGetWeapon, gameover: drawGameOver, ending: drawEnding, story: drawStory, result: drawResult, deco: drawDeco, settings: drawSettings, controls: drawControls, practiced: drawPracticed, rushwin: drawRushWin, dex: drawDex }[state];
   if (S) inUI(0.5, 0.5, () => { if (BOXED[state]) { ctx.fillStyle = "#08041a"; full(); ctx.beginPath(); ctx.rect(0, 0, SW, SH); ctx.clip(); } S(); });
   else {
     if (focus && state === "play") { const k = 1 + 0.55 * ease(Math.min(1, (110 - focus.t) / 14)) * Math.min(1, focus.t / 24), fx = clamp(focus.x - cam.x, 60, VW - 60), fy = clamp(focus.y, 70, SH - 40); ctx.translate(fx, fy); ctx.scale(k, k); ctx.translate(-fx, -fy); }
@@ -344,8 +345,9 @@ function loop(now) {
 }
 if (document.fonts && document.fonts.load) document.fonts.load('24px "Do Hyeon"', /*GLYPHS*/"가"/*GLYPHS*/).catch(() => {});
 
+applyKeys(); layout();
 /* 시험용 도구 (개발 확인용) */
-window.__starbot = { draw: () => draw(),
+window.__starbot = { draw: () => draw(), ctl: () => ({ state, menuIdx, binds: { ...binds }, pad: padSet, rebind, edit: !!padEdit, keys: { ...KEYMAP }, held: Object.keys(keys).filter(k => keys[k]) }),
   songs: () => Object.keys(SONGS), music: () => Music.name, view: () => [VW, SC],
   render: async (name, sec) => { const s = SONGS[name], ac = new OfflineAudioContext(2, 22050 * sec, 22050), A = buildAudio(ac), sp = 60 / s.bpm / 4; let n = 0; for (let t = 0; t < sec - 0.5; t += sp) playStep(A, s, n++, t + 0.02, sp, false); return ac.startRendering(); },
   info: () => ({ mhp: player && maxHp(), eb: (eBullets || []).map(b => [b.x, b.y, b.vx, b.vy || 0, b.r || 5]), hz: (hazards || []).map(h => [h.type, h.x, h.t]), mana, fury: boss && boss.fury, state, st, lives, hp: player && player.hp, x: player && Math.round(player.x), y: player && Math.round(player.y), ground: player && player.onGround, wall: player && player.wall, dash: player && player.dash, roomX: stage && stage.roomX, W: stage && stage.W, res: SC, lite: LITE, px: boss && Math.round(boss.x), py: boss && Math.round(boss.y),

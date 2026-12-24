@@ -203,7 +203,7 @@ function drawSelect() {
     if (sel) glow(c.x + 29, y + 34, 56, b.col, 0.7);
     rrect(c.x, y, 58, 73, 6); ctx.fillStyle = "#150d30"; ctx.fill();
     ctx.save(); rrect(c.x + 1.6, y + 1.6, 54.8, 50, 4.6); ctx.clip();
-    const bg = makeBg(th, b.theme); if (bg.scene) { const l = bg.lay[0]; ctx.drawImage(l.c, (((frame * 0.12) | 0) + 120) % (l.w - 200) * 2, 70, 380, 342, c.x, y, 60, 54); } else ctx.drawImage(bg.sky, 0, 60, 640, 480, c.x, y, 60, 54); if (!bg.scene) for (const l of makeBg(th, b.theme).lay) ctx.drawImage(l.c, ((frame * l.sp * 0.6) | 0) % 500, 90, 420, 340, c.x, y, 62, 54);
+    const bg = sceneReady(b.theme) ? { scene: true } : makeBg(th, b.theme); if (bg.scene) sceneThumb(b.theme, 66, 370, 334, c.x, y, 60, 54); else ctx.drawImage(bg.sky, 0, 60, 640, 480, c.x, y, 60, 54); if (!bg.scene) for (const l of makeBg(th, b.theme).lay) ctx.drawImage(l.c, ((frame * l.sp * 0.6) | 0) % 500, 90, 420, 340, c.x, y, 62, 54);
     const [dx, dy, s] = PORT[b.art]; drawBossArt(b.art, c.x + 29 + dx, y + dy, i % 4 < 2 ? 1 : -1, s, { t: frame + i * 40, run: sel, ph: frame * 0.11 }); if (done && !sel) { ctx.fillStyle = "rgba(20,12,56,0.55)"; ctx.fillRect(c.x, y, 60, 60); } ctx.restore();
     rrect(c.x, y, 58, 73, 6); ctx.strokeStyle = sel ? ((frame >> 3) % 2 ? "#ffffff" : "#ffd34d") : done ? "#4fe07a" : "#6a5ab0"; ctx.lineWidth = sel ? 2 : 1.1; ctx.stroke();
     if (save.rank[b.id]) T(save.rank[b.id], c.x + 9, y + 2.5, { size: 15, align: "center", color: RANKC[save.rank[b.id]], ink: "#2a1048" }); T(b.name, c.x + 29, y + 51.5, { size: 11, align: "center", color: "#ffffff" }); T(done ? "클리어 ★" : b.kind, c.x + 29, y + 62, { size: 8.5, align: "center", color: done ? "#6aff9a" : "#b8acd8" });
@@ -316,9 +316,11 @@ function drawDex() {
 /* ============ 그리기와 루프 ============ */
 /* 도트 모드: 화면을 2배 크기로만 그리고 또렷하게 키워요 */
 let sideN = 0; const BOXED = { story: 1, intro: 1, ending: 1 };
-function syncDot() { if (!!save.dot === document.documentElement.classList.contains("dot")) return; document.documentElement.classList.toggle("dot", !!save.dot); setRes(save.dot ? 2 : 4); }
+function syncDot() { if (!!save.dot === document.documentElement.classList.contains("dot")) return; document.documentElement.classList.toggle("dot", !!save.dot); setRes(save.dot ? 2 : SC0); }
 function draw() {
-  syncDot(); if (++sideN % 10 === 0) drawSides(); ctx = mainCtx; ctx.setTransform(SC, 0, 0, SC, 0, 0); ctx.globalAlpha = 1; OV = null;
+  syncDot(); if (++sideN % 10 === 0) drawSides(); ctx = mainCtx; resized = false; OV = null; FLAT = false; TF = { x: 0, y: 0, k: 1 };
+  // 앞 장면을 먼저 지워요. 배경 그림이 비어 있어도 잔상이 남지 않아요
+  ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalCompositeOperation = "source-over"; ctx.globalAlpha = 1; ctx.fillStyle = stage && VISTA[stage.def.theme] ? VISTA[stage.def.theme].c : "#0c0a1c"; ctx.fillRect(0, 0, scr.width, scr.height); ctx.setTransform(SC, 0, 0, SC, 0, 0);
   ctx.save();
   if (shake > 0 && !REDUCED && !save.calm) ctx.translate(rnd(-1, 1) * Math.min(shake, 5) * 0.5, rnd(-1, 1) * Math.min(shake, 5) * 0.5);
   const S = { title: drawTitle, select: drawSelect, shop: drawShop, armor: drawArmor, crew: drawCrew, getpart: drawGetPart, intro: drawIntro, getweapon: drawGetWeapon, gameover: drawGameOver, ending: drawEnding, story: drawStory, result: drawResult, deco: drawDeco, settings: drawSettings, controls: drawControls, practiced: drawPracticed, rushwin: drawRushWin, dex: drawDex }[state];
@@ -334,18 +336,38 @@ function draw() {
   inUI(0.5, 0, drawAch); ctx.restore();
   ctx.setTransform(1, 0, 0, 1, 0, 0); flushText();
 }
+/* 그리다가 문제가 생기면 화면 상태를 처음으로 되돌리고 한 번 더 그려요. 그래도 안 되면 다음 장면에서 다시 해요 */
+let errN = 0, errAt = 0;
+function paintFrame() {
+  for (let i = 0; i < 2; i++) try { draw(); return; } catch (e) {
+    ctx = mainCtx; texts = []; scr.width = scr.width; const now = performance.now(); // 크기를 다시 넣으면 저장된 상태가 모두 풀려요
+    if (now - errAt > 1500) { errAt = now; dumpCaches(); } if (errN++ < 5) setTimeout(() => { throw e; });
+  }
+}
+/* 견본 그림이 지워졌는지 가끔 살펴요. 지워졌으면 다른 그림도 지워졌을 테니 모두 다시 그려요 */
+const probe = document.createElement("canvas"), peek = document.createElement("canvas"); probe.width = probe.height = 160; peek.width = peek.height = 1;
+const peekG = peek.getContext("2d", { willReadFrequently: true }); let probeT = 0;
+function fillProbe() { const g = probe.getContext("2d"); if (g) { g.fillStyle = "#ffffff"; g.fillRect(0, 0, 160, 160); } }
+fillProbe(); onDump(fillProbe);
+const blank = c => { try { peekG.clearRect(0, 0, 1, 1); peekG.drawImage(c, 0, 0, c.width, c.height, 0, 0, 1, 1); return peekG.getImageData(0, 0, 1, 1).data[3] < 200; } catch (e) { return false; } };
+function checkCaches(all) {
+  if (!peekG) return; const b = all && stage && bgMemo[stage.def.theme]; if (blank(probe) || b && b.scene && blank(b.lay[0].c)) dumpCaches();
+}
+for (const n of ["contextlost", "contextrestored"]) scr.addEventListener(n, () => { dumpCaches(); sideKey = ""; });
+document.addEventListener("visibilitychange", () => { if (!document.hidden) { checkCaches(true); sideKey = ""; } });
 let holdT = 0, last = performance.now(), acc = 0, fpsN = 0, fpsT = 0, slowN = 0;
 function loop(now) {
   requestAnimationFrame(loop); // 먼저 예약해 두면 그림 하나가 잘못돼도 게임이 멈추지 않아요
   const dt = now - last; last = now; acc += Math.min(100, dt);
   while (acc >= 1000 / 60) { if (!holdT) update(); acc -= 1000 / 60; }
-  draw();
+  paintFrame(); if (++probeT % 60 === 0) checkCaches(probeT % 600 === 0);
   // 느린 기기에서는 2초 안에 알아채고 빛·먼지·해상도를 줄여서 부드럽게
   if (dt < 200 && !document.hidden) { fpsT += dt; if (++fpsN >= 40) { const a = fpsT / fpsN; slowN = a > 20.5 ? slowN + 1 : 0; if (slowN >= 2) { slowN = 0; if (SC > 2) setRes(a > 26 ? 2 : SC - 1); else if (LITE < 2) { LITE++; layout(); } } fpsN = fpsT = 0; } }
+  if (resized) paintFrame();
 }
 if (document.fonts && document.fonts.load) document.fonts.load('24px "Do Hyeon"', /*GLYPHS*/"가"/*GLYPHS*/).catch(() => {});
 
-applyKeys(); layout();
+booted = true; applyKeys(); layout();
 /* 시험용 도구 (개발 확인용) */
 window.__starbot = { draw: () => draw(), ctl: () => ({ state, menuIdx, binds: { ...binds }, pad: padSet, rebind, edit: !!padEdit, keys: { ...KEYMAP }, held: Object.keys(keys).filter(k => keys[k]) }),
   songs: () => Object.keys(SONGS), music: () => Music.name, view: () => [VW, SC],

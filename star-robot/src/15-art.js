@@ -3,11 +3,12 @@
 const ART_SRC = /*ART*/{}/*ART*/, ART = {}, ART_C = new Map();
 let ART_N = 0;
 for (const k in ART_SRC) { const im = new Image(); im.onload = () => { ART[k] = im; ART_N++; }; im.src = ART_SRC[k]; }
+onDump(() => { ART_C.forEach(freeCv); ART_C.clear(); });
 const hex3 = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
 function tintArt(k, C, lo) {
   const im = ART[k]; if (!im) return null; const key = C ? k + C.join() : k; if (!C) return im; if (ART_C.has(key)) return ART_C.get(key);
-  if (ART_C.size > 8) ART_C.delete(ART_C.keys().next().value);
-  const c = document.createElement("canvas"); c.width = im.width; c.height = im.height; const g = c.getContext("2d", { willReadFrequently: true }); g.drawImage(im, 0, 0);
+  if (ART_C.size > 8) { const q = ART_C.keys().next().value; freeCv(ART_C.get(q)); ART_C.delete(q); }
+  const c = newCv(im.width, im.height, { willReadFrequently: true }), g = c.getContext("2d"); g.drawImage(im, 0, 0);
   try {
     const d = g.getImageData(0, 0, c.width, c.height), a = d.data, hi = hex3(C[0]), md = hex3(C[1]), lo = hex3(C[2]).map(v => v * 0.35);
     for (let i = 0; i < a.length; i += 4) {

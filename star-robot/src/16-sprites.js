@@ -1,14 +1,14 @@
 /* ============ 보스와 졸개 그림: art 폴더의 그림을 게임 크기로 줄여서 살아 움직이게 해요 ============
    이름은 b_보스_자세, e_졸개_0. 자세 0 서기, 1 공격, 2 공중. 값은 [너비, 높이, 몸 중심, 발 아래로 내려간 부분] */
-const SPR = /*SPR*/{}/*SPR*/, SPC = new Map();
+const SPR = /*SPR*/{}/*SPR*/, SPC = new Map(); onDump(() => { SPC.forEach(freeCv); SPC.clear(); });
 /* 필요한 크기(화면 픽셀)로 한 번만 만들어 두고 다시 써요. rim: 어두운 배경에서도 보이는 테두리 */
 function sprPix(k, H, C, fill, rim) {
   const key = [k, H, C ? C[1] : "", fill || "", rim || ""].join("|"); let c = SPC.get(key); if (c) { SPC.delete(key); SPC.set(key, c); return c; }
-  const im = C ? tintArt(k, C, 12) : ART[k]; if (!im) return null; if (SPC.size > 160) SPC.delete(SPC.keys().next().value);
+  const im = C ? tintArt(k, C, 12) : ART[k]; if (!im) return null; if (SPC.size > 120) { const q = SPC.keys().next().value; freeCv(SPC.get(q)); SPC.delete(q); }
   const W = Math.max(1, Math.round(SPR[k][0] / SPR[k][1] * H)), P = rim ? Math.max(1, Math.round(H / 120)) : 0; c = mk(W + P * 2, H + P * 2); c.pad = P; c.iw = W; const g = c.getContext("2d"); g.imageSmoothingQuality = "high";
   if (rim || fill) {
     const s = mk(W, H), q = s.getContext("2d"); q.imageSmoothingQuality = "high"; q.drawImage(im, 0, 0, W, H); q.globalCompositeOperation = "source-in"; q.fillStyle = fill || rim; q.fillRect(0, 0, W, H);
-    if (rim) for (let i = 0; i < 8; i++) g.drawImage(s, P + Math.round(Math.cos(i * Math.PI / 4) * P), P + Math.round(Math.sin(i * Math.PI / 4) * P)); if (fill) { g.drawImage(s, P, P); SPC.set(key, c); return c; }
+    if (rim) for (let i = 0; i < 8; i++) g.drawImage(s, P + Math.round(Math.cos(i * Math.PI / 4) * P), P + Math.round(Math.sin(i * Math.PI / 4) * P)); if (fill) g.drawImage(s, P, P); freeCv(s); if (fill) { SPC.set(key, c); return c; }
   }
   g.drawImage(im, P, P, W, H); SPC.set(key, c); return c;
 }

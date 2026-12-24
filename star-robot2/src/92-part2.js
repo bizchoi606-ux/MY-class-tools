@@ -31,7 +31,7 @@ function drawSelect() {
     const c = cell2(i), done = save.cleared.includes(b.id), sel = selIdx === i, on = open2(b), y = c.y - (sel ? 1.5 : 0), W = 48;
     if (sel) glow(c.x + W / 2, y + 34, 50, b.col, 0.8); rrect(c.x, y, W, 74, 6); ctx.fillStyle = "#150d30"; ctx.fill();
     ctx.save(); rrect(c.x + 1.4, y + 1.4, W - 2.8, 51, 4.6); ctx.clip(); const g = ctx.createLinearGradient(0, y, 0, y + 54); g.addColorStop(0, dark(b.col, 0.62)); g.addColorStop(1, dark(b.col, 0.15)); ctx.fillStyle = g; ctx.fillRect(c.x, y, W, 54);
-    if (on) { const bg = makeBg(THEMES[b.theme], b.theme); if (bg.scene) { const l = bg.lay[0]; ctx.drawImage(l.c, (((frame * 0.12) | 0) + 120) % (l.w - 200) * 2, 40, 330, 370, c.x, y, W, 54); } }
+    if (on) { if (sceneReady(b.theme)) sceneThumb(b.theme, 40, 322, 361, c.x, y, W, 54); }
     else for (let k = 0; k < 4; k++) { ctx.fillStyle = "rgba(255,255,255,0.06)"; ctx.fillRect(c.x, y + 6 + k * 13, W, 5); }
     const [dx, dy, s] = PORT[b.art]; drawBossArt(b.art, c.x + W / 2 + dx, y + dy - 4, i % 5 < 3 ? 1 : -1, s * 0.92, { t: frame + i * 40 }, null); if ((done && !sel) || !on) { ctx.fillStyle = on ? "rgba(20,12,56,0.45)" : "rgba(12,8,40,0.66)"; ctx.fillRect(c.x, y, W, 54); } ctx.restore();
     rrect(c.x, y, W, 74, 6); ctx.strokeStyle = sel ? ((frame >> 3) % 2 ? "#ffffff" : "#ffd34d") : done ? "#4fe07a" : on ? b.col : "#4a4080"; ctx.lineWidth = sel ? 2 : on ? 1.5 : 1; ctx.stroke();

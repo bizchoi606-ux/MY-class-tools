@@ -7,7 +7,19 @@ let ctx = mainCtx;
 const FONT = '"Do Hyeon", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif';
 const REDUCED = matchMedia("(prefers-reduced-motion: reduce)").matches;
 const TAU = Math.PI * 2;
-const mk = (w, h) => { const c = document.createElement("canvas"); c.width = Math.ceil(w); c.height = Math.ceil(h); return c; };
+/* 미리 그려 두는 그림(캐시)들. 폰은 그래픽 메모리가 모자라면 이런 그림을 말없이 지워 버려요.
+   그러면 배경이 비어서 잔상이 남고 바닥이 사라지니까, 너무 쌓이지 않게 하고 지워지면 다시 그려요 */
+const DUMPS = [], onDump = fn => { DUMPS.push(fn); }; let dumpN = 0;
+const freeCv = c => { if (c instanceof HTMLCanvasElement) c.width = c.height = 0; }; // 메모리를 바로 돌려줘요
+function dumpCaches() { dumpN++; for (const fn of DUMPS) fn(); }
+let spareG = null, nullAt = -9999, badAt = 0;
+const newCv = (w, h, o) => {
+  const c = document.createElement("canvas"); c.width = Math.max(1, w); c.height = Math.max(1, h); let g = c.getContext("2d", o);
+  if (!g && performance.now() - nullAt > 2000) { nullAt = performance.now(); dumpCaches(); g = c.getContext("2d", o); } // 새 그림칸을 못 만들면 쌓인 것을 비우고 한 번 더
+  if (!g) { spareG = spareG || document.createElement("canvas").getContext("2d") || mainCtx; c.getContext = () => spareG; c.bad = true; if (!badAt) badAt = setTimeout(() => { badAt = 0; dumpCaches(); }, 1500); }
+  return c;
+};
+const mk = (w, h) => newCv(Math.ceil(w), Math.ceil(h));
 const rnd = (a, b) => a + Math.random() * (b - a);
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 const lerp = (a, b, t) => a + (b - a) * t;
@@ -17,12 +29,14 @@ function mulberry(a) { return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Ma
 /* VW: 지금 보이는 게임 세계의 너비. 컴퓨터는 256, 폰은 세로면 좁게(크게 보임) 가로면 넓게.
    글자판·메뉴는 언제나 256×224 자리에 그린 다음 UI 변환으로 화면에 맞춰요. */
 let VW = SW, UIK = 1, TF = { x: 0, y: 0, k: 1 };
-function setRes(n) { SC = n; scr.width = Math.round(VW * n); scr.height = SH * n; }
+let booted = false, resized = false; // 크기를 바꾸면 화면이 까맣게 비어요. 바로 다시 그려야 깜빡이지 않아요
+function setRes(n) { SC = n; scr.width = Math.round(VW * n); scr.height = SH * n; resized = true; }
 function setView(w) { w = Math.round(clamp(w, 204, 400) / 2) * 2; if (w === VW) return; VW = w; UIK = Math.min(1, VW / SW); setRes(SC); }
 /* ax, ay: 0 왼쪽/위, 0.5 가운데, 1 오른쪽/아래에 붙이기 */
 function inUI(ax, ay, fn) { const o = TF, k = UIK, x = (VW - SW * k) * ax, y = (SH - SH * k) * ay; TF = { x, y, k }; ctx.save(); ctx.translate(x, y); ctx.scale(k, k); fn(); ctx.restore(); TF = o; }
 function full() { ctx.fillRect(-TF.x / TF.k - 2, -TF.y / TF.k - 2, VW / TF.k + 4, SH / TF.k + 4); } // 화면 전체 칠하기
-setRes(4);
+const SC0 = navigator.deviceMemory && navigator.deviceMemory <= 4 ? 3 : 4; // 메모리가 작은 기기는 조금 가볍게 시작해요
+setRes(SC0);
 
 /* 다른 캔버스에 그리기 (배경·타일을 미리 그려 둘 때) */
 function onCanvas(c, scale, fn) { const old = ctx; ctx = c.getContext("2d"); ctx.save(); ctx.scale(scale, scale); fn(); ctx.restore(); ctx = old; }
@@ -110,7 +124,7 @@ function ik(x1, y1, x2, y2, l1, l2, bend) {
   return { kx: x1 + Math.cos(t) * l1, ky: y1 + Math.sin(t) * l1, x: x2, y: y2 };
 }
 /* 부드러운 빛 (미리 만들어 두고 겹쳐 그림) */
-const glowCache = {};
+const glowCache = {}; onDump(() => { for (const k in glowCache) { freeCv(glowCache[k]); delete glowCache[k]; } });
 function glow(x, y, r, color, a) {
   if (OV || (LITE && (r < (LITE > 1 ? 22 : 13) || (LITE > 1 && a < 0.5)))) return;
   let c = glowCache[color];

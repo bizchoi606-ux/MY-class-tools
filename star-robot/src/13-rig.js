@@ -18,10 +18,11 @@ const rigC = new Map(), PAL0 = "#ffffff#4d4691";
 let rigOK = false;
 const rigReady = () => rigOK || (rigOK = Object.keys(ART_SRC).length > 0 && Object.keys(ART_SRC).every(k => !k.startsWith("h_") || ART[k]));
 const rigId = p => (CREW_BY[p.hero] || HERO).id; // 누구의 몸인가요?
-const C2 = (w, h) => { const c = document.createElement("canvas"); c.width = Math.max(1, Math.round(w)); c.height = Math.max(1, Math.round(h)); return c; };
+const C2 = (w, h, o) => newCv(Math.round(w), Math.round(h), o);
+onDump(() => { rigC.forEach(freeCv); rigC.clear(); rigLast = {}; });
 /* 옷과 무기 색을 기본 몸에 입혀요 */
 function rigRecolor(im, C, H) {
-  const c = C2(im.width, im.height), g = c.getContext("2d", { willReadFrequently: true }); g.drawImage(im, 0, 0);
+  const c = C2(im.width, im.height, { willReadFrequently: true }), g = c.getContext("2d"); g.drawImage(im, 0, 0);
   try {
     const d = g.getImageData(0, 0, c.width, c.height), a = d.data, cr = CREAM.map(hex3), nv = NAVY.map(hex3), cc = C.map(hex3), skin = CREAM[0] + NAVY[0] !== PAL0;
     const ramp = (P, v, j) => v > 0.5 ? lerp(P[1][j], P[0][j], (v - 0.5) * 2) : lerp(P[2][j] * 0.5, P[1][j], v * 2);
@@ -38,7 +39,7 @@ function rigRecolor(im, C, H) {
 /* 부위 그림 하나: 색, 어둡기, 크기 단계를 미리 만들어 둬요 */
 function rigImg(k, C, mode, lv) {
   const [, kid, kp] = k.split("_"), H = CREW_BY[kid], tint = H && (kp !== "wpn" || H.arm) && (C.join() !== H.C.join() || CREAM[0] + NAVY[0] !== PAL0), pal = tint ? C.join() + CREAM[0] + NAVY[0] : "", key = k + "|" + pal + "|" + mode + "|" + lv;
-  let c = rigC.get(key); if (c) return c; const im = ART[k]; if (!im) return null; if (rigC.size > 900) { let n = 0; for (const q of rigC.keys()) { if (n++ > 200) break; rigC.delete(q); } }
+  let c = rigC.get(key); if (c) { rigC.delete(key); rigC.set(key, c); return c; } const im = ART[k]; if (!im) return null; if (rigC.size > 320) { let n = 0; for (const [q, v] of rigC) { if (n++ > 60) break; freeCv(v); rigC.delete(q); } }
   if (lv > 0) { const u = rigImg(k, C, mode, lv - 1); if (!u) return null; c = C2(u.width / 2, u.height / 2); c.getContext("2d").drawImage(u, 0, 0, c.width, c.height); }
   else if (mode !== "n") {
     const u = rigImg(k, C, "n", 0); c = C2(u.width, u.height); const g = c.getContext("2d"); g.drawImage(u, 0, 0); g.globalCompositeOperation = "source-atop";

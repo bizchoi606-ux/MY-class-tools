@@ -39,7 +39,7 @@ function buildStage(def) {
 function loadStage(def, fromCP) {
   curDef = def;
   const th = THEMES[def.theme], built = buildStage(def);
-  stage = { def, th, W: built.W, roomX: built.roomX };
+  stage = { def, th, W: built.W, roomX: built.roomX }; keepOnly(def.theme);
   enemies = []; pBullets = []; eBullets = []; pickups = []; parts = []; hazards = []; movers = []; beams = []; flags = []; springs = []; crumbles = []; icicles = []; signs = []; ghosts = [];
   const cpx = fromCP && checkpoint ? checkpoint.x : 0; setZones(built.evs, cpx); talk = null;
   let seedDone = false;

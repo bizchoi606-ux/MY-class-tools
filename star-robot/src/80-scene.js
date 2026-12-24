@@ -1,8 +1,15 @@
 /* ============ 타일: 옆 칸을 보고 모서리와 윗면을 다르게 ============ */
 const TS = 4, TXD = { fire: "#1c0612", ice: "#0a1c5c", bolt: "#080a30", wind: "#3a2a4a", water: "#04203c", leaf: "#06180c", rock: "#1e0a14", shadow: "#0e0826", final: "#08020c" };
 const tileMemo = {};
+/* 지금 섬의 그림만 남기고 다른 섬의 배경과 바닥은 버려요 */
+function freeBg(b) { if (b.sky) freeCv(b.sky); for (const l of b.lay) freeCv(l.c); }
+function keepOnly(id) {
+  for (const k in bgMemo) if (k !== id) { freeBg(bgMemo[k]); delete bgMemo[k]; }
+  for (const k in tileMemo) if (!id || !k.startsWith(id + "|")) { freeCv(tileMemo[k]); delete tileMemo[k]; }
+}
+onDump(() => { keepOnly(null); icoC.forEach(freeCv); icoC.clear(); freeCv(lavaCv); lavaCv = null; drawVign(); });
 function tileImg(th, id, kind, mask, v) {
-  const key = id + kind + mask + "_" + v + (texReady(id) ? "t" : "") + (ART.i_crack && ART.i_spikes ? "i" : ""); if (tileMemo[key]) return tileMemo[key];
+  const key = id + "|" + kind + mask + "_" + v + (texReady(id) ? "t" : "") + (ART.i_crack && ART.i_spikes ? "i" : ""); if (tileMemo[key]) return tileMemo[key];
   const c = tileMemo[key] = mk(16 * TS, 22 * TS), [L, M, D] = th.blk, [t1, t2] = th.top, R = mulberry(v * 97 + mask * 13 + 5);
   onCanvas(c, TS, () => {
     ctx.translate(0, 3); // 윗면 장식이 위로 살짝 튀어나와요
@@ -42,7 +49,7 @@ function tileImg(th, id, kind, mask, v) {
 const icoC = new Map();
 function ico(k, x, y, h, sx, rot, sil) {
   const im = ART[k]; if (!im) return false; const ph = Math.max(4, Math.round(h * SC * 1.25)), key = k + "|" + ph + "|" + (sil || ""); let c = icoC.get(key);
-  if (!c) { if (icoC.size > 400) icoC.clear(); let u = im; while (u.height > ph * 2) { const n = C2(u.width / 2, u.height / 2); n.getContext("2d").drawImage(u, 0, 0, n.width, n.height); u = n; } if (sil) { c = C2(u.width, u.height); const g = c.getContext("2d"); g.drawImage(u, 0, 0); g.globalCompositeOperation = "source-in"; g.fillStyle = sil; g.fillRect(0, 0, c.width, c.height); } else c = u; icoC.set(key, c); }
+  if (!c) { if (icoC.size > 220) { icoC.forEach(freeCv); icoC.clear(); } let u = im; while (u.height > ph * 2) { const n = C2(u.width / 2, u.height / 2); n.getContext("2d").drawImage(u, 0, 0, n.width, n.height); u = n; } if (sil) { c = C2(u.width, u.height); const g = c.getContext("2d"); g.drawImage(u, 0, 0); g.globalCompositeOperation = "source-in"; g.fillStyle = sil; g.fillRect(0, 0, c.width, c.height); } else c = u; icoC.set(key, c); }
   const w = im.width / im.height * h; ctx.save(); ctx.translate(x, y); if (rot) ctx.rotate(rot); if (sx && sx !== 1) ctx.scale(sx, 1); ctx.drawImage(c, -w / 2, -h / 2, w, h); ctx.restore(); return true;
 }
 /* 용암: 출렁이는 띠 두 겹을 서로 다른 빠르기로 흘려요 */
@@ -61,7 +68,7 @@ function lavaTile(tx, ty, x, y) {
 function drawTiles() {
   const th = stage.th, id = stage.def.theme, x0 = Math.max(0, Math.floor(cam.x / TILE)), x1 = Math.min(stage.W - 1, Math.floor((cam.x + VW) / TILE));
   const S = (x, y) => y >= ROWS || y < 0 || x < 0 || x >= stage.W || "#<>^".includes(map[y][x]) && map[y][x] !== "^" || map[y][x] === "^";
-  const put = (img, x, y) => ctx.drawImage(img, x, y - 3, 16.04, 22.04);
+  const put = (img, x, y) => { if (img.bad) { ctx.fillStyle = th.blk[1]; ctx.fillRect(x, y, 16.1, 16.1); ctx.fillStyle = th.top[0]; ctx.fillRect(x, y, 16.1, 2); } else ctx.drawImage(img, x, y - 3, 16.04, 22.04); };
   for (let ty = 0; ty < ROWS; ty++) for (let tx = x0; tx <= x1; tx++) {
     const c = map[ty][tx]; if (c === ".") continue;
     const x = tx * TILE - cam.x, y = ty * TILE, v = (tx * 7 + ty * 13) % 4;
@@ -95,7 +102,7 @@ function ridge(R, base, amp, jag) { // 512칸마다 이어지는 산등성이
 function fillRidge(f, c0, c1, y1) { ctx.beginPath(); ctx.moveTo(0, SH); for (let x = 0; x <= BGW; x += 2) ctx.lineTo(x, f(x)); ctx.lineTo(BGW, SH); const g = ctx.createLinearGradient(0, y1 || 80, 0, SH); g.addColorStop(0, c0); g.addColorStop(1, c1); ctx.fillStyle = g; ctx.fill(); }
 const rep = (x, fn) => { for (const o of [-BGW, 0, BGW]) { ctx.save(); ctx.translate(x + o, 0); fn(); ctx.restore(); } };
 function makeBg(th, id) {
-  if (sceneReady(id)) { if (!bgMemo[id] || !bgMemo[id].scene) bgMemo[id] = sceneBg(id); return bgMemo[id]; }
+  if (sceneReady(id)) { if (!bgMemo[id] || !bgMemo[id].scene) { if (bgMemo[id]) freeBg(bgMemo[id]); bgMemo[id] = sceneBg(id); } return bgMemo[id]; }
   if (bgMemo[id]) return bgMemo[id];
   const R = mulberry(id.charCodeAt(0) * 777 + id.length), lay = [], live = [], [f1, f2, f3] = th.far;
   const sky = mk(SW * 3, SH * 3);
@@ -156,7 +163,8 @@ function makeBg(th, id) {
   }
   return (bgMemo[id] = { sky, lay, live });
 }
-const vign = mk(SW, SH); { const g = vign.getContext("2d"), q = g.createRadialGradient(128, 108, 90, 128, 112, 190); q.addColorStop(0, "rgba(12,6,32,0)"); q.addColorStop(1, "rgba(12,6,32,0.55)"); g.fillStyle = q; g.fillRect(0, 0, SW, SH); }
+const vign = mk(SW, SH); function drawVign() { const g = vign.getContext("2d"), q = g.createRadialGradient(128, 108, 90, 128, 112, 190); q.addColorStop(0, "rgba(12,6,32,0)"); q.addColorStop(1, "rgba(12,6,32,0.55)"); g.clearRect(0, 0, SW, SH); g.fillStyle = q; g.fillRect(0, 0, SW, SH); }
+drawVign();
 function drawBackdrop(th, id, camx) {
   const b = makeBg(th, id); if (b.scene) { drawScene(b, camx); return; } ctx.drawImage(b.sky, 0, 0, VW, SH);
   for (const l of b.lay) { const drift = th.bg === "clouds" ? frame * l.sp * 0.6 : 0, o = ((camx * l.sp + drift) % BGW + BGW) % BGW; ctx.drawImage(l.c, -o, 0, BGW, SH); if (o > BGW - VW) ctx.drawImage(l.c, BGW - o, 0, BGW, SH); }
@@ -332,7 +340,7 @@ function drawWorld() {
   if (th.dark) drawDarkness();
   drawCurtain();
   if (LITE < 2) ctx.drawImage(vign, 0, 0, VW, SH);
-  if (state === "play") for (const s of signs) if (Math.abs(s.x - player.x) < 60) inUI(0.5, 0, () => hint(s.seg === "start" ? (curDef.id === "final" || rush >= 0 ? "" : curDef.tip) : SIGNS[s.seg]));
+  if (state === "play") { let s = null; for (const q of signs) if (Math.abs(q.x - player.x) < 60 && (!s || Math.abs(q.x - player.x) < Math.abs(s.x - player.x))) s = q; if (s) inUI(0.5, 0, () => hint(s.seg === "start" ? (curDef.id === "final" || rush >= 0 ? "" : curDef.tip) : SIGNS[s.seg])); }
 }
 function hint(s) { if (!s) return; ctx.fillStyle = "rgba(12,6,32,0.72)"; rrect(20, 42, SW - 40, 17, 8); ctx.fill(); T(s, SW / 2, 45.5, { size: 10, align: "center", color: "#fff3bd", max: SW - 52, lw: 0.05 }); }
 /* 넓은 화면에서 보스 방·무대 바깥을 어둡게 가려요 */

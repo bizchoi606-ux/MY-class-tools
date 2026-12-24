@@ -25,7 +25,7 @@ function layout() {
   let w, h, v;
   if (land) { h = H; v = clamp(SH * W / H, SW, LITE > 1 ? 336 : 400); w = h * v / SH; if (w > W) { w = W; h = w * SH / v; } }
   else { h = Math.min(W * SH / 208, Math.max(H - PADH * Math.max(1, padScale(false)), H * 0.5)); v = SH * W / h; w = W; if (v > SW) { v = SW; w = h * SW / SH; } }
-  setView(v); scrBox.style.width = Math.floor(w) + "px"; scrBox.style.height = Math.floor(h) + "px"; placePads();
+  setView(v); scrBox.style.width = Math.floor(w) + "px"; scrBox.style.height = Math.floor(h) + "px"; placePads(); if (resized && booted) paintFrame();
 }
 addEventListener("resize", layout); addEventListener("orientationchange", () => setTimeout(layout, 250));
 function enableTouch() { document.documentElement.classList.add("touch-on"); layout(); }

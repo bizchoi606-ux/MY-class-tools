@@ -14,6 +14,12 @@ P = [
     (G, "const q = (frame + b.phase) % 170;", "const q = th.beat ? beatBeam(b) : (frame + b.phase) % 170;"),
     (G, "if (near && --e.cd <= 0) { e.dir = dx > 0 ? 1 : -1; e.vx = e.dir * 1.3;", "if (near && (stage.th.beat ? beatHit && Math.floor(beatF) % 2 === 0 : --e.cd <= 0)) { e.dir = dx > 0 ? 1 : -1; e.vx = e.dir * 1.3;"),
     (X, "updateStageGimmicks(); updatePlayer();", "tickBeat(); isleStep(); updateStageGimmicks(); updatePlayer();"),
+    # 땅과 통과 발판: 배경 원화에서 오린 그림 (src/76-pads.js)
+    (S, '(ART.i_crack && ART.i_spikes ? "i" : "");', '(ART.i_crack && ART.i_spikes ? "i" : "") + (gdReady(id) && plReady(id) ? "g" : "");'),
+    (S, 'if (kind === "solid" && th.deck && !texReady(id)) deckTile', 'if (kind === "solid" && gdReady(id)) groundTile(id, v, mask); else if (kind === "plat" && plReady(id)) platTile(id, mask); else if (kind === "solid" && th.deck && !texReady(id)) deckTile'),
+    (S, 'ctx.scale(w / 48, 1); ico("i_hover", 0, 0, 24);', 'ctx.scale(w / 48, 1); if (m.sc && ART.pd_scale) { ctx.imageSmoothingQuality = "high"; ctx.drawImage(ART.pd_scale, -24, -11.75, 48, 12); } else ico("i_hover", 0, 0, 24);'),
+    (S, 'const f = 0.6 + 0.3 * Math.sin(frame * 0.3 + i); for (const d of', 'const f = m.sc ? 0 : 0.6 + 0.3 * Math.sin(frame * 0.3 + i); if (f) for (const d of'),
+    (S, 'let vv = v; if (texReady(id))', 'let vv = v; if (gdReady(id)) { let d = 0; while (d < 3 && ty - 1 - d >= 0 && S(tx, ty - 1 - d)) d++; vv = tx % 4 + 4 * (ty % 3) + 12 * d; } else if (texReady(id))'),
     (S, 'else if (c === "x" || c === "y") {', 'else if (PADS[c] && (th.pads || th.mix)) drawIslePad(c, x, y, tx, ty);\n    else if (PADS[c] && th.beat) drawPad(c, x, y, tx, ty);\n    else if (c === "x" || c === "y") {'),
     (S, "if (b.on) { for (let i = 0; i < 6; i++) glow(x + 4, 14 + i * 36", "if (th.beat) drawSoundBeam(b, x);\n    else if (b.on) { for (let i = 0; i < 6; i++) glow(x + 4, 14 + i * 36"),
     (S, "drawQuizBoard(); hudLife();", "drawQuizBoard(); drawBeatHud(); hudLife();"),

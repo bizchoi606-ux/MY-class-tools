@@ -55,7 +55,8 @@ function ghost(x, y, w, h, c) { ctx.strokeStyle = c; ctx.lineWidth = 1; ctx.setL
 function drawIslePad(c, x, y, tx, ty) {
   const on = padOk(c, tx, ty); if (stage.th.beat) { drawPad(c, x, y, tx, ty); return; } const L = tileAt(tx - 1, ty) !== c, R = tileAt(tx + 1, ty) !== c, a0 = ctx.globalAlpha;
   if (TRIO[stage.th.pads]) { drawTrioPad(c, x, y, tx, ty, L, R); return; }
-  switch (stage.th.pads) {
+  const art = drawPadArt(c, x, y, tx, ty, L, R, on), K = stage.th.pads; if (art && K !== "inout" && K !== "frac") return;
+  switch (K) {
     case "temp":
       if (c === "q") { ctx.fillStyle = INK; ctx.fillRect(x, y - 1, 16.05, 17); ctx.fillStyle = "#3a4a58"; ctx.fillRect(x, y, 16.05, 16); for (let i = 0; i < 4; i++) { ctx.fillStyle = isl.temp > 0 ? "#ff9a5a" : "#141c26"; ctx.fillRect(x + 1.5 + i * 4, y + 1.5, 2, 9); } if (L) { ctx.fillStyle = "#c8883c"; ctx.fillRect(x, y - 0.6, 1.8, 16); } if (R) { ctx.fillStyle = "#c8883c"; ctx.fillRect(x + 14.2, y - 0.6, 1.8, 16); } }
       else if (c === "x") {
@@ -66,12 +67,12 @@ function drawIslePad(c, x, y, tx, ty) {
         if (!on) ctx.globalAlpha = a0 * 0.35; ctx.fillStyle = INK; ctx.fillRect(x - (L ? 1 : 0), y - 1 + h, 16.05 + (L ? 1 : 0) + (R ? 1 : 0), 8); ctx.fillStyle = "#e8a860"; ctx.fillRect(x, y + h, 16.05, 2.4); ctx.fillStyle = "#b8683a"; ctx.fillRect(x, y + 2.4 + h, 16.05, 3.6); disc(x + 8, y + 3 + h, 1.2); ctx.fillStyle = "#ffe0a8"; ctx.fill(); if (on) glow(x + 8, y + 5, 14, "#ff9a5a", 0.35); ctx.globalAlpha = a0;
       } break;
     case "inout": {
-      const col = c === "x" ? "#ff5a6a" : "#4f9aff", k = isl.jT / 16; if (!on) { ctx.globalAlpha = a0 * 0.5; ghost(x + (L ? 0 : -1), y, 16 + (L ? 0 : 1) + (R ? 0 : 1), 8, col); ctx.globalAlpha = a0; }
+      const col = c === "x" ? "#ff5a6a" : "#4f9aff", k = isl.jT / 16; if (art) { } else if (!on) { ctx.globalAlpha = a0 * 0.5; ghost(x + (L ? 0 : -1), y, 16 + (L ? 0 : 1) + (R ? 0 : 1), 8, col); ctx.globalAlpha = a0; }
       else { ctx.fillStyle = INK; ctx.fillRect(x - (L ? 1 : 0), y - 1, 16.05 + (L ? 1 : 0) + (R ? 1 : 0), 11); ctx.fillStyle = lite(col, 0.45); ctx.fillRect(x, y, 16.05, 3); ctx.fillStyle = col; ctx.fillRect(x, y + 2.4, 16.05, 4.6); ctx.fillStyle = dark(col, 0.4); ctx.fillRect(x, y + 7, 16.05, 2); glow(x + 8, y + 4, 13 + k * 14, col, 0.3 + k * 0.5); }
-      if (tileAt(tx - 1, ty) === c && (R || tileAt(tx + 2, ty) === c && tileAt(tx - 2, ty) !== c)) T(c === "x" ? "IN" : "OUT", R && tileAt(tx - 2, ty) === c ? x - 8 : x + 8, y + 9, { size: 9, align: "center", color: on ? "#ffffff" : lite(col, 0.3), alpha: on ? 1 : 0.6 }); break;
+      if (tileAt(tx - 1, ty) === c && (R || tileAt(tx + 2, ty) === c && tileAt(tx - 2, ty) !== c)) T(c === "x" ? "IN" : "OUT", R && tileAt(tx - 2, ty) === c ? x - 8 : x + 8, y + (art ? 0.4 : 9), { size: art ? 7.5 : 9, align: "center", color: on ? "#ffffff" : lite(col, 0.3), alpha: on ? 1 : 0.6 }); break;
     }
     case "frac": {
-      const q = fracAt(tx, c, frame), warn = on && q.left < 26 && (frame >> 2) % 2; if (!on) { ctx.globalAlpha = a0 * 0.4; ghost(x, y, 16, 8, "#c8a8ff"); ctx.globalAlpha = a0; }
+      const q = fracAt(tx, c, frame), warn = on && q.left < 26 && (frame >> 2) % 2; if (art) { } else if (!on) { ctx.globalAlpha = a0 * 0.4; ghost(x, y, 16, 8, "#c8a8ff"); ctx.globalAlpha = a0; }
       else { if (warn && c !== "x") ctx.globalAlpha = a0 * 0.55; ctx.fillStyle = INK; ctx.fillRect(x - (c === "x" ? 1 : 0), y - 1, 17, 11); ctx.fillStyle = "#ffe9a8"; ctx.fillRect(x + 0.4, y, 15.2, 3); ctx.fillStyle = "#a87aff"; ctx.fillRect(x + 0.4, y + 2.6, 15.2, 4); ctx.fillStyle = "#5a2fb4"; ctx.fillRect(x + 0.4, y + 6.4, 15.2, 2.4); glow(x + 8, y + 4, 13, "#a87aff", 0.35); ctx.globalAlpha = a0; }
       if (c === "x") { const w = q.k * 8; T(q.n, x + w, y - 15, { size: 11, align: "center", color: q.left < 26 ? "#ff9ab0" : "#ffe9a8" }); } break;
     }
@@ -90,7 +91,7 @@ function isleBrush(x, y, r) { at(x, y, r === undefined ? 0.35 : r, () => { rrect
 /* 타일 뒤와 앞에 그리는 것: 바닷물, 증기, 저울대, 단추 */
 function drawIsleBack() {
   const th = stage.th; if (isl.vents && isl.temp > 0) for (const v of isl.vents) { const x = v.x0 - cam.x, w = v.x1 - v.x0; if (x > VW || x + w < 0) continue; const g = ctx.createLinearGradient(0, 24, 0, 192); g.addColorStop(0, "rgba(255,255,255,0)"); g.addColorStop(1, "rgba(255,250,240,0.55)"); ctx.fillStyle = g; ctx.fillRect(x + 3, 24, w - 6, 168); for (let i = 0; i < 12; i++) { const q = (frame * 2.2 + i * 15) % 172; disc(x + w / 2 + Math.sin(q * 0.05 + i * 2) * w * 0.32, 192 - q, 4 + q * 0.04); ctx.fillStyle = `rgba(255,255,255,${0.4 * (1 - q / 172)})`; ctx.fill(); } }
-  for (const s of isl.scales) { const x = s.x - cam.x; if (x < -90 || x > VW + 90) continue; const y = s.y - 74, a = Math.atan2(-s.d, 50); rrect(x - 3, y, 6, 140, 2); paint(cel(["#fff3c8", "#e8b84a", "#8a5a20"], x - 3, 0, x + 3, 0), 1.4); at(x, y, a, () => { rrect(-42, -2.4, 84, 4.8, 2.4); paint(cel(["#fff3c8", "#e8b84a", "#8a5a20"], 0, -3, 0, 3), 1.4); }); disc(x, y, 5); paint("#8ff0ff", 1.4); ctx.strokeStyle = "#e8d8a8"; ctx.lineWidth = 1; for (const [m, k] of [[s.L, -1], [s.R, 1]]) { const X = m.x + 24 - cam.x, tx = x + k * 40 * Math.cos(a), ty = y + k * 40 * Math.sin(a); ctx.beginPath(); ctx.moveTo(tx, ty); ctx.lineTo(X - 20, m.y); ctx.moveTo(tx, ty); ctx.lineTo(X + 20, m.y); ctx.stroke(); } }
+  for (const s of isl.scales) { const x = s.x - cam.x; if (x < -90 || x > VW + 90) continue; const y = s.y - 74, a = Math.atan2(-s.d, 50); rrect(x - 3, y, 6, 140, 2); paint(cel(["#fff3c8", "#e8b84a", "#8a5a20"], x - 3, 0, x + 3, 0), 1.4); at(x, y, a, () => { rrect(-42, -2.4, 84, 4.8, 2.4); paint(cel(["#fff3c8", "#e8b84a", "#8a5a20"], 0, -3, 0, 3), 1.4); }); disc(x, y, 5); paint("#8ff0ff", 1.4); ctx.strokeStyle = "#e8d8a8"; ctx.lineWidth = 1; for (const [m, k] of [[s.L, -1], [s.R, 1]]) { const X = m.x + 24 - cam.x, tx = x + k * 40 * Math.cos(a), ty = y + k * 40 * Math.sin(a); ctx.beginPath(); for (const [lw, cc] of [[2.6, INK], [1.4, "#c8963c"], [0.6, "#fff3c8"]]) { ctx.strokeStyle = cc; ctx.lineWidth = lw; ctx.setLineDash(lw < 1 ? [2, 2.4] : []); ctx.beginPath(); ctx.moveTo(tx, ty); ctx.lineTo(X - 20, m.y); ctx.moveTo(tx, ty); ctx.lineTo(X + 20, m.y); ctx.stroke(); } ctx.setLineDash([]); disc(tx, ty, 2); paint("#ffe08a", 1); } }
 }
 function drawIsleFront() {
   if (!stage.th.mix) return isleFront(); const all = isl.btns, seen = new Set(); for (let tx = Math.max(0, Math.floor(cam.x / 16)); tx <= (cam.x + VW) / 16; tx++) { const i = isl.rule[tx]; if (i >= 0 && !seen.has(i)) { seen.add(i); mixAt(tx); isl.btns = all.filter(b => isl.rule[b.x >> 4] === i); isleFront(i); } } isl.btns = all; mixMe();

@@ -26,8 +26,9 @@
 
   /* 게임 화면 */
   /* 글쓰기 게임은 위쪽 띠에만 그림을 그린다 */
-  const strip = () => { const w = stage.clientWidth || 360, h = clamp(stage.clientHeight * .24, 56, 170); return [Math.max(200, Math.round(w / h * 120)), 120]; };
-  function fit() { if (!A) return; if (def.write) [A.W, A.H] = strip(); const w = stage.clientWidth, h = def.write ? clamp(stage.clientHeight * .24, 56, 170) : stage.clientHeight, s = Math.min(w / A.W, h / A.H), d = Math.min(3, devicePixelRatio || 1); cv.style.width = A.W * s + "px"; cv.style.height = A.H * s + "px"; cv.width = Math.round(A.W * s * d); cv.height = Math.round(A.H * s * d); K = cv.width / A.W; }
+  const band = () => def.typing ? Math.max(80, stage.clientHeight - 76) : clamp(stage.clientHeight * .24, 56, 170); // typing: 타자 게임은 글 쓰는 줄만 빼고 다 그림
+  const strip = () => { const w = stage.clientWidth || 360, h = band(); if (def.typing) { const W = clamp(w, 340, 620); return [W, Math.round(W / w * h)]; } return [Math.max(200, Math.round(w / h * 120)), 120]; };
+  function fit() { if (!A) return; if (def.write) [A.W, A.H] = strip(); const w = stage.clientWidth, h = def.write ? band() : stage.clientHeight, s = Math.min(w / A.W, h / A.H), d = Math.min(3, devicePixelRatio || 1); cv.style.width = A.W * s + "px"; cv.style.height = A.H * s + "px"; cv.width = Math.round(A.W * s * d); cv.height = Math.round(A.H * s * d); K = cv.width / A.W; }
   const hud = (l = "", r = "") => { if ($("#hudL").textContent !== l) $("#hudL").textContent = l; if ($("#hudR").textContent !== r) $("#hudR").textContent = r, hurry(r); };
   /* 남은 시간이 "7초"처럼 보이는 게임은 막판에 음악이 빨라지고 째깍거린다 */
   const hurry = r => { const m = state === "run" && /^(\d+)초$/.exec(r); if (!m) return; const n = +m[1]; BGM.rate = n <= 10 ? 1.2 : 1; if (n && n <= 5) sfx.tick(); };

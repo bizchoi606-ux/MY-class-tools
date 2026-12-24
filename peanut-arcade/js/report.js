@@ -11,6 +11,7 @@ const GOAL = {
   initial: [6, 10, 15], spell: [10, 16, 22], proverb: [7, 11, 15],
   story: [50, 150, 300], trio: [2, 4, 6], sink: [60, 120, 200],
   surf: [100, 300, 600], ice: [500, 1200, 2500], snake: [100, 200, 350],
+  rhythm: [5000, 8500, 12000], chain: [8, 18, 30], rain: [250, 800, 1600],
   kart: [65, 56, 49], sky: [500, 2000, 5000], dash: [1500, 3000, 4500]
 };
 const isNum = v => typeof v === "number" && isFinite(v);

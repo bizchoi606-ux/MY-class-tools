@@ -20,9 +20,9 @@ function hiss(c, out, t, d, v, kind, f, to) {
   const s = c.createBufferSource(), q = c.createBiquadFilter(), g = c.createGain(); s.buffer = NOISE; q.type = kind; q.frequency.setValueAtTime(f, t); if (to) q.frequency.exponentialRampToValueAtTime(to, t + d); g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(.0005, t + d); s.connect(q).connect(g).connect(out); s.start(t, Math.random() * .4, d + .02);
 }
 const canPlay = () => DB.sfx && AC && AC.state === "running";
-function tone(f, d = .09, type = "square", v = .05, to, at = 0) { if (canPlay()) voice(AC, OUT, f, AC.currentTime + at, d, type, v, to); }
-function noise(d, v, kind, f, to, at = 0) { if (canPlay()) hiss(AC, OUT, AC.currentTime + at, d, v, kind, f, to); }
-const SCALE = [523, 587, 659, 784, 880, 1047, 1175, 1319, 1568, 1760], up = n => SCALE[Math.min(SCALE.length - 1, Math.max(0, n))];
+function tone(f, d = .09, type = "square", v = .05, to, at = 0) { if (canPlay()) try { voice(AC, OUT, f, AC.currentTime + at, d, type, v, to); } catch (e) {} } // 소리가 잘못되어도 게임은 멈추지 않게
+function noise(d, v, kind, f, to, at = 0) { if (canPlay()) try { hiss(AC, OUT, AC.currentTime + at, d, v, kind, f, to); } catch (e) {} }
+const SCALE = [523, 587, 659, 784, 880, 1047, 1175, 1319, 1568, 1760], up = n => SCALE[Math.min(SCALE.length - 1, Math.max(0, Math.round(n) || 0))];
 const run = (l, gap, d, type = "square", v = .05) => l.forEach((f, i) => tone(f, d, type, v, 0, i * gap));
 const sfx = {
   /* 두루 쓰는 소리 */

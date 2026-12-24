@@ -1,18 +1,20 @@
 "use strict";
 /* ───── 순발력 ───── */
 
-game({id: "stack", kind: 0, name: "보물상자 쌓기", how: "움직이는 상자를 딱 맞춰 떨어뜨려요. 삐져나온 만큼 잘려요.", keys: "스페이스", fmt: v => v + "층",
+game({id: "stack", kind: 0, name: "보물상자 쌓기", how: "움직이는 상자를 딱 맞춰 떨어뜨려요. 삐져나온 만큼 잘려요. 마구 누르면 안 떨어져요.", keys: "스페이스", fmt: v => v + "층",
   icon(c) { box(c, 0, 0, 96, 56, "#ffb199"); cloud(c, 6, 8, .7); box(c, 0, 50, 96, 6, "#1f93c4"); [["#ff5a4e", 28, 40], ["#ffd23f", 30, 36], ["#25c9ba", 30, 36], ["#9a72e0", 46, 32]].forEach((b, i) => box(c, b[1], 40 - i * 11 - (i === 3 ? 3 : 0), b[2], 11, b[0], 2)); },
   start(A) {
     const h = 28, cols = ["#ff5a4e", "#ff9a3c", "#ffd23f", "#6fcf52", "#25c9ba", "#2f7de1", "#9a72e0", "#ff9ec1"], base = A.H - 90;
-    let bl = [{x: A.W / 2 - 75, w: 150}], cur, combo = 0, cam = 0, falls = [], t = 0, dead = false;
+    let bl = [{x: A.W / 2 - 75, w: 150}], cur, combo = 0, cam = 0, falls = [], t = 0, dead = false, tap = -9, warn = -9, lock = false;
     const col = i => cols[i % cols.length];
-    const next = () => { const n = bl.length, w = bl[n - 1].w, d = n % 2 ? 1 : -1; cur = {x: d > 0 ? -w * .6 : A.W - w * .4, w, v: d * Math.min(340, 140 + n * 6)}; };
+    const next = () => { const n = bl.length, w = bl[n - 1].w, d = n % 2 ? 1 : -1; cur = {x: d > 0 ? Math.min(-w * .6, bl[n - 1].x - w - 45) : Math.max(A.W - w * .4, bl[n - 1].x + w + 45), w, v: d * Math.min(340, 140 + n * 6)}; };
     next(); A.hud("0층");
     const drop = () => {
-      if (dead) return; const p = bl[bl.length - 1], n = bl.length, y = base - n * h + cam; let l = Math.max(p.x, cur.x), r = Math.min(p.x + p.w, cur.x + cur.w);
-      if (r - l <= 2) { dead = true; falls.push({x: cur.x, w: cur.w, y, v: 0, i: n}); sfx.lose(); fx.shake(9); A.end(n - 1); return; }
-      if (Math.abs(cur.x - p.x) < 5) { combo++; l = p.x; r = p.x + p.w; if (combo >= 3) { const g = Math.min(14, 150 - p.w); l = clamp(l - g / 2, 0, A.W - p.w - g); r = l + p.w + g; } fx.pop(combo > 1 ? "딱! x" + combo : "딱!", A.W / 2, y - 20, "#ffd23f", 28); fx.burst((l + r) / 2, y + h, "#fff", 14); sfx.perfect(combo); }
+      /* 연타 막기: 0.35초 안에 또 누르면 잠기고, 손을 0.6초 떼야 풀린다. 잠긴 동안 누르면 계속 미뤄진다 */
+      if (dead) return; const fast = t - tap < (lock ? .6 : .35); tap = t; lock = fast; if (fast) { if (t - warn > .8) { warn = t; fx.pop("천천히!", A.W / 2, 90, "#fff", 26); sfx.bad(); } return; }
+      const p = bl[bl.length - 1], n = bl.length, y = base - n * h + cam; let l = Math.max(p.x, cur.x), r = Math.min(p.x + p.w, cur.x + cur.w);
+      if (r - l < 5) { dead = true; falls.push({x: cur.x, w: cur.w, y, v: 0, i: n}); sfx.lose(); fx.shake(9); A.end(n - 1); return; }
+      if (Math.abs(cur.x - p.x) < Math.min(5, 2 + p.w * .06)) { combo++; l = p.x; r = p.x + p.w; if (combo >= 3) { const g = Math.min(14, 150 - p.w); l = clamp(l - g / 2, 0, A.W - p.w - g); r = l + p.w + g; } fx.pop(combo > 1 ? "딱! x" + combo : "딱!", A.W / 2, y - 20, "#ffd23f", 28); fx.burst((l + r) / 2, y + h, "#fff", 14); sfx.perfect(combo); }
       else { combo = 0; const left = cur.x < p.x; falls.push({x: left ? cur.x : r, w: Math.abs(cur.x - p.x), y, v: 0, i: n}); sfx.drop(); }
       bl.push({x: l, w: r - l}); A.hud(n + "층"); next();
     };

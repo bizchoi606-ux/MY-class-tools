@@ -45,7 +45,7 @@ const sfx = {
 };
 
 /* ───── 배경음악 (모두 이 오락실을 위해 새로 지은 짧은 곡) ─────
-   lead 한 칸이 8분음표, | 가 마디. c5 음이름과 높이, - 이어서, . 쉼. chord 마디마다 하나.
+   lead 한 칸이 8분음표, | 가 마디. c5 음이름과 높이, - 이어서, . 쉼. chord 마디마다 하나 (G/C처럼 쓰면 반 마디씩).
    bass·arp·drum 반주 모양: 여덟 칸 중 울리는 자리 (숫자는 화음의 몇 번째 음, k 큰북 s 작은북 h 심벌) */
 const TUNES = {
   menu: {bpm: 112, v: 1, wave: "square", chord: "C Am F G C Am G C", bass: "1...5...", arp: "..3...3.", drum: "k.h.s.h.", lead: "e5 - g5 - e5 d5 c5 -|a4 - c5 - e5 - - .|f5 - e5 d5 c5 - a4 -|b4 - d5 - g4 - - .|e5 - g5 - c6 b5 g5 -|a5 - e5 - c5 - - .|f5 e5 d5 - g5 f5 d5 -|c5 - e5 - c5 - . ."},
@@ -59,16 +59,24 @@ const TUNES = {
   race: {bpm: 160, v: .95, wave: "square", chord: "E E A B E Dbm A B", bass: "11511151", arp: "..3...3.", drum: "k.s.kks.", lead: "e5 . b4 e5 g#5 - e5 .|g#5 . e5 g#5 b5 - - .|c#6 . b5 a5 e5 - a5 .|b5 a5 f#5 d#5 b4 - . .|e5 . g#5 b5 e6 - b5 .|c#6 . g#5 . e5 - g#5 .|a5 . b5 c#6 b5 a5 e5 .|f#5 . d#5 . b4 - . ."},
   sky: {bpm: 142, v: .95, wave: "square", chord: "Dm Dm Bb C Dm F Gm A", bass: "1.111.15", arp: "3.5.3.5.", drum: "k.ssk.s.", lead: "d5 - . a4 d5 e5 f5 -|a5 - . f5 d5 - - .|bb5 - a5 . f5 - d5 .|g5 - e5 . c5 - e5 .|f5 - . d5 a5 - f5 .|c6 - . a5 f5 - a5 .|bb5 a5 g5 . d5 - g5 .|a5 - - e5 c#5 - . ."},
   splash: {bpm: 134, v: .95, wave: "square", chord: "F Dm Bb C F Dm Gm C", bass: "1..5.1.5", arp: ".3.5.3.5", drum: "k.hsk.hs", lead: "f5 . a5 . c6 . a5 f5|d5 . f5 . a5 - . .|bb5 . a5 . g5 f5 d5 .|e5 . g5 . c5 - . .|f5 f5 . a5 c6 . d6 c6|a5 . f5 . d5 - f5 .|g5 . bb5 a5 g5 . d5 .|e5 . c5 . g5 - . ."},
-  dash: {bpm: 164, v: .95, wave: "square", chord: "C G Am F C G F G", bass: "1.151.15", arp: "3.5.3.5.", drum: "khshkhss", lead: "g5 - e5 g5 c6 - . b5|b5 - g5 . d5 - g5 .|c6 - b5 a5 e5 - a5 .|a5 - g5 f5 c5 - . .|e5 . g5 . c6 . e6 .|d6 - b5 . g5 - b5 .|c6 . a5 . f5 . a5 c6|b5 a5 g5 . d5 - . ."}
+  dash: {bpm: 164, v: .95, wave: "square", chord: "C G Am F C G F G", bass: "1.151.15", arp: "3.5.3.5.", drum: "khshkhss", lead: "g5 - e5 g5 c6 - . b5|b5 - g5 . d5 - g5 .|c6 - b5 a5 e5 - a5 .|a5 - g5 f5 c5 - . .|e5 . g5 . c6 . e6 .|d6 - b5 . g5 - b5 .|c6 . a5 . f5 . a5 c6|b5 a5 g5 . d5 - . ."},
+  /* 리듬 게임에서만 쓰는 옛 명곡 (지은이가 오래전에 세상을 떠나 누구나 쓸 수 있는 곡). 화음 G/C는 마디의 앞 절반/뒤 절반 */
+  joy: {bpm: 150, v: 1, wave: "square", chord: "C G C C/G C G C G/C G G G Am/G C G C G/C", bass: "1...5...", arp: "..3...3.", drum: "k.h.s.h.", lead: "e5 - e5 - f5 - g5 -|g5 - f5 - e5 - d5 -|c5 - c5 - d5 - e5 -|e5 - - d5 d5 - - -|e5 - e5 - f5 - g5 -|g5 - f5 - e5 - d5 -|c5 - c5 - d5 - e5 -|d5 - - c5 c5 - - -|d5 - d5 - e5 - c5 -|d5 - e5 f5 e5 - c5 -|d5 - e5 f5 e5 - d5 -|c5 - d5 - g4 - - -|e5 - e5 - f5 - g5 -|g5 - f5 - e5 - d5 -|c5 - c5 - d5 - e5 -|d5 - - c5 c5 - - -"},
+  bell: {bpm: 186, v: 1, wave: "square", chord: "C C C C F C D G C C C C F C G C", bass: "1...5...", arp: "..3...5.", drum: "k.hhs.hh", lead: "e5 - e5 - e5 - - -|e5 - e5 - e5 - - -|e5 - g5 - c5 - - d5|e5 - - - - - . .|f5 - f5 - f5 - - f5|f5 - e5 - e5 - e5 e5|e5 - d5 - d5 - e5 -|d5 - - - g5 - - -|e5 - e5 - e5 - - -|e5 - e5 - e5 - - -|e5 - g5 - c5 - - d5|e5 - - - - - . .|f5 - f5 - f5 - - f5|f5 - e5 - e5 - e5 e5|g5 - g5 - f5 - d5 -|c5 - - - - - . ."},
+  cancan: {bpm: 176, v: 1, wave: "square", chord: "C/G C/F G C/G C/G C/F G C", bass: "1.5.1.5.", arp: ".3.3.3.3", drum: "k.s.k.s.", lead: "c5 - - - d5 f5 e5 d5|g5 - g5 - g5 a5 e5 f5|d5 - d5 - d5 f5 e5 d5|c5 c6 b5 a5 g5 f5 e5 d5|c5 - - - d5 f5 e5 d5|g5 - g5 - g5 a5 e5 f5|d5 - d5 - d5 f5 e5 d5|c5 g5 d5 e5 c5 - - -"},
+  tell: {bpm: 214, v: 1, wave: "square", chord: "C C C C/G C C C C", bass: "1...1...", arp: "3.5.3.5.", drum: "k.hhk.hh", lead: "g4 - g4 g4 g4 - g4 g4|c5 - d5 - e5 - g4 g4|g4 - g4 g4 g4 - g4 g4|c5 - e5 e5 d5 - b4 -|g4 - g4 g4 g4 - g4 g4|c5 - d5 - e5 - c5 e5|g5 - - - - f5 e5 d5|c5 - e5 - c5 - . ."},
+  turk: {bpm: 206, v: 1, wave: "square", chord: "E Am Am Am Am Em Em Em/B Em/C C G/C C G/Am Am E/Am Am", bass: "1...5...", arp: "..3...3.", drum: "k...s...", lead: "b4 - - - b4 a4 g#4 a4|c5 - . . d5 c5 b4 c5|e5 - . . f5 e5 d#5 e5|b5 a5 g#5 a5 b5 a5 g#5 a5|c6 - - - a5 - c6 -|b5 - a5 - g5 - a5 -|b5 - a5 - g5 - a5 -|b5 - a5 - g5 - f#5 -|e5 - - - e5 - f5 -|g5 - g5 - a5 g5 f5 e5|d5 - - - e5 - f5 -|g5 - g5 - a5 g5 f5 e5|d5 - - - c5 - d5 -|e5 - e5 - f5 e5 d5 c5|b4 - - - c5 - d5 -|e5 - e5 - f5 e5 d5 c5"},
+  /* 새로 지은 빠른 곡 */
+  storm: {bpm: 196, v: 1, wave: "square", chord: "Am F C G Am F Dm E Am C F E Dm Am E Am", bass: "11.11.15", arp: "3.5.3.5.", drum: "k.hsk.hs", lead: "a5 - e5 a5 c6 - b5 a5|a5 g5 f5 a5 c6 - a5 -|g5 - e5 g5 c6 b5 g5 e5|d5 e5 g5 b5 d6 - b5 -|e6 d6 c6 b5 a5 - e5 a5|f5 a5 c6 a5 f5 - a5 -|d5 f5 a5 d6 c6 b5 a5 f5|g#5 - b5 - e6 - - -|e6 - c6 a5 e6 d6 c6 a5|g5 c6 e6 c6 g5 - c6 -|a5 c6 f5 a5 c6 a5 f5 c5|e5 g#5 b5 e6 b5 g#5 e5 -|f5 a5 d6 a5 f6 - d6 -|e6 c6 a5 c6 e6 - c6 a5|b5 g#5 e5 g#5 b5 d6 c6 b5|a5 - e5 - a5 - . ."}
 };
 const SEMI = {c: 0, d: 2, e: 4, f: 5, g: 7, a: 9, b: 11}, midi = n => { const m = /^([a-g])([#b]?)(\d)$/.exec(n); return 12 * (+m[3] + 1) + SEMI[m[1]] + (m[2] === "#" ? 1 : m[2] === "b" ? -1 : 0); }, hz = m => 440 * 2 ** ((m - 69) / 12);
 for (const T of Object.values(TUNES)) {
-  T.ch = T.chord.split(" ").map(s => { const m = /^([A-G]b?)(m?)$/.exec(s), r = midi(m[1].toLowerCase() + "3"); return [r, r + (m[2] ? 3 : 4), r + 7]; }); T.notes = [];
+  T.ch = T.chord.split(" ").flatMap(s => s.includes("/") ? s.split("/") : [s, s]).map(s => { const m = /^([A-G]b?)(m?)$/.exec(s), r = midi(m[1].toLowerCase() + "3"); return [r, r + (m[2] ? 3 : 4), r + 7]; }); T.notes = [];
   T.lead.split("|").flatMap(b => b.trim().split(/\s+/)).forEach(s => { const L = T.notes; if (s === "-") { const p = L.findLast(q => q); p.len++; L.push(null); } else L.push(s === "." ? null : {m: midi(s), len: 1}); });
 }
 /* i번째 칸을 t에 울린다. 세 번째 바퀴는 가락을 쉬고 반주만 들려준다 */
 function step(c, out, T, i, t, d) {
-  const n = T.notes.length, k = i % n, turn = Math.floor(i / n) % 3, ch = T.ch[k / 8 | 0], s = k % 8, v = T.v, at = x => ch["135".indexOf(x)], q = T.notes[k];
+  const n = T.notes.length, k = i % n, turn = Math.floor(i / n) % 3, ch = T.ch[k >> 2], s = k % 8, v = T.v, at = x => ch["135".indexOf(x)], q = T.notes[k];
   if (q && turn < 2) { voice(c, out, hz(q.m), t, d * q.len * .95 + .04, T.wave, (T.wave === "square" ? .034 : .1) * v); if (turn === 1) { let h = ch[0] + 24; for (const x of [...ch, ...ch.map(y => y + 12), ...ch.map(y => y + 24)]) if (x < q.m - 2) h = x; voice(c, out, hz(h), t, d * q.len * .9 + .04, "triangle", .045 * v); } }
   const b = T.bass[s], a = T.arp[s], r = T.drum[s]; if (b !== ".") voice(c, out, hz(at(b) - 12), t, d * 1.7, "triangle", .13 * v); if (a !== ".") voice(c, out, hz(at(a) + (turn === 2 ? 24 : 12)), t, d * 1.2, turn === 2 ? T.wave : "triangle", (turn === 2 && T.wave === "square" ? .026 : .055) * v);
   if (r === "k") voice(c, out, 140, t, .11, "sine", .2 * v, 45); else if (r === "s") hiss(c, out, t, .09, .05 * v, "bandpass", 1900); else if (r === "h") hiss(c, out, t, .03, .025 * v, "highpass", 7000);

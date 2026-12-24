@@ -43,6 +43,24 @@ const ART = {
  bot:[".......kk.......",".......rr.......",".......kk.......","...kkkkkkkkkk...","..kssssssssssk..","..kskkkkkkkksk..","..kskttkkttksk..","..kskttkkttksk..",
       "..kskkkkkkkksk..","..ksssrrrrsssk..","...kkkkkkkkkk...","....kSssssSk....","...kSssyyssSk...","...kSssssssSk...","....kkkkkkkk....",".....kk..kk....."],
 };
+/* 큰 게임에서 쓰는 그림 */
+Object.assign(ART, {
+ plane:[".......kk.......","......kyyk......","......krrk......","......krrk......",".....krrrrk.....",".....krllrk.....",".kkkkkrpprkkkkk.","kwwrrrrpprrrrwwk",
+      "krrrrrrpprrrrrrk","kRRRRRrrrrRRRRRk",".kkkkkRrrRkkkkk.","......krrk......","......krrk......","....kkrrrrkk....","....kRRRRRRk....",".....kkkkkk....."],
+ palm:["......ggg.ggg...","....gggGgggGgg..","...ggGggGggggGg.","..ggg.ggggGg.gg.","..gg.ggGnnggg.g.","..g..gg.nN.gg...",".....g..nN..g...","........nN......",
+      ".......nN.......",".......nN.......","......nnN.......","......nN........","......nN........","......nN........",".....nnNN.......","....nnnNNN......"],
+ balloon:["................","......kkkk......","....kkttttkk....","...kttwwttttk...","..kttwwttttttk..","..ktwwtttttttk..",".kttwtttttttttk.",".ktttttttttttTk.",
+      ".ktttttttttttTk.",".ktttttttttttTk.","..ktttttttttTk..","..kTtttttttTTk..","...kTTtttTTTk...","....kkTTTTkk....","......kkkk......","................"],
+ shoe:["................","................","................","...kkkkk........","...krrrk........","...krrrk........","...krrrkk.......","...krwrrkkk.....",
+      "...krrwrrrrkk...","...krrrwrrrrrk..","...krrrrrrrrrrk.","...kwwwwwwwwwwk.","...kkkkkkkkkkkk.","................","................","................"],
+ drop:["................",".......kk.......","......kbbk......","......kbbk......",".....kbbbbk.....",".....kbwbbk.....","....kbwbbbbk....","....kbwbbbbk....",
+      "...kbwbbbbbbk...","...kbwbbbbbBk...","...kbbbbbbbBk...","...kbbbbbbBBk...","....kbbbbBBk....",".....kkkkkk.....","................","................"]
+});
+/* 색만 바꾼 비행기와 뒷모습 */
+const dye = (n, m) => ART[n].map(r => [...r].map(c => m[c] || c).join("")), swap = (n, m) => ART[n].map((r, i) => m[i] || r);
+ART.foe = dye("plane", {r: "v", R: "V", l: "s", p: "s", y: "s"}).reverse(); ART.foe2 = dye("plane", {r: "g", R: "G", l: "y", p: "y"}).reverse();
+ART.capB = swap("cap", {6: "...kppppppppk...", 7: "...kppppppppk...", 8: "...kppppppppk..."}); ART.octoB = swap("octo", {6: "..krrrrrrrrrrk..", 7: "..krrrrrrrrrrk..", 9: "..krrrrrrrrrrk.."});
+ART.botB = swap("bot", {5: "..kssssssssssk..", 6: "..kssSSSSSSssk..", 7: "..kssSSSSSSssk..", 8: "..kssssssssssk..", 9: "..kssssssssssk.."}); ART.crabB = swap("crab", {10: ".krrrrrrrrrrrrk."});
 const SPR = {};
 for (const n in ART) {
   const c = document.createElement("canvas"); c.width = c.height = 16; const x = c.getContext("2d");
@@ -106,3 +124,11 @@ const KINDS = [["순발력", "#17a79f"], ["집중력", "#1796a6"], ["두뇌 회�
 const SONG = ["quick", "focus", "brain", "words", "write", "arcade", "duel"]; // KINDS 순서대로 배경음악
 const GAMES = [];
 function game(g) { GAMES.push(Object.assign({music: SONG[g.kind], size: () => [360, 480], fmt: v => v + "점"}, g)); }
+
+/* 화면 위 버튼 (손가락으로 할 때만 보인다). list: {k 이름, x, y, r, t 글자 또는 방향 "←→↓"} */
+let TOUCH = matchMedia("(pointer: coarse)").matches; addEventListener("pointerdown", e => { if (e.pointerType === "touch") TOUCH = true; }, true);
+function pads(list) {
+  const f = new Map(), near = (x, y) => { let b = null, m = 1.45; for (const q of list) { const d = Math.hypot(x - q.x, y - q.y) / q.r; if (d < m) { m = d; b = q.k; } } return b; };
+  return {list, on: k => [...f.values()].includes(k), down(x, y, id) { const k = near(x, y); if (k) f.set(id, k); return k; }, move(x, y, id) { if (f.has(id)) { const k = near(x, y); if (k) f.set(id, k); } }, up(id) { f.delete(id); }, clear() { f.clear(); },
+    draw(c) { if (!TOUCH) return; for (const q of list) { const on = this.on(q.k); c.globalAlpha = on ? .95 : .72; disc(c, q.x, q.y + (on ? 2 : 0), q.r, on ? "#ffd23f" : PAPER, 3); const i = "←↑→↓".indexOf(q.t); if (i >= 0) { c.save(); c.translate(q.x, q.y + (on ? 2 : 0)); c.rotate((i - 2) * Math.PI / 2); c.fillStyle = INK; c.beginPath(); c.moveTo(q.r * .5, 0); c.lineTo(-q.r * .3, -q.r * .5); c.lineTo(-q.r * .3, q.r * .5); c.fill(); c.restore(); } else txt(c, q.t, q.x, q.y + (on ? 3 : 1), q.r * (q.t.length > 2 ? .54 : .66)); c.globalAlpha = 1; } }};
+}

@@ -69,7 +69,7 @@
     raf = requestAnimationFrame(loop); const dt = Math.min(.033, Math.max(0, (now - last) / 1000)); last = now;
     if (state === "menu") { if (scrollY < innerHeight) hero(RM ? 0 : now / 1000); return; }
     if (state === "run") sec += dt; if (state === "run" || state === "ending") { g.update(dt); fx.update(dt); } if (state === "ending" && (endT -= dt) <= 0) showEnd();
-    ctx.setTransform(K, 0, 0, K, 0, 0); ctx.imageSmoothingEnabled = false; if (fx.s) ctx.translate(rnd(-fx.s, fx.s), rnd(-fx.s, fx.s)); g.draw(ctx); fx.draw(ctx);
+    ctx.setTransform(K, 0, 0, K, 0, 0); ctx.imageSmoothingEnabled = false; if (fx.s) ctx.translate(rnd(-fx.s, fx.s), rnd(-fx.s, fx.s)); g.draw(ctx); if (!g.ownFx) fx.draw(ctx);
   }
 
   /* 조작 */

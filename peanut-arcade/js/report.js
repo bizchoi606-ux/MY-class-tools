@@ -10,7 +10,8 @@ const GOAL = {
   merge: [1000, 3000, 8000], signal: [5, 8, 11], odd: [10, 16, 22], calc: [8, 14, 20], pair: [20, 15, 12], lamp: [4, 8, 12],
   initial: [6, 10, 15], spell: [10, 16, 22], proverb: [7, 11, 15],
   story: [50, 150, 300], trio: [2, 4, 6], sink: [60, 120, 200],
-  surf: [100, 300, 600], ice: [500, 1200, 2500], snake: [100, 200, 350]
+  surf: [100, 300, 600], ice: [500, 1200, 2500], snake: [100, 200, 350],
+  kart: [65, 56, 49], sky: [500, 2000, 5000], dash: [1500, 3000, 4500]
 };
 const isNum = v => typeof v === "number" && isFinite(v);
 const starsOf = (d, v) => isNum(v) && GOAL[d.id] ? GOAL[d.id].filter(x => d.low ? v <= x : v >= x).length : 0;

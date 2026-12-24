@@ -14,7 +14,7 @@ game({id: "tug", kind: 6, duo: true, name: "줄다리기", how: "자기 쪽을 �
   start(A) {
     let pos = 0, win = [0, 0], st = "ready", t = 0, T = 0, bump = [0, 0], ai = .2, done = false, last = 0; const need = .042;
     const show = () => A.hud(`땅콩 ${win[0]} : ${win[1]} ${who(A, 1)}`); show();
-    const pull = p => { if (st !== "go" || done) return; pos += p ? need : -need; bump[p] = 1; sfx.tap(); if (Math.abs(pos) >= 1) { last = pos < 0 ? 0 : 1; win[last]++; show(); sfx.great(); fx.shake(8); st = "end"; t = 0; if (win[last] >= 2) { done = true; A.win(last, `${win[0]} : ${win[1]}`); } } };
+    const pull = p => { if (st !== "go" || done) return; pos += p ? need : -need; bump[p] = 1; sfx.pull(p); if (Math.abs(pos) >= 1) { last = pos < 0 ? 0 : 1; win[last]++; show(); sfx.great(); fx.shake(8); st = "end"; t = 0; if (win[last] >= 2) { done = true; A.win(last, `${win[0]} : ${win[1]}`); } } };
     return {
       update(dt) { t += dt; T += dt; bump = bump.map(b => Math.max(0, b - dt * 9)); if (st === "ready" && t > 1.6) { st = "go"; t = 0; sfx.go(); } else if (st === "end" && t > 1.4 && !done) { st = "ready"; t = 0; pos = 0; } if (A.vs === "bot" && st === "go") { ai -= dt; if (ai < 0) { pull(1); ai = 1 / (5.4 + win[0] * 1.1 + Math.sin(T * 2) * 1.3); } } },
       draw(c) {
@@ -35,12 +35,12 @@ game({id: "grab", kind: 6, duo: true, name: "땅콩 먼저 집기", how: "그림
     let sc = [0, 0], st = "wait", t = 0, T = 0, it = null, n = 0, target = ri(2, 6), hold = 1.4, msg = ["", ""], ai = 9, done = false; const no = ["coin", "gem", "bomb", "crab", "fish", "box", "star", "heart"];
     const show = () => A.hud(`땅콩 ${sc[0]} : ${sc[1]} ${who(A, 1)}`); show();
     const pt = (p, a, b) => { sc[p]++; msg[p] = a; msg[1 - p] = b; st = "res"; t = 0; show(); if (sc[p] >= 5) { done = true; A.win(p, `${sc[0]} : ${sc[1]}`); } };
-    const hit = p => { if (done || st === "res" || !it) return; if (it === "nut") { sfx.great(); fx.burst(A.W / 2, A.H / 2, "#ffd23f", 26); pt(p, "집었다!", "늦었다"); } else { sfx.bad(); fx.shake(8); pt(1 - p, "1점 얻음", "땅콩이 아니야!"); } };
+    const hit = p => { if (done || st === "res" || !it) return; if (it === "nut") { sfx.great(); sfx.nut(); fx.burst(A.W / 2, A.H / 2, "#ffd23f", 26); pt(p, "집었다!", "늦었다"); } else { sfx.bad(); fx.shake(8); pt(1 - p, "1점 얻음", "땅콩이 아니야!"); } };
     return {
       update(dt) {
         t += dt; T += dt; if (done) return; if (st === "res") { if (t > 1.5) { st = "wait"; it = null; t = 0; n = 0; target = ri(2, 7); hold = 1; msg = ["", ""]; } return; }
         ai -= dt; if (A.vs === "bot" && ai <= 0 && it) { ai = 9; hit(1); if (st === "res") return; }
-        if (t > hold) { t = 0; n++; if (it === "nut") { n = 0; target = ri(2, 6); } const p = it; it = n === target ? "nut" : pick(no.filter(q => q !== p)); hold = it === "nut" ? 1.5 : rnd(.5, .95); sfx.tap(); ai = it === "nut" ? rnd(.36, .68) - Math.min(.1, sc[0] * .02) : Math.random() < .035 ? .4 : 9; }
+        if (t > hold) { t = 0; n++; if (it === "nut") { n = 0; target = ri(2, 6); } const p = it; it = n === target ? "nut" : pick(no.filter(q => q !== p)); hold = it === "nut" ? 1.5 : rnd(.5, .95); sfx.flip(); ai = it === "nut" ? rnd(.36, .68) - Math.min(.1, sc[0] * .02) : Math.random() < .035 ? .4 : 9; }
       },
       draw(c) {
         box(c, 0, 0, A.W, A.H, TEAM[0]); A.port ? box(c, 0, 0, A.W, A.H / 2, TEAM[1]) : box(c, A.W / 2, 0, A.W / 2, A.H, TEAM[1]); const X = A.W / 2, Y = A.H / 2, z = it && st !== "res" ? 1 + Math.max(0, .15 - t) * 1.6 : 1; disc(c, X, Y, 88, "#fff8e7", 5); if (it) spr(c, it, X, Y, 128 * z); else txt(c, "준비", X, Y, 34);
@@ -66,10 +66,10 @@ game({id: "puck", kind: 6, duo: true, name: "조개 하키", how: "자기 채를
         const N = 4, h = dt / N; for (let q = 0; q < N; q++) {
           m.forEach((b, p) => { const lo = p ? L / 2 + M : M, hi = p ? L - M : L / 2 - M, tu = clamp(b.tu, lo, hi), tv = clamp(b.tv, M, S - M), dx = tu - b.u, dy = tv - b.v, d = Math.hypot(dx, dy), mx = (p && A.vs === "bot" ? 250 + sc[0] * 22 : 1500) * h, f = d > mx ? mx / d : 1; b.du = dx * f / h; b.dv = dy * f / h; b.u += dx * f; b.v += dy * f; });
           k.u += k.du * h; k.v += k.dv * h;
-          m.forEach((b, p) => { const dx = k.u - b.u, dy = k.v - b.v, d = Math.hypot(dx, dy) || .01; if (d < R + M) { const nx = dx / d, ny = dy / d, rv = (k.du - b.du) * nx + (k.dv - b.dv) * ny; k.u = b.u + nx * (R + M + .1); k.v = b.v + ny * (R + M + .1); if (rv < 0) { k.du -= 1.85 * rv * nx; k.dv -= 1.85 * rv * ny; if (rv < -60) { sfx.hit(); fx.burst(...scr(k.u - nx * R, k.v - ny * R), "#fff", 5); } } } });
+          m.forEach((b, p) => { const dx = k.u - b.u, dy = k.v - b.v, d = Math.hypot(dx, dy) || .01; if (d < R + M) { const nx = dx / d, ny = dy / d, rv = (k.du - b.du) * nx + (k.dv - b.dv) * ny; k.u = b.u + nx * (R + M + .1); k.v = b.v + ny * (R + M + .1); if (rv < 0) { k.du -= 1.85 * rv * nx; k.dv -= 1.85 * rv * ny; if (rv < -60) { sfx.puck(); fx.burst(...scr(k.u - nx * R, k.v - ny * R), "#fff", 5); } } } });
           const sp = Math.hypot(k.du, k.dv), mxs = 760; if (sp > mxs) { k.du *= mxs / sp; k.dv *= mxs / sp; } const inG = Math.abs(k.v - S / 2) < G / 2;
           if (k.v < R) { k.v = R; k.dv = Math.abs(k.dv) * .92; } if (k.v > S - R) { k.v = S - R; k.dv = -Math.abs(k.dv) * .92; } if (!inG) { if (k.u < R) { k.u = R; k.du = Math.abs(k.du) * .92; } if (k.u > L - R) { k.u = L - R; k.du = -Math.abs(k.du) * .92; } }
-          if (k.u < -R || k.u > L + R) { scorer = k.u < 0 ? 1 : 0; sc[scorer]++; show(); sfx.great(); fx.shake(9); st = "goal"; t = 0; if (sc[scorer] >= 5) { done = true; A.win(scorer, `${sc[0]} : ${sc[1]}`); } return; }
+          if (k.u < -R || k.u > L + R) { scorer = k.u < 0 ? 1 : 0; sc[scorer]++; show(); sfx.goal(); fx.shake(9); st = "goal"; t = 0; if (sc[scorer] >= 5) { done = true; A.win(scorer, `${sc[0]} : ${sc[1]}`); } return; }
         }
         const f = Math.pow(.62, dt); k.du *= f; k.dv *= f;
         /* 구석에 멈춘 조개는 가운데로 돌려보낸다 */

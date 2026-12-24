@@ -1,13 +1,13 @@
 <!DOCTYPE html>
 <html lang="ko"><head><meta charset="utf-8">
 <title>땅콩 오락실</title>
-<meta name="claude:search" content="심심할 때 한 판씩 하는 도트 그래픽 미니게임 24개 모음입니다. 반응속도와 벽돌깨기, 뱀 게임, 2048 같은 오락부터 숫자 잇기, 컵 속 땅콩 찾기, 암산, 짝 맞추기, 초성 퀴즈, 맞춤법, 속담, 짧은 글쓰기 놀이와 둘이서 하는 대결까지 있습니다. 게임마다 최고 기록과 별이 남고, 내 기록을 정리한 보고서를 볼 수 있습니다. 바닷속으로 내려가는 밝은 색의 레트로 오락실 화면입니다.">
+<meta name="claude:search" content="심심할 때 한 판씩 하는 도트 그래픽 미니게임 30개 모음입니다. 반응속도와 벽돌깨기, 뱀 게임, 2048 같은 오락부터 숫자 잇기, 컵 속 땅콩 찾기, 암산, 짝 맞추기, 초성 퀴즈, 맞춤법, 속담, 짧은 글쓰기 놀이와 둘이서 하는 대결 9가지까지 있습니다. 게임마다 최고 기록과 별이 남고, 내 기록을 정리한 보고서를 볼 수 있습니다. 바닷속으로 내려가는 밝은 색의 레트로 오락실 화면입니다.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="description" content="심심할 때 한 판씩 하는 도트 그래픽 미니게임 24개. 순발력, 집중력, 두뇌 회전, 어휘력, 글쓰기 놀이와 내 기록 보고서.">
+<meta name="description" content="심심할 때 한 판씩 하는 도트 그래픽 미니게임 30개. 순발력, 집중력, 두뇌 회전, 어휘력, 글쓰기 놀이와 내 기록 보고서.">
 <meta name="theme-color" content="#2a1b2e">
 <meta property="og:type" content="website">
 <meta property="og:title" content="땅콩 오락실">
-<meta property="og:description" content="심심할 때 한 판. 미니게임 24개가 있어요.">
+<meta property="og:description" content="심심할 때 한 판. 미니게임 30개가 있어요.">
 <meta property="og:url" content="https://bizchoi606-ux.github.io/MY-class-tools/peanut-arcade/">
 <meta property="og:image" content="https://bizchoi606-ux.github.io/MY-class-tools/peanut-arcade/share.png">
 <link rel="icon" href="icon-192.png">
@@ -20,8 +20,9 @@
   <header class="hero">
     <canvas id="heroCv" aria-hidden="true"></canvas>
     <div class="hero-in">
+      <div class="snds"></div>
       <h1>땅콩 오락실</h1>
-      <p>심심할 때 한 판. 게임 24개가 있어요.</p>
+      <p>심심할 때 한 판. 게임 30개가 있어요.</p>
       <div class="row">
         <button id="btnAny" class="btn main" type="button">아무거나 한 판</button>
         <a class="btn" href="#report">내 기록</a>
@@ -32,13 +33,12 @@
   <main id="shelves"></main>
   <footer>
     <p>최고 기록은 지금 쓰는 기기에만 저장돼요. 글쓰기에서 쓴 글은 창을 닫으면 사라져요.</p>
-    <button class="link snd" type="button" aria-pressed="false">소리 켜기</button>
     <button class="link reset" type="button">내 기록 모두 지우기</button>
   </footer>
 </div>
 
 <div id="report" hidden>
-  <header><a class="btn sm" href="#">◀ 게임 고르기</a><h1>내 기록 보고서</h1></header>
+  <header><a class="btn sm" href="#">◀ 게임 고르기</a><h1>내 기록 보고서</h1><div class="snds"></div></header>
   <main id="rp"></main>
 </div>
 
@@ -51,13 +51,14 @@
     <span id="hudB" class="hb"></span>
     <span class="sp"></span>
     <button id="btnPause" class="btn sm" type="button">멈춤</button>
-    <button class="btn sm snd" type="button" aria-pressed="false">소리 켜기</button>
+    <div class="snds"></div>
   </div>
   <div id="stage"><canvas id="cv"></canvas><div id="ui"></div><div id="over" hidden></div></div>
 </div>
 
 <!-- 게임을 더 넣을 때: js 폴더의 파일 안에서 game({...})을 하나 더 쓰면 목록에 저절로 나타납니다. -->
 <script src="js/core.js"></script>
+<script src="js/sound.js"></script>
 <script src="js/quick.js"></script>
 <script src="js/focus.js"></script>
 <script src="js/puzzle.js"></script>
@@ -66,6 +67,7 @@
 <script src="js/write.js"></script>
 <script src="js/arcade.js"></script>
 <script src="js/duel.js"></script>
+<script src="js/duel2.js"></script>
 <script src="js/report.js"></script>
 <script src="js/shell.js"></script>
 </body></html>

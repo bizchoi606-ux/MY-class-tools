@@ -1,5 +1,5 @@
 "use strict";
-/* 공통 도구: 색, 도트 그림, 소리, 기록, 효과 */
+/* 공통 도구: 색, 도트 그림, 기록, 효과 (소리는 sound.js) */
 const $ = s => document.querySelector(s);
 const RM = matchMedia("(prefers-reduced-motion: reduce)").matches;
 const rnd = (a, b) => a + Math.random() * (b - a);
@@ -77,25 +77,9 @@ function cloud(ctx, x, y, s) { ctx.fillStyle = "#fff"; [[0, 6, 34, 6], [6, 0, 14
 
 /* 기록 (이 기기에만) */
 const KEY = "peanut-arcade:v1";
-let DB = {best: {}, sound: false, log: []};
-try { const d = JSON.parse(localStorage.getItem(KEY)); if (d && typeof d === "object") DB = {best: d.best && typeof d.best === "object" ? d.best : {}, sound: !!d.sound, log: Array.isArray(d.log) ? d.log.filter(p => p && typeof p.g === "string" && typeof p.t === "number") : []}; } catch (e) {}
+let DB = {best: {}, bgm: true, sfx: true, log: []};
+try { const d = JSON.parse(localStorage.getItem(KEY)); if (d && typeof d === "object") DB = {best: d.best && typeof d.best === "object" ? d.best : {}, bgm: d.bgm !== false, sfx: d.sfx !== false, log: Array.isArray(d.log) ? d.log.filter(p => p && typeof p.g === "string" && typeof p.t === "number") : []}; } catch (e) {}
 function save() { try { localStorage.setItem(KEY, JSON.stringify(DB)); } catch (e) {} }
-
-/* 소리: 처음에는 꺼 둔다 */
-let AC = null;
-function tone(f, d = .09, type = "square", v = .05, to, at = 0) {
-  if (!DB.sound) return;
-  try {
-    AC = AC || new (window.AudioContext || window.webkitAudioContext)(); if (AC.state === "suspended") AC.resume();
-    const t = AC.currentTime + at, o = AC.createOscillator(), g = AC.createGain(); o.type = type; o.frequency.setValueAtTime(f, t); if (to) o.frequency.exponentialRampToValueAtTime(to, t + d);
-    g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(.0005, t + d); o.connect(g).connect(AC.destination); o.start(t); o.stop(t + d + .02);
-  } catch (e) {}
-}
-const sfx = {
-  tap: () => tone(520, .05), good: () => { tone(660, .07); tone(990, .1, "square", .05, 0, .06); }, great: () => [523, 659, 784, 1047].forEach((f, i) => tone(f, .1, "square", .05, 0, i * .07)),
-  bad: () => tone(220, .22, "sawtooth", .05, 90), hit: () => tone(180, .08, "square", .06, 120), jump: () => tone(300, .14, "square", .04, 700), go: () => tone(880, .18, "square", .06),
-  over: () => [440, 370, 294, 220].forEach((f, i) => tone(f, .16, "triangle", .09, 0, i * .13))
-};
 
 /* 효과: 튀는 조각, 떠오르는 글자, 흔들림 */
 const fx = {
@@ -116,8 +100,9 @@ const fx = {
    size(너비,높이) → [너비,높이] · low 낮을수록 좋은 기록 · fmt 기록 표시 · icon(ctx) 96×56 그림
    start(A) → {update(dt), draw(ctx), down(x,y,id,ev), move(x,y,id), up(id), key(code), keyup(code)}
    A.stat = {ok, no, miss} 를 두면 정답률과 틀린 말이 보고서에 나온다. 별을 받는 점수는 report.js의 GOAL
-   A: W, H, vs("friend"|"bot"), port(세로), hud(왼쪽,오른쪽), end(점수,덧붙일 말,쓴 글), win(이긴쪽,글)
+   A: W, H, vs("friend"|"bot"), port(세로), hud(왼쪽,오른쪽), end(점수,덧붙일 말,쓴 글), win(이긴쪽,글) · music 배경음악 이름(sound.js의 TUNES), null이면 조용히
    write: true 면 글쓰기 게임 (write.js 설명 참고). A.ui 에 글 쓰는 칸을 만들고 focus()를 돌려준다 */
 const KINDS = [["순발력", "#17a79f"], ["집중력", "#1796a6"], ["두뇌 회전", "#1b86ad"], ["어휘력", "#1f75ac"], ["글쓰기", "#2463a6"], ["고전 아케이드", "#265398"], ["둘이서 대결", "#26438a"]];
+const SONG = ["quick", "focus", "brain", "words", "write", "arcade", "duel"]; // KINDS 순서대로 배경음악
 const GAMES = [];
-function game(g) { GAMES.push(Object.assign({size: () => [360, 480], fmt: v => v + "점"}, g)); }
+function game(g) { GAMES.push(Object.assign({music: SONG[g.kind], size: () => [360, 480], fmt: v => v + "점"}, g)); }

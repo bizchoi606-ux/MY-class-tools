@@ -20,7 +20,7 @@ game({id: "count", kind: 1, name: "숫자 잇기", how: "1부터 25까지 차례
     const g = cells(5, 5, 10, 78, 68, k => {
       if (done || n[k] < next) return; const [x, y] = g.at(k);
       if (n[k] !== next) { t += 1; no = k; nt = .35; sfx.bad(); fx.shake(6); fx.pop("+1초", x + 34, y + 20, "#ff8a80", 24); return; }
-      next++; sfx.tap(); fx.burst(x + 34, y + 34, "#ffd23f", 6); if (next > 25) { done = true; sfx.great(); A.end(Math.round(t * 1000)); }
+      next++; tone(440 + next * 22, .07); fx.burst(x + 34, y + 34, "#ffd23f", 6); if (next > 25) { done = true; sfx.great(); A.end(Math.round(t * 1000)); }
     }); show();
     return {
       update(dt) { nt -= dt; if (!done) { t += dt; show(); } },
@@ -41,7 +41,7 @@ game({id: "cups", kind: 1, name: "땅콩은 어디에", how: "땅콩이 숨은 �
     return {
       update(dt) {
         t += dt; if (st === "look" && t > 1.5) { st = "mix"; t = 0; }
-        if (st === "mix") { const d = Math.max(.17, .52 - lv * .035); if (!sw) { if (!left) { st = "pick"; return; } left--; const a = ri(0, cu.length - 1); let b = ri(0, cu.length - 2); if (b >= a) b++; sw = [cu.find(o => o.p === a), cu.find(o => o.p === b)]; t = 0; sfx.tap(); } else if (t >= d) { const [a, b] = sw; [a.p, b.p] = [b.p, a.p]; sw = null; } }
+        if (st === "mix") { const d = Math.max(.17, .52 - lv * .035); if (!sw) { if (!left) { st = "pick"; return; } left--; const a = ri(0, cu.length - 1); let b = ri(0, cu.length - 2); if (b >= a) b++; sw = [cu.find(o => o.p === a), cu.find(o => o.p === b)]; t = 0; sfx.swish(); } else if (t >= d) { const [a, b] = sw; [a.p, b.p] = [b.p, a.p]; sw = null; } }
         if (st === "open" && !done && t > 1.1) { lv++; mk(); }
       },
       draw(c) {

@@ -29,6 +29,15 @@ h1{font-size:clamp(40px,7.4vw,68px);line-height:1.05;letter-spacing:-.02em}
 #jump{position:sticky;top:0;z-index:2;display:flex;gap:8px;overflow-x:auto;padding:8px max(20px,calc((100% - 1200px)/2));background:var(--ink);scrollbar-width:none}
 #jump button{flex:none;min-height:44px;padding:0 14px;border:3px solid var(--paper);background:var(--paper);font:400 16px Gal,"Malgun Gothic",sans-serif}
 #jump button:hover,#jump button:active{background:var(--nut)}
+.snds{display:flex;gap:8px}
+.snd{gap:6px}
+.snd .x{display:none}
+.snd[aria-pressed=true]{background:var(--nut)}
+.snd[aria-pressed=false]{background:#d8cfc0;color:#5d4a62}
+.snd[aria-pressed=false] .x{display:inline}
+.hero-in .snds,#report .snds{position:absolute;top:16px;right:20px}
+#report>header{position:relative}
+#report .snds{right:0}
 .shelf{padding:26px 0 34px;color:#fff;scroll-margin-top:60px}
 .shelf>div{max-width:1240px;margin:0 auto;padding:0 20px}
 .shelf h2{font-size:28px;line-height:1.2;margin-bottom:16px}
@@ -55,7 +64,7 @@ footer{color:#dbe6ff;padding:26px 20px 40px;display:flex;flex-wrap:wrap;gap:6px 
 .bar b{font-weight:400}
 .hud{color:var(--nut);font-variant-numeric:tabular-nums;white-space:nowrap}
 .sp{flex:1}
-@media(max-width:700px){.bar{font-size:16px;gap:8px 10px;flex-wrap:wrap}#gName,.lb{display:none}.bar .btn.sm{padding:0 10px;font-size:14px}}
+@media(max-width:700px){.bar{font-size:16px;gap:8px 9px;flex-wrap:wrap;padding:8px}.bar .hud:empty,.hb:empty{display:none}.bar .snds{gap:4px}.sp{min-width:0;margin-left:-9px}#gName,.lb,.snd span{display:none}.bar .btn.sm{padding:0 8px;font-size:14px}}
 #stage{touch-action:none;position:relative;flex:1;min-height:0;display:grid;place-items:center;overflow:hidden}
 #cv{display:block;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 #over{touch-action:auto;position:absolute;inset:0;display:grid;place-items:center;padding:14px;background:rgba(42,27,46,.55);overflow:auto}

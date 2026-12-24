@@ -17,7 +17,7 @@ game({id: "merge", kind: 2, name: "파도 2048", how: "밀어서 같은 숫자�
         for (;;) { const nr = r + dr, nk = k + dk; if (nr < 0 || nk < 0 || nr > 3 || nk > 3) break; const q = at(nr, nk); if (!q) { r = nr; k = nk; continue; } if (q.v === o.v && !q.m) { q.m = 1; q.up = 1; o.gone = 1; r = nr; k = nk; } break; }
         if (r !== o.r || k !== o.k) mv = true; o.r = r; o.k = k; if (o.gone) { const q = at(r, k); q.v *= 2; got += q.v; big = Math.max(big, q.v); fx.burst(X(k) + S / 2, Y(r) + S / 2, col[q.v] || "#fff", 6); }
       }
-      if (!mv) return; a = 0; score += got; if (got) { fx.pop("+" + got, A.W - 50, 44, "#ffd23f", 26); sfx.good(); } else sfx.tap(); add(); A.hud(score + "점");
+      if (!mv) return; a = 0; score += got; if (got) { fx.pop("+" + got, A.W - 50, 44, "#ffd23f", 26); sfx.merge(got); } else sfx.swish(); add(); A.hud(score + "점");
       const full = ti.filter(o => !o.gone); if (full.length === 16 && !full.some(o => [[0, 1], [1, 0]].some(([r, k]) => { const q = at(o.r + r, o.k + k); return q && q.v === o.v; }))) { over = true; A.end(score, `가장 큰 숫자는 ${big}이에요.`); }
     };
     return {
@@ -31,7 +31,7 @@ game({id: "merge", kind: 2, name: "파도 2048", how: "밀어서 같은 숫자�
     };
   }});
 
-game({id: "signal", kind: 2, name: "등대 신호", how: "불이 켜지는 순서를 외워서 똑같이 눌러요. 한 번 틀리면 끝나요.", keys: "1 2 3 4", fmt: v => v + "단계",
+game({id: "signal", kind: 2, music: null, name: "등대 신호", how: "불이 켜지는 순서를 외워서 똑같이 눌러요. 한 번 틀리면 끝나요.", keys: "1 2 3 4", fmt: v => v + "단계",
   icon(c) { box(c, 0, 0, 96, 56, "#2a1b2e"); [["#ff5a4e", "heart"], ["#ffd23f", "star"], ["#25c9ba", "gem"], ["#9a72e0", "nut"]].forEach(([k, n], i) => { box(c, 20 + (i % 2) * 29, 2 + (i >> 1) * 27, 27, 25, i === 1 ? "#fff3b0" : k); spr(c, n, 33 + (i % 2) * 29, 15 + (i >> 1) * 27, 17); }); },
   start(A) {
     const pad = [["#ff5a4e", "heart", 392], ["#e8a91e", "star", 494], ["#1ba89b", "gem", 587], ["#8a63d2", "nut", 784]], z = 162; let seq = [], st = "show", t = -.6, i = 0, lit = -1, off = 0, done = false, wrong = -1;

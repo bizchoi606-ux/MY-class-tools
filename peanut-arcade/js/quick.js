@@ -11,9 +11,9 @@ game({id: "stack", kind: 0, name: "보물상자 쌓기", how: "움직이는 상�
     next(); A.hud("0층");
     const drop = () => {
       if (dead) return; const p = bl[bl.length - 1], n = bl.length, y = base - n * h + cam; let l = Math.max(p.x, cur.x), r = Math.min(p.x + p.w, cur.x + cur.w);
-      if (r - l <= 2) { dead = true; falls.push({x: cur.x, w: cur.w, y, v: 0, i: n}); sfx.bad(); fx.shake(9); A.end(n - 1); return; }
-      if (Math.abs(cur.x - p.x) < 5) { combo++; l = p.x; r = p.x + p.w; if (combo >= 3) { const g = Math.min(14, 150 - p.w); l = clamp(l - g / 2, 0, A.W - p.w - g); r = l + p.w + g; } fx.pop(combo > 1 ? "딱! x" + combo : "딱!", A.W / 2, y - 20, "#ffd23f", 28); fx.burst((l + r) / 2, y + h, "#fff", 14); sfx.great(); }
-      else { combo = 0; const left = cur.x < p.x; falls.push({x: left ? cur.x : r, w: Math.abs(cur.x - p.x), y, v: 0, i: n}); sfx.good(); }
+      if (r - l <= 2) { dead = true; falls.push({x: cur.x, w: cur.w, y, v: 0, i: n}); sfx.lose(); fx.shake(9); A.end(n - 1); return; }
+      if (Math.abs(cur.x - p.x) < 5) { combo++; l = p.x; r = p.x + p.w; if (combo >= 3) { const g = Math.min(14, 150 - p.w); l = clamp(l - g / 2, 0, A.W - p.w - g); r = l + p.w + g; } fx.pop(combo > 1 ? "딱! x" + combo : "딱!", A.W / 2, y - 20, "#ffd23f", 28); fx.burst((l + r) / 2, y + h, "#fff", 14); sfx.perfect(combo); }
+      else { combo = 0; const left = cur.x < p.x; falls.push({x: left ? cur.x : r, w: Math.abs(cur.x - p.x), y, v: 0, i: n}); sfx.drop(); }
       bl.push({x: l, w: r - l}); A.hud(n + "층"); next();
     };
     return {
@@ -37,7 +37,7 @@ game({id: "catch", kind: 0, name: "보물 받기", how: "40초 동안 배를 움
       update(dt) {
         t += dt; if (done) return; left -= dt; const m = (dir.ArrowRight ? 1 : 0) - (dir.ArrowLeft ? 1 : 0); if (m) tx = clamp(x + m * 460 * dt, 34, A.W - 34); x += clamp(tx - x, -900 * dt, 900 * dt);
         sp -= dt; if (sp < 0) { const p = 1 - left / 40, r = Math.random(); sp = .55 - p * .27; it.push({n: r < .25 + p * .1 ? "bomb" : r < .38 + p * .08 ? "gem" : r < .6 ? "coin" : "nut", x: rnd(24, A.W - 24), y: -20, v: rnd(130, 190) + p * 170, r: rnd(-2, 2)}); }
-        it = it.filter(o => { o.y += o.v * dt; if (o.y > Y - 22 && o.y < Y + 16 && Math.abs(o.x - x) < 42) { const g = {nut: 1, coin: 2, gem: 5, bomb: -5}[o.n]; score = Math.max(0, score + g); fx.pop((g > 0 ? "+" : "") + g, o.x, Y - 40, g > 0 ? "#ffd23f" : "#ff8a80", g === 5 || g < 0 ? 30 : 22); if (g < 0) { sfx.bad(); fx.shake(9); fx.burst(o.x, Y - 10, CORAL, 18); } else { sfx.good(); fx.burst(o.x, Y - 10, "#ffd23f", 6); } return false; } return o.y < A.H + 20; });
+        it = it.filter(o => { o.y += o.v * dt; if (o.y > Y - 22 && o.y < Y + 16 && Math.abs(o.x - x) < 42) { const g = {nut: 1, coin: 2, gem: 5, bomb: -5}[o.n]; score = Math.max(0, score + g); fx.pop((g > 0 ? "+" : "") + g, o.x, Y - 40, g > 0 ? "#ffd23f" : "#ff8a80", g === 5 || g < 0 ? 30 : 22); if (g < 0) { sfx.boom(); fx.shake(9); fx.burst(o.x, Y - 10, CORAL, 18); } else { sfx[o.n](); fx.burst(o.x, Y - 10, "#ffd23f", 6); } return false; } return o.y < A.H + 20; });
         show(); if (left <= 0) { done = true; A.end(score); }
       },
       draw(c) { box(c, 0, 0, A.W, A.H, "#9be7ea"); disc(c, 300, 60, 26, "#ffe27a"); cloud(c, (t * 9) % 460 - 90, 80, 2); cloud(c, (t * 6 + 200) % 460 - 90, 160, 1.6); it.forEach(o => spr(c, o.n, o.x, o.y, o.n === "bomb" ? 38 : 34, {rot: Math.sin(t * 3 + o.r) * .3})); boat(c, x, Y + Math.sin(t * 4) * 2, 56); sea(c, A.W, A.H, Y + 26, t * 2, 14); },
@@ -55,14 +55,14 @@ game({id: "bite", kind: 0, name: "지금이야 낚시", how: "찌가 쑥 들어�
     const press = ev => {
       if (done) return;
       if (st === "wait") { sfx.bad(); fx.shake(7); put(1000, "너무 빨랐어요!"); fish = 0; }
-      else if (st === "go") { const now = ev && ev.timeStamp ? ev.timeStamp : performance.now(), ms = Math.round(clamp(now - at, 1, 1000)); fish = 1; sfx.great(); fx.burst(A.W / 2, 270, "#fff", 22); put(ms, (ms / 1000).toFixed(3) + "초"); }
+      else if (st === "go") { const now = ev && ev.timeStamp ? ev.timeStamp : performance.now(), ms = Math.round(clamp(now - at, 1, 1000)); fish = 1; sfx.reel(); sfx.small(); fx.burst(A.W / 2, 270, "#fff", 22); put(ms, (ms / 1000).toFixed(3) + "초"); }
     };
     return {
       /* 멈췄다 돌아오면 이번 판을 다시 잰다 */
       resume() { if (st === "go") { st = "wait"; t = 0; wait = rnd(1.2, 3); } },
       update(dt) {
         t += dt; T += dt; if (done) return;
-        if (st === "wait" && t > wait) { st = "go"; t = 0; at = performance.now(); sfx.go(); } else if (st === "go" && t > 1) put(1000, "놓쳤어요!"), fish = 0;
+        if (st === "wait" && t > wait) { st = "go"; t = 0; at = performance.now(); sfx.splash(); } else if (st === "go" && t > 1) put(1000, "놓쳤어요!"), fish = 0;
         else if (st === "res" && t > 1.1) { if (res.length >= 5) { done = true; A.end(Math.round(res.reduce((a, b) => a + b) / 5)); } else { st = "wait"; t = 0; wait = rnd(1.2, 3.4); fish = 0; show(); } }
       },
       draw(c) {

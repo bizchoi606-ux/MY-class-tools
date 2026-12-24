@@ -20,11 +20,11 @@ game({id: "story", kind: 4, write: true, name: "이야기 뽑기", how: "누가,
     const ta = paper(A, `<div class="reels">${["누가", "어디서", "무슨 일"].map((s, i) => `<div><b>${s}</b><p id="r${i}"></p></div>`).join("")}</div>`, "첫 문장을 써 볼까요?", '<button class="btn sm" id="again" type="button">다시 뽑기</button><button class="btn sm go" id="fin" type="button">다 썼어요</button>');
     let t = 0, tick = 0, got = P.map(pick), stop = 0, T = 0, done = false; const put = i => $("#r" + i).textContent = got[i], line = () => `${got[0]}${(got[0].charCodeAt(got[0].length - 1) - 44032) % 28 ? "이" : "가"} ${got[1]} ${got[2]}.`;
     const spin = () => { t = 0; stop = 0; sfx.go(); }, count = () => { const n = letters(ta.value); $("#cnt").textContent = n + "자"; A.hud(n + "자"); $("#fin").disabled = n < 10; if (ta.value) DRAFT.set("story", line() + "\n\n" + ta.value); }; count(); spin();
-    ta.oninput = count; $("#again").onclick = () => { if (!done) { spin(); ta.focus(); } };
+    ta.oninput = () => { sfx.key(); count(); }; $("#again").onclick = () => { if (!done) { spin(); ta.focus(); } };
     $("#fin").onclick = () => { if (done) return; if (stop < 3) { got.forEach((_, i) => put(i)); stop = 3; } done = true; ta.readOnly = true; const s = line() + "\n\n" + ta.value.trim(), n = letters(ta.value); DRAFT.set("story", s); sfx.great(); A.end(n, "멋진 이야기가 나왔어요.", s); };
     return {
       focus() { ta.focus({preventScroll: true}); },
-      update(dt) { T += dt; t += dt; if (stop < 3 && (tick -= dt) < 0) { tick = .07; for (let i = stop; i < 3; i++) { got[i] = pick(P[i].filter(s => s !== got[i])); put(i); } if (t > .7 + stop * .45) { stop++; sfx.tap(); if (stop === 3) count(); } } },
+      update(dt) { T += dt; t += dt; if (stop < 3 && (tick -= dt) < 0) { tick = .07; sfx.spin(); for (let i = stop; i < 3; i++) { got[i] = pick(P[i].filter(s => s !== got[i])); put(i); } if (t > .7 + stop * .45) { stop++; sfx.stop(); if (stop === 3) count(); } } },
       draw(c) { box(c, 0, 0, A.W, A.H, "#cbb5f5"); disc(c, A.W - 46, 30, 15, "#ffe27a"); cloud(c, A.W * .55 + Math.sin(T * .3) * 10, 16, 1.2); cloud(c, 20, 26, .9); sea(c, A.W, A.H, 88, T, 12); const m = A.W / 2, up = stop < 3 ? Math.sin(T * 20) * 3 : 0; [["octo", -64], ["box", 0], ["star", 64]].forEach(([n, x], i) => spr(c, n, m + x, 66 + (i >= stop ? up * (i % 2 ? 1 : -1) : Math.sin(T * 2 + i) * 2), 46)); }
     };
   }});
@@ -38,7 +38,7 @@ game({id: "trio", kind: 4, write: true, name: "세 낱말 한 문장", how: "낱
     const say = s => $("#say").textContent = s, mark = () => { $("#chips").innerHTML = w.map(s => `<span class="${ta.value.includes(s) ? "on" : ""}">${s}</span>`).join(""); }, show = () => A.hud(out.length + "문장", `${Math.max(0, Math.ceil(left)) / 60 | 0}:${String(Math.max(0, Math.ceil(left)) % 60).padStart(2, "0")}`);
     const mk = () => { w = [next()]; while (w.length < 3) { const s = next(); if (!w.includes(s)) w.push(s); } ta.value = ""; mark(); }; mk(); show(); $("#cnt").textContent = "0문장";
     const go = () => { if (done) return; const s = ta.value.trim().replace(/\s+/g, " "), no = w.filter(q => !s.includes(q)); if (no.length) { say(`아직 안 넣은 낱말: ${no.join(", ")}`); sfx.bad(); } else if (letters(s) < letters(w.join("")) + 5) { say("조금만 더 길게 써 보세요."); sfx.bad(); } else { out.push(s); DRAFT.set("trio", out.join("\n")); hop = 1; sfx.great(); fx.burst(A.W / 2, 60, "#ffd23f", 20); $("#cnt").textContent = out.length + "문장"; say("좋아요! 다음 세 낱말이에요."); show(); mk(); } ta.focus(); };
-    ta.oninput = mark; ta.onkeydown = e => { if (e.key === "Enter" && !e.isComposing && e.keyCode !== 229) { e.preventDefault(); go(); } }; $("#put").onclick = go; $("#skip").onclick = () => { if (!done) { mk(); say("새 낱말로 바꿨어요."); ta.focus(); } };
+    ta.oninput = () => { sfx.key(); mark(); }; ta.onkeydown = e => { if (e.key === "Enter" && !e.isComposing && e.keyCode !== 229) { e.preventDefault(); go(); } }; $("#put").onclick = go; $("#skip").onclick = () => { if (!done) { mk(); say("새 낱말로 바꿨어요."); ta.focus(); } };
     return {
       focus() { ta.focus({preventScroll: true}); },
       update(dt) { T += dt; hop = Math.max(0, hop - dt * 1.6); if (done) return; left -= dt; show(); if (left <= 0) { done = true; ta.readOnly = true; A.end(out.length, out.length ? "" : "다음에는 한 문장부터 천천히 지어 봐요.", out.join("\n")); } },
@@ -52,12 +52,12 @@ game({id: "sink", kind: 4, write: true, name: "멈추면 퐁당", how: "2분 동
     const top = pick(["내가 하루 동안 교장 선생님이 된다면", "냉장고 속에서 누가 나를 불렀다", "요즘 자꾸 생각나는 것", "내가 가장 좋아하는 간식을 외계인에게 설명하기", "잠이 안 오는 밤에 하는 생각", "우리 반이 통째로 무인도에 갔다", "10년 뒤의 나에게", "세상에서 숙제가 사라진 날", "내가 만들고 싶은 놀이", "오늘 하루 중 가장 기억나는 순간", "동물 하나를 골라 하루를 바꿔 산다면", "비 오는 날 하고 싶은 일"]);
     const ta = paper(A, `<p class="topic">${top}</p>`, "첫 글자를 쓰면 시작해요. 떠오르는 대로 써요.", ""); let left = 120, idle = 0, water = 0, T = 0, on = false, done = false, sunk = false, dive = 0;
     const show = () => A.hud(letters(ta.value) + "자", `${Math.ceil(left) / 60 | 0}:${String(Math.ceil(left) % 60).padStart(2, "0")}`), note = () => { $("#cnt").textContent = !on ? "첫 글자를 기다리고 있어요" : water > .55 ? "가라앉아요! 아무 말이나 써요" : water > .12 ? "물이 차오르고 있어요" : "좋아요, 계속 써요"; $("#cnt").classList.toggle("hot", water > .55); }; show(); note();
-    ta.oninput = () => { on = true; idle = 0; water = Math.max(0, water - .12); DRAFT.set("sink", top + "\n\n" + ta.value); };
+    ta.oninput = () => { sfx.key(); on = true; idle = 0; water = Math.max(0, water - .12); DRAFT.set("sink", top + "\n\n" + ta.value); };
     const fin = msg => { done = true; ta.readOnly = true; A.end(letters(ta.value), msg, top + "\n\n" + ta.value.trim()); };
     return {
       focus() { ta.focus({preventScroll: true}); },
       /* 3초까지는 봐주고, 그다음 7초 동안 물이 찬다 */
-      update(dt) { T += dt; if (sunk) dive = Math.min(1, dive + dt * 1.4); if (!on || done) return; left = Math.max(0, left - dt); idle += dt; water = idle > 3 ? water + dt / 7 : Math.max(0, water - dt * .5); show(); note(); if (water >= 1) { sunk = true; sfx.bad(); fx.shake(8); fin("배는 퐁당 빠졌지만 글은 남았어요."); } else if (left <= 0) { sfx.great(); fin("끝까지 배를 지켰어요!"); } },
+      update(dt) { T += dt; if (sunk) dive = Math.min(1, dive + dt * 1.4); if (!on || done) return; left = Math.max(0, left - dt); idle += dt; water = idle > 3 ? water + dt / 7 : Math.max(0, water - dt * .5); show(); note(); if (water >= 1) { sunk = true; sfx.splash(); sfx.lose(); fx.shake(8); fin("배는 퐁당 빠졌지만 글은 남았어요."); } else if (left <= 0) { sfx.great(); fin("끝까지 배를 지켰어요!"); } },
       draw(c) { box(c, 0, 0, A.W, A.H, water > .55 && Math.floor(T * 4) % 2 && !RM ? "#ff8a80" : "#ffb199"); disc(c, A.W - 50, 30, 15, "#ffe27a"); cloud(c, 24 + Math.sin(T * .3) * 8, 12, 1.1); const y = 78 + Math.sin(T * 2.4) * 2 + water * 16 + dive * 70; c.save(); c.translate(A.W / 2, y); c.rotate(water * .22 + dive * .5); boat(c, 0, 0, 44); c.restore(); if (sunk) spr(c, "gull", A.W / 2 - 60, 40 + Math.sin(T * 4) * 3, 24); sea(c, A.W, A.H, 86 - water * 6, T, 12); }
     };
   }});

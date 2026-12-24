@@ -6,17 +6,17 @@ game({id: "surf", kind: 5, name: "파도 달리기", how: "바위와 상어를 �
   icon(c) { box(c, 0, 0, 96, 56, "#9be7ea"); sea(c, 96, 56, 42, 0, 5); board(c, 26, 26, 24, -.1); spr(c, "rock", 60, 38, 18); spr(c, "nut", 44, 12, 12); spr(c, "nut", 60, 9, 12); spr(c, "gull", 84, 16, 18); },
   start(A) {
     const G = A.H - 96, px = 84; let y = 0, vy = 0, jumps = 0, hold = false, dist = 0, nuts = 0, t = 0, ob = [], nt = [], gap = 1.2, dead = false, spin = 0; const total = () => Math.floor(dist) + nuts * 10;
-    const jump = () => { if (dead) return; if (jumps < 2) { vy = jumps ? -500 : -590; jumps++; hold = true; if (jumps === 2) spin = 1; sfx.jump(); fx.burst(px, G + 18 + y, "#fff", 6); } };
+    const jump = () => { if (dead) return; if (jumps < 2) { vy = jumps ? -500 : -590; jumps++; hold = true; if (jumps === 2) spin = 1; jumps === 2 ? sfx.jump2() : sfx.jump(); fx.burst(px, G + 18 + y, "#fff", 6); } };
     A.hud("0m");
     return {
       update(dt) {
-        t += dt; if (dead) { vy += 1500 * dt; y += vy * dt; return; } const v = Math.min(470, 230 + dist * .34); dist += v * dt / 30; vy += (vy < 0 && hold ? 1250 : 2100) * dt; y += vy * dt; spin = Math.max(0, spin - dt * 2.4); if (y > 0) { if (vy > 300) fx.burst(px, G + 20, "#fff", 5); y = 0; vy = 0; jumps = 0; }
+        t += dt; if (dead) { vy += 1500 * dt; y += vy * dt; return; } const v = Math.min(470, 230 + dist * .34); dist += v * dt / 30; vy += (vy < 0 && hold ? 1250 : 2100) * dt; y += vy * dt; spin = Math.max(0, spin - dt * 2.4); if (y > 0) { if (vy > 300) { fx.burst(px, G + 20, "#fff", 5); sfx.small(); } y = 0; vy = 0; jumps = 0; }
         gap -= dt; if (gap < 0) {
           const r = Math.random(), X = A.W + 40, far = dist > 120; if (far && r < .22) ob.push({n: "gull", x: X, y: -88, s: 40, w: 12, h: 9, e: 40}); else if (dist > 50 && r < .5) ob.push({n: "shark", x: X, y: 0, s: 50, w: 17, h: 13, e: 60}); else { ob.push({n: "rock", x: X, y: 0, s: 46, w: 14, h: 16, e: 0}); if (far && r > .8) ob.push({n: "rock", x: X + 38, y: 0, s: 46, w: 14, h: 16, e: 0}); }
           if (Math.random() < .6) for (let i = 0; i < 4; i++) nt.push({x: X + 40 + i * 30, y: -70 - Math.sin((i + .5) / 4 * 3.14) * 46}); gap = rnd(.95, 1.7) * (300 / (v + 60) + .25);
         }
-        ob = ob.filter(o => { o.x -= (v + o.e) * dt; if (Math.abs(o.x - px) < o.w + 12 && Math.abs(o.y - y) < o.h + 14) { dead = true; vy = -420; sfx.bad(); fx.shake(11); fx.burst(px, G + y, CORAL, 24); A.end(total(), `땅콩 ${nuts}개를 먹었어요. 하나에 10m씩 더해져요.`); } return o.x > -60; });
-        nt = nt.filter(o => { o.x -= v * dt; if (Math.hypot(o.x - px, o.y - y) < 32) { nuts++; sfx.good(); fx.burst(o.x, G + o.y, "#ffd23f", 6); return false; } return o.x > -30; }); A.hud(total() + "m", "땅콩 " + nuts);
+        ob = ob.filter(o => { o.x -= (v + o.e) * dt; if (Math.abs(o.x - px) < o.w + 12 && Math.abs(o.y - y) < o.h + 14) { dead = true; vy = -420; sfx.boom(); sfx.splash(); fx.shake(11); fx.burst(px, G + y, CORAL, 24); A.end(total(), `땅콩 ${nuts}개를 먹었어요. 하나에 10m씩 더해져요.`); } return o.x > -60; });
+        nt = nt.filter(o => { o.x -= v * dt; if (Math.hypot(o.x - px, o.y - y) < 32) { nuts++; sfx.nut(); fx.burst(o.x, G + o.y, "#ffd23f", 6); return false; } return o.x > -30; }); A.hud(total() + "m", "땅콩 " + nuts);
       },
       draw(c) {
         box(c, 0, 0, A.W, A.H, "#9be7ea"); disc(c, A.W - 80, 56, 26, "#ffe27a"); for (let i = 0; i < 4; i++) cloud(c, A.W + 60 - (dist * (3 + i) + i * 170) % (A.W + 150), 26 + i * 28, 1.3 + i * .25);
@@ -36,7 +36,7 @@ game({id: "ice", kind: 5, name: "빙산 깨기", how: "막대를 움직여 공�
     const show = () => A.hud(score + "점", "♥".repeat(life)); const pw = () => wide > 0 ? 108 : 72;
     const reset = () => { stuck = true; balls = [{x: px, y: Y - 9, vx: 0, vy: 0}]; };
     const mk = () => { br = []; const m = (lv - 1) % 4; for (let r = 0; r < 6; r++) for (let k = 0; k < K; k++) { const on = [r < 4, (r + k) % 2 === 0, Math.abs(k - 3.5) < r + .6, r % 2 === 0 || k % 3 === 0][m]; if (on) br.push({x: x0 + k * bw, y: 44 + r * (bh + 2), hp: Math.min(3, 1 + (r === 0 ? 1 : 0) + (lv > 4 && r < 3 ? 1 : 0))}); } reset(); };
-    const launch = () => { if (stuck && !done) { stuck = false; const s = Math.min(430, 290 + lv * 18), a = rnd(-.5, .5); balls[0].vx = Math.sin(a) * s; balls[0].vy = -Math.cos(a) * s; sfx.tap(); } };
+    const launch = () => { if (stuck && !done) { stuck = false; const s = Math.min(430, 290 + lv * 18), a = rnd(-.5, .5); balls[0].vx = Math.sin(a) * s; balls[0].vy = -Math.cos(a) * s; sfx.go(); } };
     mk(); show();
     return {
       update(dt) {
@@ -44,12 +44,12 @@ game({id: "ice", kind: 5, name: "빙산 깨기", how: "막대를 움직여 공�
         if (stuck) { balls[0].x = px; balls[0].y = Y - 9; }
         else for (let q = 0; q < 3; q++) for (const b of balls) {
           b.x += b.vx * dt / 3; b.y += b.vy * dt / 3; if (b.x < 8) { b.x = 8; b.vx = Math.abs(b.vx); } if (b.x > A.W - 8) { b.x = A.W - 8; b.vx = -Math.abs(b.vx); } if (b.y < 8) { b.y = 8; b.vy = Math.abs(b.vy); }
-          if (b.vy > 0 && b.y > Y - 9 && b.y < Y + 8 && Math.abs(b.x - px) < half + 7) { const s = Math.min(520, Math.hypot(b.vx, b.vy) * 1.012), a = clamp((b.x - px) / half, -1, 1) * 1.05; b.vx = Math.sin(a) * s; b.vy = -Math.cos(a) * s; b.y = Y - 9; sfx.tap(); }
-          for (const o of br) { const nx = clamp(b.x, o.x, o.x + bw - 2), ny = clamp(b.y, o.y, o.y + bh), dx = b.x - nx, dy = b.y - ny; if (dx * dx + dy * dy > 49) continue; if (Math.abs(dx) > Math.abs(dy)) b.vx = Math.abs(b.vx) * (dx < 0 ? -1 : 1); else b.vy = Math.abs(b.vy) * (dy < 0 ? -1 : 1); o.hp--; score += 10; sfx.hit(); fx.burst(nx, ny, "#fff", o.hp ? 4 : 10); if (!o.hp && Math.random() < .14) items.push({x: o.x + bw / 2, y: o.y, k: pick(["길", "공"])}); break; }
+          if (b.vy > 0 && b.y > Y - 9 && b.y < Y + 8 && Math.abs(b.x - px) < half + 7) { const s = Math.min(520, Math.hypot(b.vx, b.vy) * 1.012), a = clamp((b.x - px) / half, -1, 1) * 1.05; b.vx = Math.sin(a) * s; b.vy = -Math.cos(a) * s; b.y = Y - 9; sfx.pad(); }
+          for (const o of br) { const nx = clamp(b.x, o.x, o.x + bw - 2), ny = clamp(b.y, o.y, o.y + bh), dx = b.x - nx, dy = b.y - ny; if (dx * dx + dy * dy > 49) continue; if (Math.abs(dx) > Math.abs(dy)) b.vx = Math.abs(b.vx) * (dx < 0 ? -1 : 1); else b.vy = Math.abs(b.vy) * (dy < 0 ? -1 : 1); o.hp--; score += 10; sfx.brick(); fx.burst(nx, ny, "#fff", o.hp ? 4 : 10); if (!o.hp && Math.random() < .14) items.push({x: o.x + bw / 2, y: o.y, k: pick(["길", "공"])}); break; }
         }
         br = br.filter(o => o.hp > 0); balls = balls.filter(b => b.y < A.H + 10);
-        items = items.filter(o => { o.y += 130 * dt; if (o.y > Y - 14 && o.y < Y + 14 && Math.abs(o.x - px) < half + 12) { sfx.great(); if (o.k === "길") { wide = 12; fx.pop("길어졌다!", px, Y - 30, "#ffd23f"); } else { fx.pop("공이 늘었다!", px, Y - 30, "#ffd23f"); const b = balls[0]; if (b && !stuck) for (const s of [-1, 1]) { const v = Math.hypot(b.vx, b.vy), a = Math.atan2(b.vy, b.vx) + s * .5; balls.push({x: b.x, y: b.y, vx: Math.cos(a) * v, vy: Math.sin(a) * v}); } } return false; } return o.y < A.H; });
-        if (!balls.length) { life--; sfx.bad(); fx.shake(9); if (life <= 0) { done = true; show(); A.end(score, `${lv}단계까지 갔어요.`); return; } reset(); }
+        items = items.filter(o => { o.y += 130 * dt; if (o.y > Y - 14 && o.y < Y + 14 && Math.abs(o.x - px) < half + 12) { sfx.item(); if (o.k === "길") { wide = 12; fx.pop("길어졌다!", px, Y - 30, "#ffd23f"); } else { fx.pop("공이 늘었다!", px, Y - 30, "#ffd23f"); const b = balls[0]; if (b && !stuck) for (const s of [-1, 1]) { const v = Math.hypot(b.vx, b.vy), a = Math.atan2(b.vy, b.vx) + s * .5; balls.push({x: b.x, y: b.y, vx: Math.cos(a) * v, vy: Math.sin(a) * v}); } } return false; } return o.y < A.H; });
+        if (!balls.length) { life--; sfx.lose(); fx.shake(9); if (life <= 0) { done = true; show(); A.end(score, `${lv}단계까지 갔어요.`); return; } reset(); }
         /* 옆으로만 도는 공을 살짝 기울인다 */
         balls.forEach(b => { if (!stuck && Math.abs(b.vy) < 60) b.vy = b.vy < 0 ? -70 : 70; });
         if (!br.length) { lv++; score += 100; items = []; sfx.great(); mk(); fx.pop(lv + "단계!", A.W / 2, 240, "#ffd23f", 44); } show();
@@ -73,10 +73,10 @@ game({id: "snake", kind: 5, name: "바다뱀", how: "화면을 밀어서 방향�
     return {
       update(dt) {
         t += dt; if (dead) return; if (gem && (gem.t -= dt) < 0) gem = null; if (!go) return; acc += dt; const st = 1 / Math.min(12, 6 + eat * .16); if (acc < st) return; acc -= st; if (q.length) d = q.shift(); const h = [s[0][0] + d[0], s[0][1] + d[1]];
-        if (h[0] < 0 || h[1] < 0 || h[0] >= NX || h[1] >= NY || s.slice(0, grow ? s.length : -1).some(p => p[0] === h[0] && p[1] === h[1])) { dead = true; sfx.bad(); fx.shake(9); fx.burst((s[0][0] + .5) * Z, (s[0][1] + .5) * Z, CORAL, 22); A.end(score, `물고기를 ${eat}마리 먹었어요.`); return; }
+        if (h[0] < 0 || h[1] < 0 || h[0] >= NX || h[1] >= NY || s.slice(0, grow ? s.length : -1).some(p => p[0] === h[0] && p[1] === h[1])) { dead = true; sfx.lose(); fx.shake(9); fx.burst((s[0][0] + .5) * Z, (s[0][1] + .5) * Z, CORAL, 22); A.end(score, `물고기를 ${eat}마리 먹었어요.`); return; }
         s.unshift(h); grow ? grow-- : s.pop(); const X = (h[0] + .5) * Z, Y = (h[1] + .5) * Z;
-        if (h[0] === food[0] && h[1] === food[1]) { eat++; score += 10; grow++; sfx.good(); fx.burst(X, Y, "#fff", 10); food = null; food = free(); if (eat % 5 === 0) { const p = free(); gem = {x: p[0], y: p[1], t: 6}; } }
-        else if (gem && h[0] === gem.x && h[1] === gem.y) { score += 50; gem = null; sfx.great(); fx.pop("+50", X, Y, "#ffd23f", 30); fx.burst(X, Y, "#25c9ba", 18); } A.hud(score + "점");
+        if (h[0] === food[0] && h[1] === food[1]) { eat++; score += 10; grow++; sfx.eat(eat - 1); fx.burst(X, Y, "#fff", 10); food = null; food = free(); if (eat % 5 === 0) { const p = free(); gem = {x: p[0], y: p[1], t: 6}; } }
+        else if (gem && h[0] === gem.x && h[1] === gem.y) { score += 50; gem = null; sfx.gem(); fx.pop("+50", X, Y, "#ffd23f", 30); fx.burst(X, Y, "#25c9ba", 18); } A.hud(score + "점");
       },
       draw(c) {
         for (let x = 0; x < NX; x++) for (let y = 0; y < NY; y++) box(c, x * Z, y * Z, Z, Z, (x + y) % 2 ? "#25a9b8" : "#2bb5c0"); spr(c, "fish", (food[0] + .5) * Z, (food[1] + .5) * Z + Math.sin(t * 4) * 2, 28); if (gem && (gem.t > 2 || (t * 8 | 0) % 2)) spr(c, "gem", (gem.x + .5) * Z, (gem.y + .5) * Z, 28);

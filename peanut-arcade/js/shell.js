@@ -28,12 +28,14 @@
   /* 글쓰기 게임은 위쪽 띠에만 그림을 그린다 */
   const strip = () => { const w = stage.clientWidth || 360, h = clamp(stage.clientHeight * .24, 56, 170); return [Math.max(200, Math.round(w / h * 120)), 120]; };
   function fit() { if (!A) return; if (def.write) [A.W, A.H] = strip(); const w = stage.clientWidth, h = def.write ? clamp(stage.clientHeight * .24, 56, 170) : stage.clientHeight, s = Math.min(w / A.W, h / A.H), d = Math.min(3, devicePixelRatio || 1); cv.style.width = A.W * s + "px"; cv.style.height = A.H * s + "px"; cv.width = Math.round(A.W * s * d); cv.height = Math.round(A.H * s * d); K = cv.width / A.W; }
-  const hud = (l = "", r = "") => { if ($("#hudL").textContent !== l) $("#hudL").textContent = l; if ($("#hudR").textContent !== r) $("#hudR").textContent = r; };
+  const hud = (l = "", r = "") => { if ($("#hudL").textContent !== l) $("#hudL").textContent = l; if ($("#hudR").textContent !== r) $("#hudR").textContent = r, hurry(r); };
+  /* 남은 시간이 "7초"처럼 보이는 게임은 막판에 음악이 빨라지고 째깍거린다 */
+  const hurry = r => { const m = state === "run" && /^(\d+)초$/.exec(r); if (!m) return; const n = +m[1]; BGM.rate = n <= 10 ? 1.2 : 1; if (n && n <= 5) sfx.tick(); };
   function make(vs) {
     const [W, H] = def.write ? strip() : def.size(stage.clientWidth, stage.clientHeight); stage.classList.toggle("write", !!def.write); ui.innerHTML = ""; fx.clear(); held.clear(); result = null; hud();
     const me = A = {W, H, vs, port: H > W, ui, hud, end(v, msg, text) { if (state === "run" && A === me) finish({v, msg, text}); }, win(p, msg) { if (state === "run" && A === me) finish({p, msg}); }}; fit(); g = def.start(A);
   }
-  function finish(r) { result = r; state = "ending"; endT = .9; if (r.p == null) { r.nb = record(r.v); note({v: r.v, n: r.nb ? 1 : 0}); top(); } else note({w: r.p ? 0 : 1, b: A.vs === "bot" ? 1 : 0}); }
+  function finish(r) { BGM.play(null); result = r; state = "ending"; endT = .9; if (r.p == null) { r.nb = record(r.v); note({v: r.v, n: r.nb ? 1 : 0}); top(); } else note({w: r.p ? 0 : 1, b: A.vs === "bot" ? 1 : 0}); }
   /* 한 판을 한 줄로 남긴다. 오래된 것부터 지워 1000판까지 */
   function note(o) { const s = A.stat; if (s) { o.ok = s.ok; o.no = s.no; if (s.miss.length) o.m = s.miss.slice(0, 12); } DB.log.push({g: def.id, t: Date.now(), s: Math.round(sec), ...o}); if (DB.log.length > 1000) DB.log.splice(0, DB.log.length - 1000); save(); }
   const top = () => { const b = best(def), x = nextGoal(def, b); $("#hudB").textContent = def.duo ? "" : `최고 ${has(b) ? def.fmt(b) : "없음"}${x == null ? "" : ` · 다음 별 ${def.fmt(x)}`}`; };
@@ -44,21 +46,23 @@
   /* 쓴 글은 textarea에 값으로만 넣는다 */
   const mine = text => { const m = $("#mine"); if (m) m.value = text; }, MINE = '<textarea id="mine" class="mine" readonly aria-label="내가 쓴 글"></textarea>', COPY = '<button class="btn" data-a="copy">글 복사하기</button>';
   function copy(b) { const m = $("#mine"), say = s => { b.textContent = s; setTimeout(() => b.textContent = "글 복사하기", 1800); }, old = () => { m.focus(); m.select(); let ok = false; try { ok = document.execCommand("copy"); } catch (e) {} say(ok ? "복사했어요" : "글을 길게 눌러 복사해요"); }; try { navigator.clipboard.writeText(m.value).then(() => say("복사했어요"), old); } catch (e) { old(); } }
+  /* 새 기록이나 승리는 팡파르, 아니면 짧은 마침 소리. 그다음 받은 별만큼 딩동 */
+  function cheer(r) { const win = r.p != null ? !(r.p && A.vs === "bot") : r.nb, n = r.p == null ? starsOf(def, r.v) : 0; win ? sfx.fan() : sfx.over(); for (let i = 0; i < n; i++) setTimeout(() => sfx.star(i), 750 + i * 220); }
   function showEnd() {
-    state = "over"; const r = result, next = '<button class="btn" data-a="next">다른 게임</button>'; sfx.over();
+    state = "over"; const r = result, next = '<button class="btn" data-a="next">다른 게임</button>'; cheer(r); const now = A; setTimeout(() => { if (state === "over" && A === now) BGM.play(def.music); }, 2200);
     if (r.p != null) { const f = r.p ? A.vs === "bot" ? "bot" : "octo" : "cap"; card(`<canvas width="16" height="16" data-s="${f}"></canvas><h2>${r.p ? A.vs === "bot" ? "로봇" : "문어" : "땅콩"} 승리!</h2><p class="big">${r.msg}</p><div class="row">${A.vs === "bot" ? btns(1).replace(/(<button.*?<\/button>)(<button.*?<\/button>)/, "$2$1").replace("친구랑 다시", "친구랑 하기") : btns(1).replace("로봇이랑 다시", "로봇이랑 하기")}${next}</div>`, 1); }
     else card(`<h2>${def.name}</h2><p class="big">${def.fmt(r.v)}</p><p>${starRow(starsOf(def, r.v))}</p>${r.nb ? '<p class="new">최고 기록!</p>' : has(best(def)) ? `<p>최고 기록 ${def.fmt(best(def))}</p>` : ""}${nextGoal(def, best(def)) != null ? `<p>${josa(def.fmt(nextGoal(def, best(def))), "이면", "면")} 별을 하나 더 받아요.</p>` : ""}${r.msg ? `<p>${r.msg}</p>` : ""}${r.text ? MINE : ""}<div class="row">${btns(1)}${r.text ? COPY : ""}${next}</div><a class="tolog" href="#report">내 기록 보고서 보기</a>`, 1); if (r.text) mine(r.text);
   }
-  function begin(vs) { over.hidden = true; make(vs); sec = 0; state = "run"; last = performance.now(); sfx.go(); if (document.activeElement && document.activeElement !== document.body) document.activeElement.blur(); if (g.focus) g.focus(); }
-  function pause() { if (state !== "run") return; state = "pause"; held.forEach(k => g.keyup && g.keyup(k)); held.clear(); card(`<h2>잠깐 멈춤</h2><div class="row"><button class="btn main" data-a="resume">계속하기</button><button class="btn" data-a="next">다른 게임</button></div>`); }
-  function resume() { if (state !== "pause") return; over.hidden = true; if (g.resume) g.resume(); if (g.focus) g.focus(); state = "run"; last = performance.now(); }
+  function begin(vs) { over.hidden = true; make(vs); sec = 0; state = "run"; last = performance.now(); BGM.play(def.music); sfx.go(); if (document.activeElement && document.activeElement !== document.body) document.activeElement.blur(); if (g.focus) g.focus(); }
+  function pause() { if (state !== "run") return; state = "pause"; BGM.play(null); held.forEach(k => g.keyup && g.keyup(k)); held.clear(); card(`<h2>잠깐 멈춤</h2><div class="row"><button class="btn main" data-a="resume">계속하기</button><button class="btn" data-a="next">다른 게임</button></div>`); }
+  function resume() { if (state !== "pause") return; over.hidden = true; if (g.resume) g.resume(); if (g.focus) g.focus(); BGM.play(def.music); state = "run"; last = performance.now(); }
   /* 중간에 나가도 그때까지의 점수는 기록으로 남긴다 */
   function bank(leave) { if ((state === "run" || state === "pause") && g && g.bank) { const v = g.bank(), nb = record(v); if (leave === true && v > 0) note({v, n: nb ? 1 : 0, e: 1}); } }
   function random() { const l = GAMES.filter(d => d !== def && !d.duo && !d.write); location.hash = pick(l).id; }
 
   function route() {
     bank(true); const d = GAMES.find(d => "#" + d.id === location.hash); cancelAnimationFrame(raf); over.hidden = true; rep.hidden = true;
-    if (d) { def = d; menu.hidden = true; play.hidden = false; $("#gName").textContent = d.name; top(); intro(); } else if (location.hash === "#report") { def = g = A = null; state = "report"; play.hidden = menu.hidden = true; rep.hidden = false; renderReport(); icons(); return; } else { def = g = A = null; state = "menu"; play.hidden = true; menu.hidden = false; shelves(); }
+    if (d) { def = d; menu.hidden = true; play.hidden = false; $("#gName").textContent = d.name; top(); BGM.play(def.music); intro(); } else if (location.hash === "#report") { def = g = A = null; state = "report"; play.hidden = menu.hidden = true; rep.hidden = false; BGM.play("menu"); renderReport(); icons(); return; } else { def = g = A = null; state = "menu"; play.hidden = true; menu.hidden = false; BGM.play("menu"); shelves(); }
     last = performance.now(); raf = requestAnimationFrame(loop);
   }
   function loop(now) {
@@ -83,8 +87,11 @@
   $("#btnPause").onclick = () => state === "pause" ? resume() : pause(); $("#btnAny").onclick = random;
   $("#btnBack").onclick = e => { e.preventDefault(); location.hash = ""; };
   let sure = 0; document.addEventListener("click", e => { const b = e.target.closest(".reset"); if (!b) return; if (Date.now() - sure < 4000) { DB.best = {}; DB.log = []; save(); DRAFT.clear(); b.textContent = "모두 지웠어요"; sure = 0; if (state === "report") { renderReport(); scrollTo(0, 0); } else shelves(); } else { sure = Date.now(); b.textContent = "한 번 더 누르면 지워져요"; } setTimeout(() => { if (!sure || Date.now() - sure >= 4000) { sure = 0; b.textContent = "내 기록 모두 지우기"; } }, 4100); });
-  const sound = () => document.querySelectorAll(".snd").forEach(b => { b.textContent = DB.sound ? "소리 끄기" : "소리 켜기"; b.setAttribute("aria-pressed", DB.sound); }); sound();
-  document.querySelectorAll(".snd").forEach(b => b.onclick = () => { DB.sound = !DB.sound; save(); sound(); sfx.good(); b.blur(); });
+  /* 음악·효과음 켜고 끄기 */
+  const ICON = {bgm: "M5 2h9v9h-4V6H8v7H3V9h2z", sfx: "M2 6h3l4-4v12l-4-4H2zM11 5h2v6h-2z"}, NAME = {bgm: "음악", sfx: "효과음"};
+  document.querySelectorAll(".snds").forEach(d => { d.innerHTML = ["bgm", "sfx"].map(k => `<button class="btn sm snd" type="button" data-s="${k}" aria-label="${NAME[k]}"><svg viewBox="0 0 16 16" width="22" height="22" shape-rendering="crispEdges" aria-hidden="true"><path d="${ICON[k]}" fill="currentColor"/><path class="x" d="M1 1h2v2h2v2h2v2h2v2h2v2h2v2h2v2h-2v-2h-2v-2H9V9H7V7H5V5H3V3H1z" fill="#c2323a"/></svg><span>${NAME[k]}</span></button>`).join(""); });
+  const sound = () => document.querySelectorAll(".snd").forEach(b => b.setAttribute("aria-pressed", DB[b.dataset.s])); sound();
+  document.addEventListener("click", e => { const b = e.target.closest("button, a"); if (!b) return; if (b.dataset.s) { const k = b.dataset.s; DB[k] = !DB[k]; save(); sound(); wake(); if (k === "bgm" && !DB.bgm) BGM.cut(); if (k === "sfx") sfx.good(); b.blur(); } else if (!/^(start|friend|bot|resume)$/.test(b.dataset.a || "")) sfx.click(); });
   document.addEventListener("visibilitychange", () => { if (document.hidden) { pause(); if (state === "run") bank(); } }); addEventListener("blur", pause); addEventListener("pagehide", bank); new ResizeObserver(() => { fit(); if (state === "ready" && !def.write && def.size(stage.clientWidth, stage.clientHeight)[0] !== A.W) intro(); }).observe(stage); addEventListener("hashchange", () => { route(); if (state === "menu" || state === "report") scrollTo(0, 0); });
   $("#jump").addEventListener("click", e => { const b = e.target.closest("[data-k]"); if (b) $("#k" + b.dataset.k).scrollIntoView({behavior: RM ? "auto" : "smooth"}); });
   /* 폰에서 글자판이 올라오면 남은 높이에 맞춘다 */

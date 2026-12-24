@@ -20,7 +20,7 @@ game({id: "pair", kind: 2, name: "카드 짝 맞추기", how: "카드를 두 장
   start(A) {
     const names = ["cap", "octo", "nut", "gem", "fish", "crab", "star", "bomb"], cd = [...names, ...names].sort(() => Math.random() - .5).map(n => ({n, up: 0, f: 0, ok: false})); let op = [], tries = 0, wait = 0, done = false; A.hud("0번");
     const g = cells(4, 4, 12, 52, 84, k => {
-      const o = cd[k]; if (done || wait > 0 || o.ok || o.up) return; o.up = 1; op.push(o); sfx.tap(); if (op.length < 2) return; tries++; A.hud(tries + "번");
+      const o = cd[k]; if (done || wait > 0 || o.ok || o.up) return; o.up = 1; op.push(o); sfx.flip(); if (op.length < 2) return; tries++; A.hud(tries + "번");
       if (op[0].n === op[1].n) { op.forEach(q => { q.ok = true; const [x, y] = g.at(cd.indexOf(q)); fx.burst(x + 42, y + 42, "#ffd23f", 10); }); op = []; sfx.good(); if (cd.every(q => q.ok)) { done = true; sfx.great(); A.end(tries); } } else wait = .85;
     });
     return {
@@ -36,7 +36,7 @@ game({id: "lamp", kind: 2, name: "등불 끄기", how: "등불을 누르면 위�
     let left = 90, lv = 0, on, need, used, wait = 0, done = false; const show = () => A.hud(lv + "판", Math.ceil(Math.max(0, left)) + "초");
     const flip = k => { const x = k % 3, y = k / 3 | 0; [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]].forEach(([a, b]) => { const p = x + a, q = y + b; if (p >= 0 && p < 3 && q >= 0 && q < 3) on[q * 3 + p] ^= 1; }); };
     const mk = () => { on = Array(9).fill(0); need = Math.min(5, 1 + (lv + 1 >> 1)); used = 0; [0, 1, 2, 3, 4, 5, 6, 7, 8].sort(() => Math.random() - .5).slice(0, need).forEach(flip); }; mk(); show();
-    const g = cells(3, 3, 12, 88, 112, k => { if (done || wait > 0) return; flip(k); used++; sfx.tap(); if (on.every(v => !v)) { lv++; wait = .7; show(); sfx.great(); fx.pop("다 껐다!", A.W / 2, 270, "#ffd23f", 40); } });
+    const g = cells(3, 3, 12, 88, 112, k => { if (done || wait > 0) return; flip(k); used++; sfx.lamp(on[k]); if (on.every(v => !v)) { lv++; wait = .7; show(); sfx.great(); fx.pop("다 껐다!", A.W / 2, 270, "#ffd23f", 40); } });
     return {
       update(dt) { if (done) return; if (wait > 0) { if ((wait -= dt) <= 0) mk(); return; } left -= dt; show(); if (left <= 0) { done = true; A.end(lv); } },
       draw(c) { box(c, 0, 0, A.W, A.H, "#26438a"); box(c, 12, 14, 336, 18, PAPER, 3); box(c, 15, 17, 330 * clamp(left / 90, 0, 1), 12, left < 10 ? CORAL : "#25c9ba"); txt(c, `${need}번 만에 끌 수 있어요 · 지금 ${used}번`, A.W / 2, 62, 18, "#fff"); on.forEach((v, k) => { const [x, y] = g.at(k); box(c, x + 4, y + 4, 104, 104, v ? "#3d62bd" : "#1b2f66"); lamp(c, x + 56, y + 56, 84, v); }); g.draw(c); },

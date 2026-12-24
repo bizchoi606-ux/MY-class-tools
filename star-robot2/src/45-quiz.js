@@ -9,7 +9,7 @@ const GIFTS = {
   hp: ["체력 가득!", "#ff7a9a", p => p.hp < maxHp() * 0.75, p => { p.hp = maxHp(); }],
   mana: ["마나 가득!", "#5fb8ff", () => skills().length && mana < MANA * 0.7, () => { mana = MANA; }],
   life: ["목숨 +1!", "#8affa0", () => lives < 9, () => { lives++; }],
-  star: ["별빛 가득! 궁극기를 쓸 수 있어요", "#ffd34d", p => p.star < 90 && !(p.awake > 0), p => { p.star = 100; }],
+  star: ["별빛 가득! 종례를 쓸 수 있어요", "#ffd34d", p => p.star < 90 && !(p.awake > 0), p => { p.star = 100; }],
   guard: ["수호 방울! 한 번 막아 줘요", "#a8f0ff", p => !p.guard1, p => { p.guard1 = 1; }],
 };
 function openGift(k) {

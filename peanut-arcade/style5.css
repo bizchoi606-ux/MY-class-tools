@@ -256,3 +256,4 @@ button.nm:hover{background:#fff}
 #cupWin h2{font-size:clamp(48px,10vw,130px);line-height:1.1;overflow-wrap:anywhere}
 #cupWin small{font-size:clamp(16px,2vw,24px)}
 @media(max-width:760px){.cupset{grid-template-columns:minmax(0,1fr)}.cupset section+section{border-left:0;border-top:4px solid var(--ink)}#cup .tools{position:static}#cup .tools .btn{padding:0 10px}.hero .row .btn{padding:0 14px}}
+.card .sm2{font-size:30px;line-height:1.3}

@@ -43,7 +43,7 @@ const CUP = (() => {
     } C.skip = 0; keep();
   }
   function undo() { const M = C.made; while (M.log.length) { const k = M.log.pop(); if (k === "3" ? M.third != null : M.win[k] != null) { set(k, k === "3" ? M.third : M.win[k]); M.log = M.log.filter(x => x !== k); keep(); return true; } } return false; }
-  const duos = () => GAMES.filter(d => d.duo), solos = () => GAMES.filter(d => !d.duo && !d.write);
+  const duos = () => GAMES.filter(d => d.duo), solos = () => GAMES.filter(d => !d.duo && !d.write && !d.free);
   /* 이 경기에서 할 게임. 뽑기면 경기마다 하나씩 정해 둔다 */
   function gameOf(o) { const M = C.made; if (C.game === "none") return null; if (C.game !== "any") return GAMES.find(d => d.id === C.game) || null; let d = GAMES.find(d => d.id === M.games[o.k]); if (!d) { const used = Object.values(M.games), l = duos(), f = l.filter(d => !used.includes(d.id)); d = pick(f.length ? f : l); M.games[o.k] = d.id; keep(); } return d; }
 

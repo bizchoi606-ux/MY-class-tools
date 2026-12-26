@@ -13,7 +13,7 @@ const GOAL = {
   surf: [100, 300, 600], ice: [500, 1200, 2500], snake: [100, 200, 350],
   find: [5, 9, 14], sudoku: [700, 2400, 5000],
   rhythm: [5000, 9000, 14000], chain: [8, 18, 30], rain: [250, 800, 1600],
-  kart: [65, 56, 49], sky: [500, 2000, 5000], dash: [1500, 3000, 4500]
+  shop: [12000, 25000, 42000], kart: [65, 56, 49], sky: [500, 2000, 5000], dash: [1500, 3000, 4500]
 };
 const isNum = v => typeof v === "number" && isFinite(v);
 const starsOf = (d, v) => isNum(v) && GOAL[d.id] ? GOAL[d.id].filter(x => d.low ? v <= x : v >= x).length : 0;
@@ -26,7 +26,7 @@ const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 
 /* 기록에서 보고서에 쓸 사실만 뽑는다 */
 function analyze() {
-  const solo = GAMES.filter(d => !d.duo), log = DB.log.filter(p => GAMES.some(d => d.id === p.g)), R = {log, plays: log.length, min: Math.round(log.reduce((a, p) => a + (p.s || 0), 0) / 60)};
+  const solo = GAMES.filter(d => !d.duo && !d.free), log = DB.log.filter(p => GAMES.some(d => d.id === p.g)), R = {log, plays: log.length, min: Math.round(log.reduce((a, p) => a + (p.s || 0), 0) / 60)};
   const day = t => new Date(t).toDateString(), md = t => { const d = new Date(t); return `${d.getMonth() + 1}월 ${d.getDate()}일`; };
   R.days = new Set(log.map(p => day(p.t))).size; R.period = log.length ? day(log[0].t) === day(log.at(-1).t) ? md(log[0].t) : `${md(log[0].t)}부터 ${md(log.at(-1).t)}까지` : ""; R.news = log.filter(p => p.n).length;
   const avg = l => l.reduce((a, b) => a + b, 0) / l.length;
@@ -55,7 +55,7 @@ function findings(R) {
   F.push(["좋아진 게임", R.grow.length ? R.grow.map(o => `${o.d.name}: 처음 ${o.k}판 평균 ${f(o, o.from)}에서 최근 ${o.k}판 평균 ${josa(f(o, o.to), "으로", "로")} ${o.up}% 좋아짐.`) : [R.games.some(o => o.up != null) ? "처음과 최근 기록이 비슷함." : "같은 게임을 네 판 이상 하면 처음과 최근을 견줄 수 있음."]]);
   if (R.acc.length) F.push(["정답률", R.acc.map(o => `${o.d.name}: ${o.acc}% (${o.ok + o.no}번 가운데 ${o.ok}번 맞힘).${o.acc < 70 ? " 조금 천천히 고르면 좋음." : o.acc >= 90 && o.stars < 3 ? " 정확하므로 속도를 올려 볼 만함." : ""}`)]);
   F.push(["더 해 볼 영역", R.fresh.length ? [`${R.fresh.map(x => x.name).join(", ")}: 아직 해 본 게임이 없음.`] : R.weak ? [`${R.weak.name}: 별 ${R.weak.max}개 가운데 ${R.weak.stars}개를 모음.`] : ["모든 영역에 도전함."]]);
-  const h = [`${R.most ? `가장 많이 한 게임은 ${R.most.d.name}(${R.most.n}판)임.` : "대결 게임을 주로 함."}`]; if (R.bot.n) h.push(`로봇과 ${R.bot.n}판 겨루어 ${R.bot.w}판 이김.`); F.push(["놀이 습관", h]); return F;
+  const h = [`${R.most ? `가장 많이 한 게임은 ${R.most.d.name}(${R.most.n}판)임.` : "대결이나 꾸미기 놀이를 주로 함."}`]; if (R.bot.n) h.push(`로봇과 ${R.bot.n}판 겨루어 ${R.bot.w}판 이김.`); F.push(["놀이 습관", h]); return F;
 }
 /* 최근 12판 흐름. 낮을수록 좋은 게임은 뒤집어서 위쪽이 늘 좋은 기록 */
 function spark(o) {

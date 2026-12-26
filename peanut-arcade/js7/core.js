@@ -121,9 +121,11 @@ const fx = {
    start(A) → {update(dt), draw(ctx), down(x,y,id,ev), move(x,y,id), up(id), key(code), keyup(code)}
    A.stat = {ok, no, miss} 를 두면 정답률과 틀린 말이 보고서에 나온다. 별을 받는 점수는 report.js의 GOAL
    A: W, H, vs("friend"|"bot"), port(세로), hud(왼쪽,오른쪽), end(점수,덧붙일 말,쓴 글), win(이긴쪽,글,[그림,이름]) · music 배경음악 이름(sound.js의 TUNES), null이면 조용히
+   free: true 면 점수도 별도 없는 놀이 (life.js). tag()는 목록에 기록 대신 보이는 글
    write: true 면 글쓰기 게임 (write.js 설명 참고). A.ui 에 글 쓰는 칸을 만들고 focus()를 돌려준다 */
-const KINDS = [["순발력", "#17a79f"], ["집중력", "#1796a6"], ["두뇌 회전", "#1b86ad"], ["어휘력", "#1f75ac"], ["글쓰기", "#2463a6"], ["고전 아케이드", "#265398"], ["둘이서 대결", "#26438a"]];
-const SONG = ["quick", "focus", "brain", "words", "write", "arcade", "duel"]; // KINDS 순서대로 배경음악
+const KINDS = [["순발력", "#17a79f"], ["집중력", "#1796a6"], ["두뇌 회전", "#1b86ad"], ["어휘력", "#1f75ac"], ["글쓰기", "#2463a6"], ["고전 아케이드", "#265398"], ["둘이서", "#26438a"], ["꾸미기·키우기", "#17a79f"]];
+const SONG = ["quick", "focus", "brain", "words", "write", "arcade", "duel", "cozy"]; // KINDS 순서대로 배경음악
+const SHOW = [7, 0, 1, 2, 3, 4, 5, 6]; // 메뉴에 보이는 순서. 배경색은 위에서부터 KINDS의 색을 차례로 쓴다
 const GAMES = [];
 function game(g) { GAMES.push(Object.assign({music: SONG[g.kind], size: () => [360, 480], fmt: v => v + "점"}, g)); }
 

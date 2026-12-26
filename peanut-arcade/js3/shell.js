@@ -8,8 +8,15 @@
   /* 메뉴 */
   function shelves() {
     $("#shelves").innerHTML = KINDS.map(([n, c], k) => `<section class="shelf" id="k${k}" style="background:${c}"><div><h2>${n}</h2><div class="tiles">${GAMES.filter(d => d.kind === k).map(d => `<a class="tile" href="#${d.id}"><canvas width="288" height="168" data-i="${d.id}" aria-hidden="true"></canvas><div class="t"><h3>${d.name}</h3><p>${d.how}</p><p class="best">${d.duo ? "친구 또는 로봇과" : has(best(d)) ? `최고 ${d.fmt(best(d))} ${starRow(starsOf(d, best(d)))}` : "아직 기록 없음"}</p></div></a>`).join("")}</div></div></section>`).join(""); icons();
-    $("#jump").innerHTML = KINDS.map(([n], k) => `<button type="button" data-k="${k}">${n}</button>`).join("");
+    $("#jump").innerHTML = [["전체"], ...KINDS].map(([n], k) => `<button type="button" data-k="${k - 1}">${n}</button>`).join(""); only(pick);
   }
+  /* 위쪽 탭: 고른 종류만 보여 준다 (-1은 전체). 스크롤이 막힌 기기에서도 되도록 목록 자체를 바꾼다 */
+  let pick = -1;
+  function only(k) {
+    pick = k; $("#shelves").classList.toggle("one", k >= 0); document.querySelectorAll(".shelf").forEach((s, i) => s.hidden = k >= 0 && i !== k);
+    const J = $("#jump"); J.querySelectorAll("button").forEach(b => { const me = +b.dataset.k === k; b.setAttribute("aria-pressed", me); if (me) J.scrollLeft = b.offsetLeft - (J.clientWidth - b.offsetWidth) / 2; });
+  }
+  const toTop = () => scrollTo(0, pick >= 0 && state === "menu" ? $(".hero").offsetHeight : 0);
   const icons = () => document.querySelectorAll("canvas[data-i]").forEach(c => { const x = c.getContext("2d"); x.setTransform(3, 0, 0, 3, 0, 0); GAMES.find(d => d.id === c.dataset.i).icon(x); });
   document.fonts.load("16px Gal", "2땅콩").then(icons, () => {}); // 그림 속 숫자는 글꼴이 온 다음 다시 그린다
   const hc = $("#heroCv"), hx = hc.getContext("2d");
@@ -93,8 +100,8 @@
   document.querySelectorAll(".snds").forEach(d => { d.innerHTML = ["bgm", "sfx"].map(k => `<button class="btn sm snd" type="button" data-s="${k}" aria-label="${NAME[k]}"><svg viewBox="0 0 16 16" width="22" height="22" shape-rendering="crispEdges" aria-hidden="true"><path d="${ICON[k]}" fill="currentColor"/><path class="x" d="M1 1h2v2h2v2h2v2h2v2h2v2h2v2h2v2h-2v-2h-2v-2H9V9H7V7H5V5H3V3H1z" fill="#c2323a"/></svg><span>${NAME[k]}</span></button>`).join(""); });
   const sound = () => document.querySelectorAll(".snd").forEach(b => b.setAttribute("aria-pressed", DB[b.dataset.s])); sound();
   document.addEventListener("click", e => { const b = e.target.closest("button, a"); if (!b) return; if (b.dataset.s) { const k = b.dataset.s; DB[k] = !DB[k]; save(); sound(); wake(); if (k === "bgm" && !DB.bgm) BGM.cut(); if (k === "sfx") sfx.good(); b.blur(); } else if (!/^(start|friend|bot|resume)$/.test(b.dataset.a || "")) sfx.click(); });
-  document.addEventListener("visibilitychange", () => { if (document.hidden) { pause(); if (state === "run") bank(); } }); addEventListener("blur", pause); addEventListener("pagehide", bank); new ResizeObserver(() => { fit(); if (state === "ready" && !def.write && def.size(stage.clientWidth, stage.clientHeight)[0] !== A.W) intro(); }).observe(stage); addEventListener("hashchange", () => { route(); if (state === "menu" || state === "report") scrollTo(0, 0); });
-  $("#jump").addEventListener("click", e => { const b = e.target.closest("[data-k]"); if (b) $("#k" + b.dataset.k).scrollIntoView({behavior: RM ? "auto" : "smooth"}); });
+  document.addEventListener("visibilitychange", () => { if (document.hidden) { pause(); if (state === "run") bank(); } }); addEventListener("blur", pause); addEventListener("pagehide", bank); new ResizeObserver(() => { fit(); if (state === "ready" && !def.write && def.size(stage.clientWidth, stage.clientHeight)[0] !== A.W) intro(); }).observe(stage); addEventListener("hashchange", () => { route(); if (state === "menu" || state === "report") toTop(); });
+  $("#jump").addEventListener("click", e => { const b = e.target.closest("[data-k]"); if (b) { only(+b.dataset.k); scrollTo(0, $(".hero").offsetHeight); } });
   /* 폰에서 글자판이 올라오면 남은 높이에 맞춘다 */
   const vv = window.visualViewport; if (vv) { const f = () => { const kb = def && def.write && innerHeight - vv.height > 80; play.style.height = kb ? vv.height + "px" : ""; play.style.top = kb ? vv.offsetTop + "px" : ""; play.style.bottom = kb ? "auto" : ""; }; vv.addEventListener("resize", f); vv.addEventListener("scroll", f); }
   route();

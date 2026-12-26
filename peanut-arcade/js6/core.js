@@ -51,6 +51,8 @@ Object.assign(ART, {
       ".......nN.......",".......nN.......","......nnN.......","......nN........","......nN........","......nN........",".....nnNN.......","....nnnNNN......"],
  balloon:["................","......kkkk......","....kkttttkk....","...kttwwttttk...","..kttwwttttttk..","..ktwwtttttttk..",".kttwtttttttttk.",".ktttttttttttTk.",
       ".ktttttttttttTk.",".ktttttttttttTk.","..ktttttttttTk..","..kTtttttttTTk..","...kTTtttTTTk...","....kkTTTTkk....","......kkkk......","................"],
+ cup:["................","..kkkkkkkkkkkk..",".kkywyyyyyyYkk..","k.kywyyyyyyYk.k.","k.kywyyyyyyYk.k.","k.kywyyyyyyYk.k.",".kkywyyyyyyYkk..","..kkywyyyyYkk...",
+      "....kywyyYk.....",".....kyyYk......","......kYk.......","......kYk.......",".....kyyYk......","....knnnnnk.....","....kNNNNNk.....","....kkkkkkk....."],
  shoe:["................","................","................","...kkkkk........","...krrrk........","...krrrk........","...krrrkk.......","...krwrrkkk.....",
       "...krrwrrrrkk...","...krrrwrrrrrk..","...krrrrrrrrrrk.","...kwwwwwwwwwwk.","...kkkkkkkkkkkk.","................","................","................"],
  drop:["................",".......kk.......","......kbbk......","......kbbk......",".....kbbbbk.....",".....kbwbbk.....","....kbwbbbbk....","....kbwbbbbk....",

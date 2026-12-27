@@ -43,28 +43,28 @@ const boss = () => S.bosses.find(b => b.상태 === '전투') || S.bosses.find(b 
 const live = u => /^https:\/\/[^\s"'<>]+$/.test(u);
 
 const TABS = {
-  S: [['home', '마을'], ['notice', '알림장'], ['quest', '퀘스트'], ['learn', '배움'], ['shop', '상점'], ['bank', '은행'], ['boss', '보스'], ['voice', '의견함'], ['plan', '일정'], ['me', '내 방']],
-  T: [['inbox', '확인함'], ['gift', '보상 주기'], ['learn', '배움'], ['voice', '의견함'], ['tools', '교실 도구'], ['notice', '알림장'], ['plan', '일정·시간표'], ['quest', '퀘스트'], ['shop', '상점'], ['bank', '은행·물가'], ['boss', '보스'], ['people', '모험가'], ['setup', '설정·기록']]
+  S: [['home', '마을'], ['notice', '알림장'], ['wall', '담벼락'], ['quest', '퀘스트'], ['learn', '배움'], ['shop', '상점'], ['bank', '은행'], ['boss', '보스'], ['voice', '의견함'], ['plan', '일정'], ['me', '내 방']],
+  T: [['inbox', '확인함'], ['gift', '보상 주기'], ['learn', '배움'], ['voice', '의견함'], ['tools', '교실 도구'], ['notice', '알림장'], ['wall', '담벼락'], ['plan', '일정·시간표'], ['quest', '퀘스트'], ['shop', '상점'], ['bank', '은행·물가'], ['boss', '보스'], ['people', '모험가'], ['setup', '설정·기록']]
 };
-const SPOTS = [['home', 26, '내 방', 'me', 'people'], ['notice', 122, '알림장', 'notice', 'notice'], ['lib', 204, '배움', 'learn', 'learn'], ['clock', 304, '일정', 'plan', 'plan'], ['hall', 372, '퀘스트', 'quest', 'inbox'], ['shop', 494, '상점', 'shop', 'shop'], ['bank', 592, '은행', 'bank', 'bank'], ['gate', 696, '보스', 'boss', 'boss']];
+const SPOTS = [['home', 26, '내 방', 'me', 'people'], ['notice', 122, '알림장', 'notice', 'notice'], ['lib', 204, '배움', 'learn', 'learn'], ['clock', 304, '일정', 'plan', 'plan'], ['hall', 372, '퀘스트', 'quest', 'inbox'], ['shop', 494, '상점', 'shop', 'shop'], ['bank', 592, '은행', 'bank', 'bank'], ['gate', 696, '보스', 'boss', 'boss'], ['wall', 884, '담벼락', 'wall', 'wall']];
 
-const waits = k => !S || S.who !== 'T' ? 0 : k === 'inbox' ? S.asks.length + S.coupons.length : k === 'learn' ? S.learn.filter(r => r.상태 === '대기').length : k === 'voice' ? S.voices.filter(v => v.상태 === '새 의견').length : 0;
+const waits = k => !S || S.who !== 'T' ? 0 : k === 'inbox' ? S.asks.length + S.coupons.length : k === 'learn' ? S.learn.filter(r => r.상태 === '대기').length : k === 'voice' ? S.voices.filter(v => v.상태 === '새 의견').length : k === 'wall' ? S.walls.reduce((a, w) => a + w.대기, 0) : 0;
 
 const hasMenu = k => S.menu.includes(k), tabs = () => TABS[S.who].filter(([k]) => !S.menus.some(m => m[0] === k) || hasMenu(k));
 function render() {
   REG = []; const T = S && S.who === 'T'; if (S) title = S;
   $('#cls').innerHTML = `${esc(title.cls)}${title.hello ? `<small>${esc(title.hello)}</small>` : ''}`;
   $('#login').hidden = !!S; $('#main').hidden = !S; Town.sync();
-  if (!S) return;
+  if (!S) { wall = null; shots.clear(); return; }
   const made = T || S.me.nick; if (!T && !made) view = 'create'; else if (view === 'create' || !tabs().some(t => t[0] === view)) view = T ? 'inbox' : 'home';
   $('#hud').hidden = !made; $('nav').hidden = !made;
   const m = S.me;
   $('#hud').innerHTML = T ? `<div class="who"><b>길드 마스터 (선생님)</b><p class="mut">이번 주 ${+S.weekCount}명이 모험했습니다. 전체 ${+S.total}명</p></div><div class="acts"><button data-a="reload" class="sm">새로고침</button><button data-a="full" class="sm">전체 화면</button><button data-a="out" class="sm">나가기</button></div>`
     : made ? `<div class="face">${spr(heroCv(m), 2)}</div><div class="who"><b>${esc(m.nick)}</b> <span class="tag">${rank(m.lv.lv)} ${esc(m.job)}</span><div class="xp"><span>Lv.${m.lv.lv}</span><div class="bar"><i style="width:${m.lv.cur / m.lv.need * 100}%"></i></div><span>${m.lv.lv >= S.maxLv ? '최고 레벨' : m.lv.cur + '/' + m.lv.need}</span></div></div><span class="coin">${ic('골드', 3)}${+m.gold}</span><div class="acts"><button data-a="reload" class="sm">새로고침</button><button data-a="out" class="sm">나가기</button></div>` : '';
   $('nav').className = S.who; $('nav').style.setProperty('--n', tabs().length > 10 ? 7 : tabs().length); $('nav').innerHTML = tabs().map(([k, n]) => `<button data-v="${k}" class="${k === view ? 'on' : ''}" ${k === view ? 'aria-current="page"' : ''}>${n}${waits(k) ? `<i>${waits(k)}</i>` : ''}</button>`).join('');
-  $('#view').innerHTML = (T ? VT : VS)[view](); paint(); ifRun();
+  $('#view').innerHTML = (T ? VT : VS)[view](); paint(); ifRun(); wallUp();
 }
-function go(v) { view = v; if (S.who === 'S' || v !== 'gift') picked.clear(); render(); const n = $('nav button.on'); if (n) n.parentNode.scrollLeft = n.offsetLeft - 80; }
+function go(v) { view = v; if (v === 'wall') wall = null; if (S.who === 'S' || v !== 'gift') picked.clear(); render(); const n = $('nav button.on'); if (n) n.parentNode.scrollLeft = n.offsetLeft - 80; }
 
 /* 공용 조각 */
 const noticeRow = (n, T) => `<div class="row"><div class="t"><p><span class="tag ${esc(n.종류)}">${esc(n.종류)}</span> <span class="mut">${md(n.날짜)}${n.고정 ? ' · 고정' : ''}</span></p><h3>${esc(n.제목)}</h3><p class="pre">${esc(n.내용)}</p></div>${T ? '' : `<button class="sm chk ${n.ok ? 'on' : ''}" aria-pressed="${n.ok}" data-a="check" data-id="${esc(n.ID)}">${n.ok ? '✓ 확인함' : '확인'}</button>`}${T ? `<div class="acts"><button class="sm" data-a="seenBy" data-id="${esc(n.ID)}">확인 ${n.done.length}명</button><button class="sm" data-a="fNotice" data-id="${esc(n.ID)}">고치기</button><button class="sm" data-a="del" data-t="알림장" data-id="${esc(n.ID)}">지우기</button></div>` : ''}</div>`;
@@ -156,6 +156,87 @@ function indexChart(h) {
 const marketBox = T => { const m = S.market; return m.on ? `<div class="box"><div class="head"><h2>길드 마을 물가</h2><span class="tag">물가지수 ${+m.idx}</span></div>${indexChart(m.hist)}<p style="margin-top:12px">${m.idx > 100 ? '학생들 주머니에 골드가 많아 쿠폰 가격이 올랐습니다. 저금하거나 골드를 쓰면 주머니 골드가 줄어 다음 주 물가가 내려갈 수 있습니다.' : m.idx < 100 ? '학생들 주머니에 골드가 적어 쿠폰 가격이 내렸습니다.' : '물가가 기준과 같습니다.'} ${T ? '' : '물가는 월요일마다 한 번 바뀝니다.'}</p></div>` : T ? `<div class="box"><h2>길드 마을 물가</h2>${empty('물가를 쓰지 않고 있습니다. 쿠폰은 정한 가격 그대로 팔립니다.')}</div>` : ''; };
 const voiceRow = (v, T) => `<div class="row"><div class="t"><p><span class="tag ${v.상태 === '반영했어요' ? '승인' : v.상태 === '새 의견' ? '' : '매주'}">${esc(v.상태)}</span> <span class="mut">${T ? nm(v.no) + ' · ' : v.mine ? '내 의견 · ' : ''}${md(v.시각.slice(0, 10))}${v.공개 ? ' · 모두에게 공개' : T || v.mine ? ' · 선생님만 봄' : ''}</span></p><p class="pre">${esc(v.내용)}</p>${v.답글 ? `<p class="say"><b>선생님</b> ${esc(v.답글)}</p>` : ''}</div><div class="acts">${T ? `${v.공개 ? `<span class="tag">공감 ${v.n}</span>` : ''}<button class="sm go" data-a="fVoice" data-id="${esc(v.ID)}">답하기</button><button class="sm" data-a="del" data-t="의견" data-id="${esc(v.ID)}">지우기</button>` : v.공개 ? `<button class="sm ${v.my ? 'on' : ''}" aria-pressed="${v.my}" data-a="agree" data-id="${esc(v.ID)}">공감 ${v.n}</button>` : ''}</div></div>`;
 
+/* ───────── 담벼락: 사진, 글, 링크를 붙이고 바로 아래에 댓글을 답니다 ───────── */
+let wall = null, comp = null, wallTouch = 0; const shots = new Map(), words = {};
+const PAPER = ['하양', '노랑', '분홍', '하늘', '연두', '보라'];
+const wallNo = c => Math.max(0, S.wallColors.indexOf(c)), when = t => t.slice(0, 10) === S.today ? t.slice(11) : md(t.slice(0, 10));
+const author = p => { const f = wall.faces[p.by]; return p.by === -1 ? '<b>선생님</b>' : !f ? '<b>떠난 모험가</b>' : `${mark(f)}<b>${S.who === 'T' ? nm(p.no) : esc(f.nick || '모험가')}</b>`; };
+const site = u => { const h = u.replace(/^https:\/\/(www\.)?/, '').split(/[\/?#]/)[0]; return ([[/youtu/, '유튜브'], [/drive\.google|docs\.google/, '구글 드라이브'], [/canva/, '캔바'], [/padlet/, '패들렛'], [/naver/, '네이버']].find(x => x[0].test(h)) || [0, h])[1]; };
+function wallList(T) {
+  return `<div class="head light"><h2>담벼락</h2>${T ? '<button class="go" data-a="fWall">담벼락 만들기</button>' : ''}</div><div class="walls">${S.walls.map(w => `<div class="wcard"><button class="face w${wallNo(w.색)}" data-a="openWall" data-id="${esc(w.ID)}"><i></i><i></i><i></i><span class="t"><b>${esc(w.제목)}</b><small>쪽지 ${+w.수}장${w.최근 ? ' · ' + when(w.최근) : ''}</small></span></button><div class="foot"><p>${esc(w.설명)}</p>${!w.열림 ? '<span class="tag">보기만 가능</span>' : ''}${T && w.대기 ? `<span class="tag 다시">확인할 쪽지 ${+w.대기}장</span>` : ''}${T ? `<div class="acts"><button class="sm" data-a="fWall" data-id="${esc(w.ID)}">고치기</button><button class="sm" data-a="dropWall" data-id="${esc(w.ID)}">지우기</button></div>` : ''}</div></div>`).join('')}</div>${S.walls.length ? '' : `<div class="box">${empty(T ? '첫 담벼락을 만들어 보세요. 예: 모둠 발표 자료, 식물 관찰 사진' : '선생님이 담벼락을 만들면 여기에 나옵니다.')}</div>`}`;
+}
+function noteCard(p, T) {
+  const w = wall, can = T || w.open, src = shots.get(p.photo);
+  return `<article class="memo c${+p.color} ${p.st !== '공개' ? 'dim' : ''}" data-post="${esc(p.ID)}">${p.st !== '공개' ? `<p class="tag 다시">${p.st === '대기' ? '선생님 확인 전' : '선생님이 가린 쪽지'}</p>` : ''}${p.photo ? `<button class="shot" data-a="zoom" data-id="${esc(p.photo)}" aria-label="사진 크게 보기"><img data-photo="${esc(p.photo)}" ${src ? `src="${esc(src)}"` : ''} alt="${esc(p.title || '쪽지 사진')}"></button>` : ''}${p.title ? `<h3>${esc(p.title)}</h3>` : ''}${p.text ? `<p class="pre">${esc(p.text)}</p>` : ''}${p.link && live(p.link) ? `<a class="linkto" href="${esc(p.link)}" target="_blank" rel="noopener"><b>${esc(site(p.link))}</b><span>${esc(p.link.replace(/^https:\/\//, ''))}</span></a>` : ''}
+    <div class="from"><span>${author(p)} <small>${when(p.at)}</small></span><button class="heart ${p.my ? 'on' : ''}" data-a="heart" data-id="${esc(p.ID)}" aria-pressed="${p.my}" aria-label="좋아요 ${+p.hearts}개" ${can ? '' : 'disabled'}>${p.my ? '♥' : '♡'} ${+p.hearts}</button></div>
+    ${p.talk.length ? `<div class="talks">${p.talk.map(c => `<p>${author(c)} ${esc(c.text)}${c.mine || T ? `<button class="x" data-a="dropTalk" data-id="${esc(c.ID)}" aria-label="댓글 지우기">×</button>` : ''}</p>`).join('')}</div>` : ''}
+    ${can && (T || w.canTalk) ? `<form class="talk" data-id="${esc(p.ID)}"><input maxlength="200" aria-label="댓글" placeholder="댓글 달기" autocomplete="off" value="${esc(words[p.ID] || '')}"><button class="sm" aria-label="댓글 올리기">올리기</button></form>` : ''}
+    ${(p.mine && can) || T ? `<div class="tools">${T && p.st !== '공개' ? `<button data-a="showPost" data-x="1" data-id="${esc(p.ID)}">보이기</button>` : T && !p.mine ? `<button data-a="showPost" data-id="${esc(p.ID)}">가리기</button>` : ''}${p.mine ? `<button data-a="editPost" data-id="${esc(p.ID)}">고치기</button>` : ''}<button data-a="dropPost" data-id="${esc(p.ID)}">지우기</button></div>` : ''}</article>`;
+}
+function wallView(T) {
+  if (!wall) return wallList(T);
+  if (!wall.posts) return `<div class="box">${empty('담벼락을 여는 중입니다.')}</div>`;
+  const w = wall, can = T || w.open, wide = $('#main').clientWidth || innerWidth, n = Math.max(1, Math.min(4, Math.floor((wide - 40) / 262))), cols = w.cols.length ? w.cols.map((c, i) => [c, w.posts.filter(p => p.col === i)]) : Array.from({ length: n }, (_, i) => ['', w.posts.filter((p, j) => j % n === i)]);
+  return `<div class="box wallhead"><button class="sm" data-v="wall">← 목록</button><div class="t"><h2>${esc(w.title)}</h2>${w.desc ? `<p>${esc(w.desc)}</p>` : ''}</div>${can ? '<button class="go" data-a="newPost">+ 붙이기</button>' : '<span class="tag">보기만 가능</span>'}</div>
+  <div class="surface w${wallNo(w.color)}"><div class="cols ${w.cols.length ? 'named' : ''}" style="--c:${cols.length}">${cols.map(([c, l], i) => `<section>${c ? `<div class="chead"><h3>${esc(c)}</h3>${can ? `<button class="sm" data-a="newPost" data-x="${i}" aria-label="${esc(c)} 칸에 붙이기">+</button>` : ''}</div>` : ''}${l.map(p => noteCard(p, T)).join('')}</section>`).join('')}</div>${w.posts.length ? '' : `<p class="empty">${can ? '아직 비어 있습니다. [+ 붙이기]를 누르거나 사진을 이곳에 끌어 놓으세요.' : '붙은 쪽지가 없습니다.'}</p>`}</div>${can ? '<button class="go fab" data-a="newPost" aria-label="쪽지 붙이기">+</button>' : ''}`;
+}
+/* 화면에 보이는 사진부터 몇 장씩 모아 불러옴 */
+let want = new Set(), wantT = 0; const spot = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { spot.unobserve(e.target); want.add(e.target.dataset.photo); clearTimeout(wantT); wantT = setTimeout(fetchPics, 50); } }), { rootMargin: '300px' });
+async function fetchPics() {
+  const ids = [...want].filter(i => !shots.has(i)); want = new Set();
+  for (let i = 0; i < ids.length; i += 4) { const part = ids.slice(i, i + 4); let r = {}; try { r = await call('photos', { ids: part }); } catch (e) { }
+    part.forEach(id => { if (r[id] && /^data:image\/jpeg;base64,/.test(r[id])) shots.set(id, r[id]); $$('img[data-photo]').filter(m => m.dataset.photo === id).forEach(m => { if (shots.has(id)) m.src = shots.get(id); else { m.alt = '사진을 불러오지 못했습니다. 새로고침해 주세요.'; m.classList.add('bad'); } }); }); }
+}
+function wallUp() { spot.disconnect(); $$('img[data-photo]:not([src])').forEach(m => spot.observe(m)); }
+function wallDraw(r) {
+  const side = $('.cols') ? $('.cols').scrollLeft : 0, id = document.activeElement && document.activeElement.closest('form.talk') ? document.activeElement.closest('form.talk').dataset.id : '';
+  wall = r; const s = S.walls.find(x => x.ID === r.ID); if (s) { s.수 = r.posts.filter(p => p.st === '공개').length; if (S.who === 'T') s.대기 = r.posts.filter(p => p.st === '대기').length; }
+  render(); if ($('.cols')) $('.cols').scrollLeft = side; if (id) { const f = $$('form.talk').find(x => x.dataset.id === id); if (f) $('input', f).focus({ preventScroll: true }); }
+}
+async function wallDo(job, done) {
+  if (busy || !wall) return false; busy = true; wallTouch = Date.now(); document.body.classList.add('busy'); const id = wall.ID;
+  try { const r = await job(id) || await call('wall', { id }); if (wall && wall.ID === id && view === 'wall') wallDraw(r); if (done) toast(done); return true; }
+  catch (e) { toast(e.message); return false; } finally { busy = false; document.body.classList.remove('busy'); }
+}
+/* 사진을 가볍게 줄임. 다시 그리는 과정에서 찍은 장소 정보도 사라짐 */
+async function shrink(file) {
+  let b; try { b = await createImageBitmap(file); } catch (e) { throw Error('열 수 없는 사진입니다. JPG나 PNG로 바꾸어 올려 주세요.'); }
+  const c = document.createElement('canvas'), x = c.getContext('2d');
+  for (const side of [1280, 1024, 800, 600, 400]) { const k = Math.min(1, side / Math.max(b.width, b.height)); c.width = Math.max(1, Math.round(b.width * k)); c.height = Math.max(1, Math.round(b.height * k)); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(b, 0, 0, c.width, c.height);
+    for (const q of [.8, .65, .5]) { const d = c.toDataURL('image/jpeg', q); if (d.length < 134000) return d; } }
+  throw Error('사진이 너무 복잡합니다. 다른 사진을 골라 주세요.');
+}
+async function takeFile(f) {
+  if (!f) return; if (!/^image\//.test(f.type)) return toast('사진만 바로 올릴 수 있습니다. 한글이나 PDF는 구글 드라이브에 올리고 링크를 붙여 주세요.');
+  try { const d = await shrink(f); if (!comp) compose({}); comp.photo = d; showPic(); } catch (e) { toast(e.message); }
+}
+function showPic() { const d = $('#drop'); if (!d) return; const src = comp.photo === undefined ? shots.get(comp.old) : comp.photo; $('img', d).hidden = !src; if (src) $('img', d).src = src; $('p', d).hidden = !!src; $('#noPic').hidden = !src; }
+function compose(o, post) {
+  comp = { photo: undefined, old: post ? post.photo : '', color: post ? post.color : Math.floor(Math.random() * 6) }; const w = wall;
+  const d = ask(`<h2>${post ? '쪽지 고치기' : '쪽지 붙이기'}</h2><label id="drop" tabindex="0"><img alt="고른 사진" hidden><p><b>사진 넣기</b><br>누르거나 끌어 놓으세요. 복사한 사진은 Ctrl+V로 붙입니다.</p><input id="cFile" type="file" accept="image/*"></label><button type="button" class="sm" id="noPic" hidden>사진 빼기</button>
+    <label>제목 (없어도 됩니다)<input id="cTitle" maxlength="60" value="${esc(post ? post.title : '')}"></label><label>글<textarea id="cText" maxlength="1000" placeholder="나누고 싶은 이야기를 적어 보세요">${esc(post ? post.text : '')}</textarea></label><label>링크<input id="cLink" maxlength="500" inputmode="url" placeholder="https://" value="${esc(post ? post.link : o.link || '')}"></label>
+    ${w.cols.length ? `<label>붙일 칸<select id="cCol">${w.cols.map((c, i) => `<option value="${i}" ${i === (post ? post.col : +o.col || 0) ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select></label>` : ''}<div class="pick" id="cColor" role="group" aria-label="쪽지 색">${PAPER.map((n, i) => `<button type="button" class="sw c${i}" data-c="${i}" aria-label="${n}" aria-pressed="${i === comp.color}"></button>`).join('')}</div>${w.check && S.who !== 'T' ? '<p class="mut">선생님이 확인하면 친구들에게 보입니다.</p>' : ''}${YN(post ? '저장' : '붙이기')}`,
+  () => { let link = $('#cLink').value.trim(); if (link && !/^[a-z]+:/i.test(link)) link = 'https://' + link;
+    const v = { wall: w.ID, ID: post ? post.ID : '', title: $('#cTitle').value, text: $('#cText').value, link, col: $('#cCol') ? +$('#cCol').value : 0, color: comp.color }, pic = comp.photo;
+    return wallDo(async id => { if (pic) v.photo = comp.up = comp.up || await call('upload', { wall: id, data: pic }); else if (pic === '') v.photo = ''; return call('post', v); }, post ? '쪽지를 고쳤습니다.' : '붙였습니다.'); });
+  $('#cFile').onchange = e => { comp.up = ''; takeFile(e.target.files[0]); }; $('#noPic').onclick = () => { comp.photo = ''; comp.up = ''; $('#cFile').value = ''; showPic(); };
+  $('#cColor').onclick = e => { const c = e.target.dataset.c; if (c === undefined) return; comp.color = +c; $$('#cColor button').forEach(b => b.setAttribute('aria-pressed', b.dataset.c === c)); };
+  d.addEventListener('close', () => { comp = null; }, { once: true }); showPic(); if (!post && innerWidth > 760) $('#cText').focus();
+}
+const canPin = () => S && view === 'wall' && wall && wall.posts && (S.who === 'T' || wall.open) && (comp || !$('dialog[open]'));
+document.addEventListener('paste', e => { if (!canPin()) return; const f = [...e.clipboardData.files].find(x => /^image\//.test(x.type)); if (f) { e.preventDefault(); if (comp) comp.up = ''; return takeFile(f); }
+  const t = e.clipboardData.getData('text').trim(); if (!comp && !/INPUT|TEXTAREA/.test(document.activeElement.tagName) && live(t)) { e.preventDefault(); compose({ link: t }); } });
+document.addEventListener('dragover', e => { if (canPin()) { e.preventDefault(); document.body.classList.add('drag'); } });
+document.addEventListener('dragleave', e => { if (!e.relatedTarget) document.body.classList.remove('drag'); });
+document.addEventListener('drop', e => { document.body.classList.remove('drag'); if (!canPin()) return; e.preventDefault(); if (comp) comp.up = ''; const f = e.dataTransfer.files[0], u = e.dataTransfer.getData('text/uri-list'); if (f) takeFile(f); else if (live(u) && !comp) compose({ link: u }); });
+document.addEventListener('input', e => { const f = e.target.closest('form.talk'); if (f) words[f.dataset.id] = e.target.value; });
+document.addEventListener('submit', async e => { const f = e.target.closest('form.talk'); if (!f) return; e.preventDefault(); const id = f.dataset.id, text = (words[id] || '').trim(); if (!text) return; const was = words[id]; words[id] = ''; if (!await wallDo(() => call('talk', { id, text }))) words[id] = was; });
+let wideWas = 0; addEventListener('resize', () => { if (view === 'wall' && wall && wall.posts && !wall.cols.length && Math.abs(innerWidth - wideWas) > 60 && !comp) { wideWas = innerWidth; render(); } });
+/* 친구가 붙인 쪽지를 25초마다 가져옴. 글을 쓰는 중이거나 10분 동안 쓰지 않으면 쉼 */
+['pointerdown', 'keydown'].forEach(k => document.addEventListener(k, () => { wallTouch = Date.now(); }));
+setInterval(async () => { const a = document.activeElement; if (!S || view !== 'wall' || !wall || !wall.posts || busy || document.hidden || $('dialog[open]') || (a && /INPUT|TEXTAREA/.test(a.tagName) && a.value) || Date.now() - wallTouch > 6e5) return;
+  const id = wall.ID; try { const r = await call('wall', { id }); if (view === 'wall' && wall && wall.ID === id && !busy && !$('dialog[open]') && JSON.stringify(r) !== JSON.stringify(wall)) wallDraw(r); } catch (e) { } }, 25000);
+
 /* ───────── 학생 화면 ───────── */
 let draft = { hair: 0, hc: 0, skin: 0, cloth: 0, job: '기사' };
 const looks = (d, withJob) => `${withJob ? `<h3>직업</h3><div class="pick">${S.jobs.map(j => `<button class="sm ${d.job === j ? 'on' : ''}" data-a="dr" data-k="job" data-x="${j}">${j}</button>`).join('')}</div>` : ''}
@@ -197,6 +278,7 @@ const VS = {
     <div class="stack2"><div class="box"><h2>쿠폰 주머니</h2>${hold.map(c => `<div class="row"><div class="t"><h3>${esc(c.이름)}</h3><p class="mut">${esc(c.시각.slice(0, 10))} 구입</p></div>${c.상태 === '보유' ? `<button class="sm go" data-a="use" data-id="${esc(c.ID)}">사용하기</button>` : '<span class="tag 매주">선생님 확인 중</span>'}</div>`).join('') || empty('가지고 있는 쿠폰이 없습니다.')}</div>
     <div class="box"><h2>성장 기록</h2>${S.log.map(l => `<div class="row">${l.능력 ? ic(l.능력, 2) : ''}<div class="t"><p>${esc(l.내용)}</p><p class="mut">${esc(l.시각.slice(5))}</p></div><span class="px">+${+l.경험치}</span></div>`).join('') || empty('첫 기록을 기다리고 있습니다.')}</div></div></div><div class="stack2" style="margin-top:14px">${closet()}${badgeBox()}</div>`;
   },
+  wall: () => wallView(false),
   plan: () => plan(false)
 };
 function plan(T) {
@@ -239,6 +321,7 @@ const VT = {
   gift: () => `<div class="two"><div class="box"><div class="head"><h2>모험가 고르기</h2><button class="sm" data-a="pickAll">${picked.size ? '모두 해제' : '모두 선택'}</button></div><div class="people">${S.students.filter(s => s.on).map(s => `<button class="${picked.has(s.no) ? 'on' : ''}" aria-pressed="${picked.has(s.no)}" data-a="pk" data-id="${s.no}">${s.job ? spr(heroCv(s), 1.5) : ''}<span>${nm(s.no)}</span></button>`).join('')}</div></div>
     <div class="box"><h2 style="margin-bottom:10px">보상 정하기</h2><div class="pick">${PRAISE.map(([t, k]) => `<button class="sm" data-a="pr" data-x="${t}" data-k="${k}">${t}</button>`).join('')}</div><label>칭찬 내용<input id="gText" maxlength="60" value="${esc(giftForm.text)}" placeholder="학생의 성장 기록에 남습니다"></label><label>능력<select id="gStat">${S.stats.map(k => `<option ${k === giftForm.stat ? 'selected' : ''}>${k}</option>`).join('')}</select></label><div class="two"><label>경험치<input id="gXp" type="number" min="0" max="500" value="${+giftForm.xp}"></label><label>골드<input id="gGold" type="number" min="0" max="500" value="${+giftForm.gold}"></label></div><button class="go" data-a="gift" ${picked.size ? '' : 'disabled'}>${picked.size}명에게 보상 주기</button><p class="mut" style="margin-top:12px">차감 기능은 두지 않았습니다. 잘못 준 보상은 [설정·기록]에서 취소할 수 있습니다.</p></div>${payBox()}</div>`,
   notice: () => `<div class="box"><div class="head"><h2>알림장</h2><button class="go" data-a="fNotice">새로 쓰기</button></div>${S.notices.map(n => noticeRow(n, true)).join('') || empty('첫 알림장을 써 보세요.')}</div>${fileBox(true)}`,
+  wall: () => wallView(true),
   plan: () => plan(true),
   quest: () => `<div class="box"><div class="head"><h2>퀘스트 관리</h2><button class="go" data-a="fQuest">퀘스트 만들기</button></div><p class="mut">[자동]으로 정하면 선생님 확인 없이 바로 보상합니다. 간단한 습관 퀘스트에 쓰면 확인할 양이 줄어듭니다.</p>${S.quests.map(q => `<div class="row" style="${q.사용 ? '' : 'opacity:.6'}">${ic(q.능력, 3)}<div class="t"><h3>${esc(q.제목)} <span class="tag ${esc(q.주기.replace(' ', ''))}">${esc(q.주기)}</span> ${q.자동 ? '<span class="tag 승인">자동</span>' : ''} ${q.사용 ? '' : '<span class="tag">숨김</span>'}</h3><p>${esc(q.설명)}</p><p class="mut">${esc(q.능력)} · ${+q.경험치} 경험치 · ${+q.골드} 골드</p></div><div class="acts"><button class="sm" data-a="fQuest" data-id="${esc(q.ID)}">고치기</button><button class="sm" data-a="del" data-t="퀘스트" data-id="${esc(q.ID)}">지우기</button></div></div>`).join('')}</div>`,
   shop: () => `<div class="box"><div class="head"><h2>쿠폰 상점 관리</h2><div class="acts"><button data-a="open">${S.shopOpen ? '상점 닫기' : '상점 열기'}</button><button class="go" data-a="fGoods">상품 만들기</button></div></div><p class="mut">하루 신청 한도까지 꾸준히 하면 일주일에 약 100~150골드를 모읍니다. 꾸미기 장비는 항상 판매합니다.${S.market.on ? ` 아래는 기준 가격이며, 학생에게는 이번 주 물가 ${+S.market.idx}%를 반영한 가격으로 보입니다.` : ''}</p>${S.shop.map(g => `<div class="row" style="${g.사용 ? '' : 'opacity:.6'}">${spr(picCv(picOf(g.이름, g.그림)), 2)}<span class="coin" style="width:78px">${ic('골드')}${+g.가격}</span><div class="t"><h3>${esc(g.이름)} ${g.사용 ? '' : '<span class="tag">숨김</span>'}</h3><p>${esc(g.설명)}</p><p class="mut">${g.주간제한 > 0 ? '1인당 주 ' + +g.주간제한 + '회' : '횟수 제한 없음'} · ${g.재고 < 0 ? '수량 제한 없음' : '남은 수량 ' + +g.재고}</p></div><div class="acts"><button class="sm" data-a="fGoods" data-id="${esc(g.ID)}">고치기</button><button class="sm" data-a="del" data-t="상점" data-id="${esc(g.ID)}">지우기</button></div></div>`).join('')}</div>`,
@@ -261,7 +344,7 @@ const VT = {
 
 /* ───────── 대화 상자 ───────── */
 function ask(html, onOk) {
-  const d = $('#dlg'); d.innerHTML = `<form method="dialog">${html}</form>`; paint(d);
+  const d = $('#dlg'); d.className = ''; d.innerHTML = `<form method="dialog">${html}</form>`; paint(d);
   $('form', d).onsubmit = async e => { e.preventDefault(); const b = e.submitter; if (b && b.value === 'no') return d.close(); if (busy) return; if (!onOk || await onOk(d) !== false) d.close(); };
   if (!d.open) d.showModal(); return d;
 }
@@ -345,6 +428,16 @@ const DO = {
   badge: e => act('pin', { id: e.id }),
   menu: e => { const off = hasMenu(e.id), next = off ? S.menu.filter(k => k !== e.id) : S.menu.concat(e.id), go = () => act('settings', { menu: next }, off ? '메뉴를 껐습니다.' : '메뉴를 켰습니다.');
     off && e.id === 'bank' ? sure('은행 끄기', '학생이 저금하고 투자한 골드는 모두 주머니로 돌아가고, 목표 저축은 비워집니다. 물가도 쓰지 않습니다.', '끄기', go) : go(); },
+  openWall: async e => { if (busy) return; view = 'wall'; wall = { ID: e.id }; render(); wallTouch = Date.now(); if (!await wallDo(id => call('wall', { id }))) { wall = null; render(); } scrollTo({ top: $('nav').offsetTop - 8 }); },
+  newPost: e => compose({ col: e.x || 0 }),
+  editPost: e => compose({}, wall.posts.find(p => p.ID === e.id)),
+  dropPost: e => sure('쪽지 지우기', '사진과 댓글도 함께 지워지며 되돌릴 수 없습니다.', '지우기', () => wallDo(() => call('dropPost', { id: e.id }), '지웠습니다.')),
+  heart: e => wallDo(() => call('heart', { id: e.id })),
+  dropTalk: e => sure('댓글 지우기', '이 댓글을 지웁니다.', '지우기', () => wallDo(() => call('dropTalk', { id: e.id }), '지웠습니다.')),
+  showPost: e => wallDo(() => call('showPost', { id: e.id, on: !!e.x }), e.x ? '모두에게 보입니다.' : '쓴 학생과 선생님만 볼 수 있습니다.'),
+  zoom: e => { if (!shots.has(e.id)) return; ask(`<img class="big" src="${esc(shots.get(e.id))}" alt="크게 본 사진"><div class="acts"><button value="no">닫기</button></div>`).className = 'wide'; },
+  fWall: e => { const w = e.id && by(S.walls, e.id); form(w ? '담벼락 고치기' : '담벼락 만들기', [['제목', '이름', 'text', 40], ['설명', '안내 글', 'text', 200], ['칸', '나눌 칸 (쉼표로 구분, 비우면 자유롭게 붙입니다. 예: 1모둠, 2모둠)', 'text', 200], ['색', '배경', 'sel', S.wallColors], ['댓글', '학생 댓글 받기', 'ck'], ['확인', '학생 쪽지는 선생님이 확인한 뒤 보이기', 'ck'], ['열림', '열어 두기 (끄면 학생은 보기만 합니다)', 'ck']], w || { 색: S.wallColors[0], 댓글: true, 열림: true }, v => act('saveWall', { ID: e.id, ...v }, '저장했습니다.')); },
+  dropWall: e => sure('담벼락 지우기', '쪽지, 댓글, 사진이 모두 지워지며 되돌릴 수 없습니다.', '지우기', () => act('dropWall', { id: e.id }, '지웠습니다.')),
   saveInv: () => act('settings', { invest: $('#iOn').checked, investMax: $('#iMax').value }, '저장했습니다.'),
   fQuote: () => form('시세 직접 넣기', S.quotes.map(q => [q.id, `${esc(q.name)} 지수`, 'number', [1, 9999999]]), Object.fromEntries(S.quotes.map(q => [q.id, q.now || ''])), v => act('setQuotes', { v }, '시세를 저장했습니다.')),
   saveBank: () => act('settings', { rate: $('#bRate').value, cap: $('#bCap').value, market: $('#bOn').checked, ...($('#bBase') ? { base: $('#bBase').value } : {}) }, '저장했습니다. 기준 골드는 다음 월요일 물가부터 반영됩니다.'),
@@ -392,12 +485,12 @@ async function signIn(a, d) {
 
 /* ───────── 마을 풍경 ───────── */
 const Town = (() => {
-  const W = 900, H = 176, G = 140, cv = $('#scene'), x = cv.getContext('2d'), signs = $('#signs'); let k = 3, vw = 400, cam = 0, folk = [], hero = null, flakes = [], t = 0, sea, bg, near;
+  const W = 990, H = 176, G = 140, cv = $('#scene'), x = cv.getContext('2d'), signs = $('#signs'); let k = 3, vw = 400, cam = 0, folk = [], hero = null, flakes = [], t = 0, sea, bg, near;
   const tint = m => { sea = season(m); const far = document.createElement('canvas'); far.width = W; far.height = H; const c = far.getContext('2d'), R = (a, b, w, h, col) => { c.fillStyle = col; c.fillRect(a, b, w, h); };
     const [a, b] = sea.sky; for (let i = 0; i < 9; i++) { const mix = i / 8, p = h => [1, 3, 5].map(j => parseInt(h.slice(j, j + 2), 16)), A = p(a), B = p(b); R(0, i * 14, W, 14, `rgb(${A.map((v, j) => Math.round(v + (B[j] - v) * mix)).join()})`); }
     for (let i = 0; i < W; i++) { const h1 = 52 + Math.round(16 * Math.sin(i / 47) + 9 * Math.sin(i / 19 + 1)), h2 = 34 + Math.round(9 * Math.sin(i / 31 + 2) + 4 * Math.sin(i / 11)); R(i, G - h1 - 14, 1, h1 + 20, tone(sea.sky[0], -.12)); if (h1 > 66) R(i, G - h1 - 14, 1, h1 - 64 + (i % 3), '#ffffff'); R(i, G - h2 - 4, 1, h2 + 10, sea.hill); R(i, G - h2 - 4, 1, 2, tone(sea.hill, .3)); }
     bg = far; const f = document.createElement('canvas'); f.width = W; f.height = H; const g = f.getContext('2d'), Q = (a, b, w, h, col) => { g.fillStyle = col; g.fillRect(a, b, w, h); };
-    const trees = [tree(sea.leaf, 1), tree(sea.leaf, 0)];[[-14, 0], [92, 1], [176, 1], [276, 0], [344, 0], [466, 1], [562, 0], [668, 1], [800, 0], [862, 1]].forEach(([p, s]) => g.drawImage(trees[s], p, G - 56 + s * 2));
+    const trees = [tree(sea.leaf, 1), tree(sea.leaf, 0)];[[-14, 0], [92, 1], [176, 1], [276, 0], [344, 0], [466, 1], [562, 0], [668, 1], [800, 0], [862, 1], [962, 0]].forEach(([p, s]) => g.drawImage(trees[s], p, G - 56 + s * 2));
     Q(0, G, W, H - G, sea.grass); for (let i = 0; i < W; i += 4) { const h = (i * 7 % 5) >> 1; Q(i, G - h, 2, h, sea.grass); Q(i + 2, G + 2, 2, 1, sea.g2); }
     Q(0, G + 8, W, 22, '#d9b98a'); Q(0, G + 8, W, 1, '#b8946a'); Q(0, G + 29, W, 2, '#b8946a'); for (let i = 0; i < W; i += 13) { Q(i, G + 12 + i * 5 % 14, 5, 2, '#c7a474'); Q(i + 6, G + 17 + i * 3 % 9, 3, 1, '#ecd2a8'); } Q(0, H - 5, W, 5, tone(sea.g2, -.12)); for (let i = 0; i < W; i += 3) Q(i, H - 5 - i * 11 % 3, 2, 3, tone(sea.g2, -.12));
     SPOTS.forEach(([id, px]) => { const h = houseCv(id); Q(px + 4, G + 1, h.width - 8, 4, tone(sea.g2, -.2)); g.drawImage(h, px, G + 3 - h.height); if (m === 12 || m < 3) { for (let i = 6; i < h.width - 6; i += 2) { const d = g.getImageData(px + i, 0, 1, G).data; for (let y = 0; y < G; y++) if (d[y * 4 + 3] && d[y * 4] < 60 && y > G - h.height - 2) { Q(px + i, y - 1, 2, 3, '#ffffff'); break; } } } });
@@ -405,7 +498,7 @@ const Town = (() => {
     near = f; flakes = sea.fall ? Array.from({ length: 34 }, (_, i) => ({ x: i * 53 % W, y: i * 37 % H, s: .25 + i % 4 * .12 })) : []; };
   const labels = () => {
     const T = S && S.who === 'T'; signs.innerHTML = (S && (T || S.me.nick) ? SPOTS.map(([id, px, n, vs, vt], i) => { const v = T ? vt : vs; if (!tabs().some(t => t[0] === v)) return ''; const name = T ? TABS.T.find(q => q[0] === vt)[1] : n, c = T ? waits(vt) : 0; return `<button data-i="${i}" class="${v === view ? 'on' : ''}">${name}${c ? `<i>${c}</i>` : ''}</button>`; }).join('') : '') + folk.map(f => `<span class="${f.me ? 'me' : ''}">${esc(f.d.nick)}</span>`).join('');
-    folk.forEach((f, i) => { f.el = signs.querySelectorAll('span')[i]; f.w = f.el.offsetWidth; }); $$('button', signs).forEach(b => { const q = SPOTS[b.dataset.i], h = houseCv(q[0]); b._x = q[1] + h.width / 2; b._y = Math.max(24, G + 3 - h.height + { notice: 14, clock: 44, hall: 34, shop: 6, gate: 24, home: 16, lib: 16, bank: 40 }[q[0]]); b._w = b.offsetWidth; b.onclick = () => { walk(b._x); go(S.who === 'T' ? q[4] : q[3]); }; }); };
+    folk.forEach((f, i) => { f.el = signs.querySelectorAll('span')[i]; f.w = f.el.offsetWidth; }); $$('button', signs).forEach(b => { const q = SPOTS[b.dataset.i], h = houseCv(q[0]); b._x = q[1] + h.width / 2; b._y = Math.max(24, G + 3 - h.height + { notice: 14, clock: 44, hall: 34, shop: 6, gate: 24, home: 16, lib: 16, bank: 40, wall: 4 }[q[0]]); b._w = b.offsetWidth; b.onclick = () => { walk(b._x); go(S.who === 'T' ? q[4] : q[3]); }; }); };
   const walk = px => { if (hero) hero.to = Math.max(12, Math.min(W - 12, px)); else cam = px - vw / 2; };
   function sync() {
     const list = !S ? [] : (S.me && S.me.nick ? [{ ...S.me, me: 1 }] : []).concat(S.mates || []);

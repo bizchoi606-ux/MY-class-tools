@@ -4,7 +4,7 @@ const makeGas = require('../demo/shim.js'), seed = require('../demo/seed.js');
 const src = fs.readFileSync(path.join(__dirname, '../src/Code.gs'), 'utf8');
 function boot() {
   const g = makeGas(), names = ['SpreadsheetApp', 'PropertiesService', 'CacheService', 'LockService', 'HtmlService', 'Utilities'];
-  const G = new Function(...names, src + '\nreturn {api,setup_,newYear_,rows_,add_,touch_,set_,get_,flush_,uid_,shift_,today_,monday_,periodKey_,level_,find_,JOBS,STATS,menuNewYear,reset(){MEMO={}}};')(...names.map(n => g[n]));
+  const G = new Function(...names, src + '\nreturn {api,savePhoto_,setup_,newYear_,rows_,add_,touch_,set_,get_,flush_,uid_,shift_,today_,monday_,periodKey_,level_,find_,JOBS,STATS,menuNewYear,reset(){MEMO={}}};')(...names.map(n => g[n]));
   G.g = g; let k = 0;
   G.call = (t, a, d, r) => JSON.parse(G.api(JSON.stringify({ a, t, d, r: r || 'r' + (++k) })));
   return G;
@@ -12,7 +12,7 @@ function boot() {
 const T = [], test = (n, f) => T.push([n, f]);
 const login = (G, no) => { G.reset(); const r = G.call('', 'login', { no, pin: ('0000' + G.find_('모험가', no).PIN).slice(-4) }); assert(r.ok, r.msg); return r.data.token; };
 const teacher = G => G.call('', 'loginT', { pass: 'password1' }).data.token;
-const ALL = ['shop', 'plan', 'boss', 'learn', 'voice', 'bank'];
+const ALL = ['shop', 'plan', 'wall', 'boss', 'learn', 'voice', 'bank'];
 /* 대부분의 점검은 모든 메뉴를 켜고, 습관 퀘스트 두 개만 바로 보상하는 학급에서 합니다. */
 const fresh = () => { const G = boot(); G.setup_(3, 'password1'); G.reset(); G.set_('메뉴', JSON.stringify(ALL)); G.rows_('퀘스트').forEach(q => { q.자동 = /알림장|내 자리/.test(q.제목); }); G.touch_('퀘스트'); G.flush_(); return G; };
 const make = (G, t, nick) => G.call(t, 'create', { nick, job: '마법사', look: {} });
@@ -186,7 +186,7 @@ test('빛나는 모험가: 자기의 지난 기록과 견주고 숫자와 순위
 
 test('처음에는 단순하게: 매일 퀘스트는 바로 보상, 꺼진 메뉴는 쓸 수 없다', () => {
   const G = boot(); G.setup_(3, 'password1'); const a = login(G, 1), t = teacher(G); make(G, a, '하늘'); let s = G.call(a, 'state').data.state;
-  assert.deepStrictEqual(s.menu, ['shop', 'plan']); assert.strictEqual(s.market.on, false); assert(s.quests.every(x => x.q.자동 === (x.q.주기 === '매일'))); assert.deepStrictEqual(s.badges || s.me.badges.map(b => b.id), ['step', 'steady', 'master', 'notice', 'even']);
+  assert.deepStrictEqual(s.menu, ['shop', 'plan', 'wall']); assert.strictEqual(s.market.on, false); assert(s.quests.every(x => x.q.자동 === (x.q.주기 === '매일'))); assert.deepStrictEqual(s.badges || s.me.badges.map(b => b.id), ['step', 'steady', 'master', 'notice', 'even']);
   for (const [k, d] of [['bank', { n: 1 }], ['goal', { text: '가', n: 60 }], ['writeLearn', { title: '제목', text: '내용이 열 글자가 넘습니다' }], ['writeVoice', { text: '의견을 보냅니다' }], ['invest', { id: 'sp', n: 1 }]]) assert(/꺼져/.test(G.call(a, k, d).msg), k);
   assert.strictEqual(G.call(a, 'settings', { menu: ALL }).ok, false); assert.deepStrictEqual(G.call(t, 'settings', { menu: ['bank', 'shop', 'x'] }).data.state.menu, ['shop', 'bank']);
   G.call(t, 'gift', { nos: [1], xp: 0, gold: 100 }); G.call(t, 'settings', { invest: true }); G.call(t, 'setQuotes', { v: { sp: 100 } }); G.call(a, 'bank', { n: 60 }); G.call(a, 'invest', { id: 'sp', n: 30 }); G.call(a, 'goal', { text: '가', n: 90 });
@@ -196,6 +196,40 @@ test('성과 장비: 배지를 얻어야만 생기고 살 수 없다', () => {
   const G = fresh(), a = login(G, 1); make(G, a, '하늘'); assert.strictEqual(G.call(a, 'wear', { id: 'scarf' }).ok, false); assert(/배지/.test(G.call(a, 'buyGear', { id: 'scarf' }).msg));
   const q = G.call(a, 'state').data.state.quests.find(x => x.q.자동).q; assert(G.call(a, 'ask', { id: q.ID, text: '했습니다' }).data.state.me.own.includes('scarf'));
   assert.strictEqual(G.call(a, 'wear', { id: 'scarf' }).data.state.me.gear['머리'], 'scarf'); assert.strictEqual(G.call(a, 'wear', { id: 'laurel' }).ok, false);
+});
+
+const JPG = n => 'data:image/jpeg;base64,/9j/' + 'A'.repeat(n) + '==';
+test('담벼락: 붙이기, 댓글, 좋아요, 번호를 숨기고 내 것만 고친다', () => {
+  const G = fresh(), a = login(G, 1), b = login(G, 2), t = teacher(G); make(G, a, '하늘'); make(G, b, '바다'); assert.strictEqual(G.call(a, 'saveWall', { 제목: 'x' }).ok, false);
+  const w = G.call(t, 'saveWall', { 제목: '발표', 칸: ' 1모둠, ,2모둠 ', 색: '없는 색', 댓글: true, 열림: true }).data.state.walls[0]; assert.strictEqual(w.칸, '1모둠,2모둠'); assert.strictEqual(w.색, '초록 칠판');
+  assert.strictEqual(G.call(a, 'post', { wall: w.ID }).ok, false); assert.strictEqual(G.call(a, 'post', { wall: w.ID, link: 'javascript:alert(1)' }).ok, false);
+  let r = G.call(a, 'post', { wall: w.ID, title: '지도', text: '=SUM(1)', col: 9, color: 3 }).data; assert.strictEqual(r.posts.length, 1); const p = r.posts[0]; assert.strictEqual(p.col, 1); assert(p.mine); assert.strictEqual(p.no, 0);
+  r = G.call(b, 'talk', { id: p.ID, text: '멋집니다' }).data; assert.strictEqual(r.posts[0].mine, false); assert.strictEqual(r.posts[0].no, 0); assert.strictEqual(r.posts[0].talk[0].no, 0); assert(r.posts[0].talk[0].mine);
+  assert.deepStrictEqual(r.faces.map(f => f.nick), ['하늘', '바다']); assert.deepStrictEqual(Object.keys(r.faces[0]).sort(), ['gear', 'job', 'look', 'nick', 'role']);
+  assert.strictEqual(G.call(b, 'heart', { id: p.ID }).data.posts[0].hearts, 1); assert.strictEqual(G.call(b, 'heart', { id: p.ID }).data.posts[0].hearts, 0);
+  for (const [k, d] of [['post', { wall: w.ID, ID: p.ID, text: '남의 것' }], ['dropPost', { id: p.ID }], ['showPost', { id: p.ID }], ['dropWall', { id: w.ID }]]) assert.strictEqual(G.call(b, k, d).ok, false, k);
+  const c = r.posts[0].talk[0].ID; assert.strictEqual(G.call(a, 'dropTalk', { id: c }).ok, false); assert.strictEqual(G.call(t, 'wall', { id: w.ID }).data.posts[0].talk[0].no, 2); assert.strictEqual(G.call(b, 'dropTalk', { id: c }).data.posts[0].talk.length, 0);
+  assert.strictEqual(G.call(t, 'showPost', { id: p.ID }).data.posts[0].st, '숨김'); assert.strictEqual(G.call(b, 'wall', { id: w.ID }).data.posts.length, 0); assert.strictEqual(G.call(a, 'wall', { id: w.ID }).data.posts.length, 1); assert.strictEqual(G.call(b, 'talk', { id: p.ID, text: '가려진 쪽지' }).ok, false);
+  G.call(t, 'saveWall', { ID: w.ID, 제목: '발표', 댓글: false, 열림: true }); G.call(t, 'showPost', { id: p.ID, on: 1 }); assert(/댓글을 쉬는/.test(G.call(b, 'talk', { id: p.ID, text: '글' }).msg)); assert(G.call(t, 'talk', { id: p.ID, text: '선생님' }).ok);
+  G.call(t, 'saveWall', { ID: w.ID, 제목: '발표', 댓글: true, 확인: true, 열림: true }); r = G.call(b, 'post', { wall: w.ID, text: '확인 전' }).data; assert.strictEqual(r.posts[0].st, '대기'); assert.strictEqual(G.call(a, 'wall', { id: w.ID }).data.posts.length, 1); assert.strictEqual(G.call(t, 'state').data.state.walls[0].대기, 1); assert.strictEqual(G.call(a, 'state').data.state.walls[0].대기, 0);
+  G.call(t, 'saveWall', { ID: w.ID, 제목: '발표', 열림: false }); assert(/닫은/.test(G.call(a, 'post', { wall: w.ID, text: '글' }).msg)); assert(G.call(a, 'wall', { id: w.ID }).ok);
+});
+test('담벼락 사진: 나누어 담고 그대로 돌려주며, 볼 수 있는 사람에게만 보낸다', () => {
+  const G = fresh(), a = login(G, 1), b = login(G, 2), t = teacher(G); make(G, a, '하늘'); make(G, b, '바다'); const w = G.call(t, 'saveWall', { 제목: '사진', 댓글: true, 열림: true }).data.state.walls[0], up = (k, d) => G.call(k, 'upload', { wall: w.ID, data: d });
+  for (const d of ['', 'data:text/html;base64,AAAA', 'data:image/jpeg;base64,"onerror=', JPG(135100)]) assert.strictEqual(up(a, d).ok, false);
+  const big = JPG(134000), id = up(a, big).data; assert(/^p[0-9a-f]{10}$/.test(id)); assert.strictEqual(G.call(b, 'post', { wall: w.ID, photo: id }).ok, false); assert(!(id in G.call(b, 'photos', { ids: [id] }).data));
+  const p = G.call(a, 'post', { wall: w.ID, photo: id }).data.posts[0]; for (let i = 0; i < 2; i++) assert.strictEqual(G.call(b, 'photos', { ids: [id, 'x'] }).data[id], big.replace(/=+$/, ''));
+  G.call(t, 'showPost', { id: p.ID }); assert.deepStrictEqual(G.call(b, 'photos', { ids: [id] }).data, {}); G.call(t, 'showPost', { id: p.ID, on: 1 });
+  assert.strictEqual(G.call(a, 'post', { wall: w.ID, ID: p.ID, text: '글만 고침' }).data.posts[0].photo, id);
+  const n = () => Object.values(G.g.mem.books)[0]['시트1'].filter(r => r && r[0]).length - 1; assert.strictEqual(n(), 1); assert.strictEqual(G.call(a, 'post', { wall: w.ID, ID: p.ID, text: '사진 뺌', photo: '' }).data.posts[0].photo, ''); assert.strictEqual(n(), 0); assert.strictEqual(Object.keys(G.g.mem.books).length, 1);
+});
+test('담벼락 지우기: 쪽지, 댓글, 사진만 함께 지우고 다른 담벼락은 남는다', () => {
+  const G = fresh(), a = login(G, 1), t = teacher(G); make(G, a, '하늘'); const mk = n => G.call(t, 'saveWall', { 제목: n, 댓글: true, 열림: true }).data.state.walls[0].ID, x = mk('가'), y = mk('나');
+  for (let i = 0; i < 12; i++) for (const w of [x, y]) { const p = G.call(a, 'post', { wall: w, text: '글' + i, photo: i < 2 ? G.call(a, 'upload', { wall: w, data: JPG(50) }).data : undefined }).data.posts[0]; G.call(a, 'talk', { id: p.ID, text: '댓' + i }); }
+  const s = G.call(t, 'dropWall', { id: x }).data.state; assert.deepStrictEqual(s.walls.map(w => [w.제목, w.수]), [['나', 12]]);
+  const r = G.call(a, 'wall', { id: y }).data; assert.strictEqual(r.posts.length, 12); assert(r.posts.every(p => p.talk.length === 1)); assert.strictEqual(Object.keys(G.call(a, 'photos', { ids: r.posts.map(p => p.photo).filter(Boolean) }).data).length, 2);
+  assert.strictEqual(G.call(a, 'wall', { id: x }).ok, false); G.call(a, 'post', { wall: y, text: '새 글' }); assert.strictEqual(G.call(a, 'wall', { id: y }).data.posts.length, 13);
+  G.reset(); G.newYear_(2); G.reset(); assert.strictEqual(G.rows_('쪽지').length, 0); assert.strictEqual(G.rows_('담벼락').length, 0);
 });
 
 let bad = 0; for (const [n, f] of T) { try { f(); console.log('통과  ' + n); } catch (e) { bad++; console.log('실패  ' + n + '\n' + e.stack); } }

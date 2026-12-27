@@ -29,9 +29,14 @@ var SCHEMA = {
   '기록': { ID: 's', 시각: 's', 번호: 'n', 내용: 's', 경험치: 'n', 골드: 'n', 능력: 's', 취소: 'b' },
   '배움': { ID: 's', 시각: 's', 번호: 'n', 과목: 's', 제목: 's', 내용: 's', 나눔: 'b', 상태: 's', 답글: 's', 응원: 'j' },
   '의견': { ID: 's', 시각: 's', 번호: 'n', 내용: 's', 상태: 's', 공개: 'b', 답글: 's', 공감: 'j' },
+  '담벼락': { ID: 's', 날짜: 's', 제목: 's', 설명: 's', 칸: 's', 색: 's', 댓글: 'b', 확인: 'b', 열림: 'b', 수: 'n', 대기: 'n', 최근: 's' },
+  '쪽지': { ID: 's', 시각: 's', 담: 's', 번호: 'n', 칸: 'n', 제목: 's', 내용: 's', 링크: 's', 사진: 's', 색: 'n', 상태: 's', 하트: 'j' },
+  '댓글': { ID: 's', 시각: 's', 쪽지: 's', 번호: 'n', 내용: 's' },
   '설정': { 항목: 's', 값: 's' }
 };
-var TAIL = { '신청': 1500, '쿠폰': 1500, '기록': 1500, '배움': 600, '의견': 300 };
+var TAIL = { '신청': 1500, '쿠폰': 1500, '기록': 1500, '배움': 600, '의견': 300, '쪽지': 800, '댓글': 3000 };
+var WALL_COLORS = ['초록 칠판', '맑은 하늘', '나무판', '밤하늘', '벚꽃'];
+var PHOTO_MAX = 500, PHOTO_LEN = 135000, PHOTO_CUT = 45000;      // 사진 수, 한 장의 글자 수, 시트 한 칸에 나누어 담는 글자 수
 
 var STATS = ['지혜', '체력', '배려', '성실', '창의'];
 var PERIODS = ['매일', '매주', '한 번'];
@@ -71,10 +76,11 @@ var GEAR = [
 /* 켜고 끄는 메뉴: 마을, 알림장, 퀘스트, 내 방은 항상 있습니다. 처음에는 상점과 일정만 켭니다. */
 var MENUS = [
   ['shop', '상점', '골드로 쿠폰과 꾸미기 장비를 삽니다.', '3월부터'], ['plan', '일정', '시간표, 다가오는 일정, 1인 1역을 봅니다.', '3월부터'],
+  ['wall', '담벼락', '사진, 글, 링크를 붙이고 댓글을 나눕니다.', '3월부터'],
   ['boss', '학급 보스', '모두의 경험치로 보스를 물리치고 학급 보상을 받습니다.', '4월쯤'], ['learn', '배움 도서관', '배운 것을 기록하고 응원합니다. 선생님이 확인할 글이 늘어납니다.', '4월쯤'],
   ['voice', '의견함', '제안을 보내고 공감합니다. 선생님의 답글이 필요합니다.', '4월쯤'], ['bank', '은행', '저금, 목표 저축, 물가, 투자를 배웁니다.', '2학기쯤']
 ];
-var MENU_OF = { buy: 'shop', buyGear: 'shop', bank: 'bank', goal: 'bank', invest: 'bank', writeLearn: 'learn', cheer: 'learn', writeVoice: 'voice', agree: 'voice' };
+var MENU_OF = { wall: 'wall', post: 'wall', dropPost: 'wall', heart: 'wall', talk: 'wall', dropTalk: 'wall', upload: 'wall', photos: 'wall', buy: 'shop', buyGear: 'shop', bank: 'bank', goal: 'bank', invest: 'bank', writeLearn: 'learn', cheer: 'learn', writeVoice: 'voice', agree: 'voice' };
 var BADGE_MENU = { l: 'learn', s: 'learn', c: 'learn', g: 'bank', r: 'boss', v: 'voice' };
 
 var DEFAULTS = {
@@ -212,14 +218,20 @@ function flush_() {
   Object.keys(MEMO).filter(function (k) { return SCHEMA[k]; }).forEach(function (name) {
     var t = MEMO[name], kinds = SCHEMA[name];
     var row = function (o) { return t.cols.map(function (c) { return enc_(o[c], kinds[c]); }); };
+    var gone = t.gone.map(function (o) { return t.all.indexOf(o); }).filter(function (i) { return i >= 0; });
+    if (gone.length > 8) {            // 많이 지울 때는 남은 줄을 한 번에 다시 씀
+      var left = t.all.filter(function (o) { return t.gone.indexOf(o) < 0; }), n = t.all.length - left.length;
+      if (left.length) t.sheet.getRange(t.start, 1, left.length, t.cols.length).setValues(left.map(row));
+      t.sheet.getRange(t.start + left.length, 1, n, t.cols.length).clearContent();
+      t.all = left; t.dirty = false; gone = [];
+    }
     if (t.dirty && t.all.length) t.sheet.getRange(t.start, 1, t.all.length, t.cols.length).setValues(t.all.map(row));
     if (t.added.length) {
       var at = Math.max(t.sheet.getLastRow(), 1) + 1, lack = at + t.added.length - 1 - t.sheet.getMaxRows();
       if (lack > 0) t.sheet.insertRowsAfter(t.sheet.getMaxRows(), lack + 200);
       t.sheet.getRange(at, 1, t.added.length, t.cols.length).setValues(t.added.map(row));
     }
-    t.gone.map(function (o) { return t.all.indexOf(o); }).filter(function (i) { return i >= 0; })
-      .sort(function (a, b) { return b - a; }).forEach(function (i) { t.sheet.deleteRow(t.start + i); });
+    gone.sort(function (a, b) { return b - a; }).forEach(function (i) { t.sheet.deleteRow(t.start + i); });
   });
   SpreadsheetApp.flush();
 }
@@ -247,7 +259,7 @@ function set_(key, val) {
   var r = find_('설정', key);
   if (r) { r.값 = String(val); touch_('설정'); } else add_('설정', { 항목: key, 값: String(val) });
 }
-function menuOn_(k) { return json_('메뉴', ['shop', 'plan']).indexOf(k) >= 0; }
+function menuOn_(k) { return json_('메뉴', ['shop', 'plan', 'wall']).indexOf(k) >= 0; }
 function owns_(s, g) { return !!(s.보유[g[0]] || (g[5] && (s.업적.b || {})[g[5]])); }
 function json_(key, def) { try { return JSON.parse(get_(key, '')) || def; } catch (e) { return def; } }
 function lvNeed_(lv) { return 40 + 8 * lv; }          // lv에서 lv+1이 되는 데 필요한 경험치
@@ -346,6 +358,80 @@ function fund_(id) { return rows_('시세').filter(function (f) { return f.ID ==
 function worth_(s, id) { var h = s.투자[id], f = fund_(id); return h && f && f.지금 > 0 ? Math.floor(h.u * f.지금 + 1e-6) : h ? h.c : 0; }
 function allWorth_(s) { return Object.keys(s.투자).reduce(function (a, id) { return a + worth_(s, id); }, 0); }
 
+/* ───────── 담벼락 ───────── */
+
+/* 사진은 본 시트가 무거워지지 않게 따로 만든 '사진첩' 시트에 비공개로 둡니다. 로그인한 사람에게만 화면으로 보냅니다. */
+function photoSheet_(make) {
+  var p = PropertiesService.getScriptProperties(), id = p.getProperty('PHOTO'), b = null;
+  if (id) try { b = SpreadsheetApp.openById(id); } catch (e) { b = null; }
+  if (!b) {
+    if (!make) return null;
+    b = SpreadsheetApp.create('모험가 길드 사진첩'); p.setProperty('PHOTO', b.getId());
+    b.getSheets()[0].appendRow(['ID', '시각', '번호', '1', '2', '3']);
+  }
+  return b.getSheets()[0];
+}
+function photoIds_(s) { var n = s ? s.getLastRow() : 0; return n < 2 ? [] : s.getRange(2, 1, n - 1, 3).getValues(); }
+/* 여러 명이 한꺼번에 올려도 서로 기다리지 않도록, 한 줄 덧붙이기만 합니다. */
+function savePhoto_(no, data) {
+  var m = /^data:image\/jpeg;base64,([A-Za-z0-9+\/]+)=*$/.exec(String(data || ''));
+  if (!m || m[1].length > PHOTO_LEN) fail_('올릴 수 없는 사진입니다. 다른 사진을 골라 주세요.');
+  var s = photoSheet_(true);
+  if (s.getLastRow() > PHOTO_MAX) fail_('사진첩이 가득 찼습니다. 선생님께서 지난 담벼락을 지우면 다시 올릴 수 있습니다.');
+  var id = 'p' + uid_(), row = [id, now_(), no];      // 숫자로만 된 ID는 시트가 숫자로 바꾸므로 글자로 시작
+  for (var i = 0; i < 3; i++) { var c = m[1].slice(i * PHOTO_CUT, (i + 1) * PHOTO_CUT); row.push(c ? 'x' + c : ''); }
+  s.appendRow(row);
+  return id;
+}
+function readPhotos_(ids) {
+  var cache = CacheService.getScriptCache(), out = {}, s, list;
+  ids.forEach(function (id) {
+    var keys = [0, 1, 2].map(function (i) { return 'p_' + id + '_' + i; }), got = cache.getAll(keys), v;
+    if (got[keys[0]] && got[keys[1]] && got[keys[2]]) v = keys.map(function (k) { return got[k]; });
+    else {
+      if (!list) { s = photoSheet_(false); list = photoIds_(s).map(function (r) { return String(r[0]); }); }
+      var at = list.indexOf(id); if (at < 0) return;
+      v = s.getRange(at + 2, 4, 1, 3).getValues()[0].map(function (c) { return String(c || 'x'); });
+      var put = {}; keys.forEach(function (k, i) { put[k] = v[i]; }); cache.putAll(put, 21600);
+    }
+    out[id] = 'data:image/jpeg;base64,' + v.map(function (c) { return c.slice(1); }).join('');
+  });
+  return out;
+}
+/* 지운 쪽지의 사진과, 하루가 지나도록 붙이지 않은 사진을 정리합니다. */
+function dropPhotos_(ids, sweep) {
+  var s = photoSheet_(false), used = {}, old = shift_(today_(), -1); if (!s) return;
+  if (sweep) rows_('쪽지').forEach(function (p) { used[p.사진] = 1; });
+  photoIds_(s).map(function (r, i) { var id = String(r[0]); return ids.indexOf(id) >= 0 || (sweep && !used[id] && dec_(r[1], 's').slice(0, 10) < old) ? i + 2 : 0; })
+    .filter(Boolean).reverse().forEach(function (i) { s.deleteRow(i); });
+}
+function cols_(w) { return w.칸 ? w.칸.split(',') : []; }
+function sees_(p, who) { return who === 'T' || p.상태 === '공개' || p.번호 === who; }
+function recount_(w) {
+  var l = rows_('쪽지').filter(function (p) { return p.담 === w.ID; });
+  w.수 = l.filter(function (p) { return p.상태 === '공개'; }).length; w.대기 = l.filter(function (p) { return p.상태 === '대기'; }).length; touch_('담벼락');
+}
+/* 학생에게는 번호를 보내지 않습니다. 얼굴은 한 번만 보내고 순서로 가리킵니다. */
+function wall_(id, who) {
+  var w = find_('담벼락', id) || fail_('지워진 담벼락입니다.'), T = who === 'T', me = T ? 0 : who, faces = [], at = {}, stu = {}, talk = {}, n = Math.max(1, cols_(w).length);
+  rows_('모험가').forEach(function (s) { stu[s.번호] = s; });
+  var by = function (no) { if (!no) return -1; if (!stu[no]) return -2; if (at[no] === undefined) { at[no] = faces.length; faces.push(face_(stu[no])); } return at[no]; };
+  rows_('댓글').forEach(function (c) { (talk[c.쪽지] = talk[c.쪽지] || []).push(c); });
+  var posts = rows_('쪽지').filter(function (p) { return p.담 === w.ID && sees_(p, who); }).reverse().map(function (p) {
+    return { ID: p.ID, at: p.시각, col: Math.min(n - 1, p.칸), title: p.제목, text: p.내용, link: p.링크, photo: p.사진, color: p.색, st: p.상태, by: by(p.번호), mine: p.번호 === me, no: T ? p.번호 : 0,
+      hearts: Object.keys(p.하트).length, my: !!p.하트[me], talk: (talk[p.ID] || []).map(function (c) { return { ID: c.ID, at: c.시각, text: c.내용, by: by(c.번호), mine: c.번호 === me, no: T ? c.번호 : 0 }; }) };
+  });
+  return { ID: w.ID, title: w.제목, desc: w.설명, cols: cols_(w), color: w.색, canTalk: w.댓글, check: w.확인, open: w.열림, faces: faces, posts: posts };
+}
+/* 쓸 수 있는 담벼락인지 확인. 닫힌 담벼락에는 선생님만 씁니다. */
+function openWall_(id, who) {
+  var w = find_('담벼락', id) || fail_('지워진 담벼락입니다.');
+  if (who !== 'T') { if (!student_(who).별명) fail_('캐릭터를 먼저 만드세요.'); if (!w.열림) fail_('선생님이 닫은 담벼락입니다.'); }
+  return w;
+}
+function post_(id, who) { var p = find_('쪽지', id); if (!p || !sees_(p, who)) fail_('지워진 쪽지입니다.'); return p; }
+function todayCount_(name, no) { var day = today_(); return rows_(name).filter(function (r) { return r.번호 === no && r.시각.slice(0, 10) === day; }).length; }
+
 /* ───────── 배지 ───────── */
 
 function count_(s, key, n) { s.업적[key] = Math.max(0, (s.업적[key] || 0) + n); touch_('모험가'); }
@@ -418,6 +504,7 @@ function state_(who) {
     }),
     files: rows_('자료').slice().sort(function (a, b) { return a.날짜 < b.날짜 ? 1 : -1; }), fileKinds: FILE_KINDS, pics: PICS, roles: json_('역할표', ROLES),
     dday: { name: get_('디데이이름', ''), date: get_('디데이날짜', '') }, quotes: quotes_(), invest: { on: investOn_(), max: int_(get_('투자한도', 100), 10, 9999) },
+    walls: !menuOn_('wall') ? [] : rows_('담벼락').slice().reverse().map(function (w) { return { ID: w.ID, 날짜: w.날짜, 제목: w.제목, 설명: w.설명, 칸: w.칸, 색: w.색, 댓글: w.댓글, 확인: w.확인, 열림: w.열림, 수: w.수, 대기: T ? w.대기 : 0, 최근: w.최근 }; }), wallColors: WALL_COLORS,
     events: rows_('일정').filter(function (e) { return e.날짜 >= today; }).sort(function (a, b) { return a.날짜 < b.날짜 ? -1 : 1; }).slice(0, 30),
     bosses: rows_('보스').filter(function (b) { return T || (menuOn_('boss') && b.상태 !== '대기'); }),
     market: market_(), rate: rate_(), topic: menuOn_('learn') ? get_('상상주제', '') : '', menus: MENUS, menu: MENUS.map(function (m) { return m[0]; }).filter(menuOn_), subjects: SUBJECTS, cheers: CHEERS, voice: VOICE,
@@ -641,7 +728,75 @@ var ACTIONS = {
     touch_('의견');
   } },
 
+  /* 담벼락: 선생님과 학생이 함께 씁니다. 바뀐 담벼락을 바로 돌려줍니다. */
+  wall: { who: 'any', run: function (w, d) { return wall_(d.id, w); } },
+  photos: { who: 'any', run: function (w, d) {
+    var ok = {}; rows_('쪽지').forEach(function (p) { if (p.사진 && sees_(p, w)) ok[p.사진] = 1; });
+    return readPhotos_((d.ids || []).slice(0, 6).map(String).filter(function (id) { return ok[id]; }));
+  } },
+  upload: { who: 'any', run: function (w, d) {
+    var c = CacheService.getScriptCache(), k = 'u_' + w, n = Number(c.get(k) || 0);
+    openWall_(d.wall, w); if (w !== 'T' && n >= 40) fail_('사진을 너무 많이 올렸습니다. 나중에 다시 올려 주세요.');
+    c.put(k, String(n + 1), SESSION_SEC);
+    return savePhoto_(w === 'T' ? 0 : w, d.data);
+  } },
+  post: { who: 'any', write: true, run: function (w, d) {
+    var me = w === 'T' ? 0 : w, b = openWall_(d.wall, w), p = d.ID ? post_(d.ID, w) : null, u = clip_(d.link, 500), pic = p ? p.사진 : '';
+    if (p && (p.번호 !== me || p.담 !== b.ID)) fail_('내가 붙인 쪽지만 고칠 수 있습니다.');
+    if (!p && me && todayCount_('쪽지', me) >= 30) fail_('쪽지는 하루에 30장까지 붙일 수 있습니다.');
+    if (u && !/^https:\/\/[^\s"'<>]+$/.test(u)) fail_('링크는 https://로 시작해야 합니다.');
+    if (d.photo === '') pic = '';
+    else if (d.photo) { if (!photoIds_(photoSheet_(false)).some(function (r) { return String(r[0]) === d.photo && Number(r[2]) === me; })) fail_('사진을 다시 올려 주세요.'); pic = d.photo; }
+    var o = { 칸: int_(d.col, 0, Math.max(0, cols_(b).length - 1)), 제목: clip_(d.title, 60), 내용: clip_(d.text, 1000), 링크: u, 사진: pic, 색: int_(d.color, 0, 5) };
+    if (!o.제목 && !o.내용 && !u && !pic) fail_('글, 사진, 링크 가운데 하나는 넣어 주세요.');
+    if (p) { if (p.사진 && p.사진 !== pic) dropPhotos_([p.사진]); Object.keys(o).forEach(function (k) { p[k] = o[k]; }); if (me && b.확인) p.상태 = '대기'; touch_('쪽지'); }
+    else { o.ID = uid_(); o.시각 = now_(); o.담 = b.ID; o.번호 = me; o.상태 = me && b.확인 ? '대기' : '공개'; o.하트 = {}; add_('쪽지', o); b.최근 = now_(); }
+    recount_(b); return wall_(b.ID, w);
+  } },
+  dropPost: { who: 'any', write: true, run: function (w, d) {
+    var p = post_(d.id, w), b = find_('담벼락', p.담); if (w !== 'T' && p.번호 !== w) fail_('내가 붙인 쪽지만 지울 수 있습니다.');
+    if (p.사진) dropPhotos_([p.사진]);
+    rows_('댓글').filter(function (c) { return c.쪽지 === p.ID; }).forEach(function (c) { drop_('댓글', c); });
+    drop_('쪽지', p); recount_(b); return wall_(b.ID, w);
+  } },
+  heart: { who: 'any', write: true, run: function (w, d) {
+    var p = post_(d.id, w), me = w === 'T' ? 0 : w; openWall_(p.담, w);
+    if (p.하트[me]) delete p.하트[me]; else p.하트[me] = 1;
+    touch_('쪽지'); return wall_(p.담, w);
+  } },
+  talk: { who: 'any', write: true, run: function (w, d) {
+    var p = post_(d.id, w), b = openWall_(p.담, w), me = w === 'T' ? 0 : w, x = clip_(d.text, 200);
+    if (!x) fail_('댓글을 적어 주세요.');
+    if (me && !b.댓글) fail_('댓글을 쉬는 담벼락입니다.');
+    if (me && todayCount_('댓글', me) >= 100) fail_('댓글은 하루에 100개까지 쓸 수 있습니다.');
+    add_('댓글', { ID: uid_(), 시각: now_(), 쪽지: p.ID, 번호: me, 내용: x }); b.최근 = now_(); touch_('담벼락');
+    return wall_(b.ID, w);
+  } },
+  dropTalk: { who: 'any', write: true, run: function (w, d) {
+    var c = find_('댓글', d.id) || fail_('이미 지워진 댓글입니다.'); if (w !== 'T' && c.번호 !== w) fail_('내가 쓴 댓글만 지울 수 있습니다.');
+    drop_('댓글', c); return wall_(post_(c.쪽지, w).담, w);
+  } },
+
   /* 선생님 */
+  showPost: { who: 'T', write: true, run: function (w, d) {
+    var p = post_(d.id, w); p.상태 = d.on ? '공개' : '숨김'; touch_('쪽지'); recount_(find_('담벼락', p.담)); return wall_(p.담, w);
+  } },
+  saveWall: { who: 'T', write: true, state: true, run: function (w, d) {
+    var t = clip_(d.제목, 40), old = d.ID && find_('담벼락', d.ID); if (!t) fail_('담벼락 이름을 적으세요.');
+    photoSheet_(true);                // 사진첩은 여기서 한 번만 만듦 (학생들이 동시에 올릴 때 둘이 생기지 않게)
+    editRow_('담벼락', d, function () {
+      var o = { 제목: t, 설명: clip_(d.설명, 200), 칸: String(d.칸 || '').split(',').map(function (x) { return clip_(x, 16); }).filter(Boolean).slice(0, 12).join(','), 색: pick_(d.색, WALL_COLORS), 댓글: !!d.댓글, 확인: !!d.확인, 열림: !!d.열림 };
+      if (!old) { o.날짜 = today_(); o.수 = 0; o.대기 = 0; o.최근 = ''; }
+      return o;
+    });
+  } },
+  dropWall: { who: 'T', write: true, state: true, run: function (w, d) {
+    var b = find_('담벼락', d.id); if (!b) return;
+    var gone = {}, pics = [];
+    rows_('쪽지').filter(function (p) { return p.담 === b.ID; }).forEach(function (p) { gone[p.ID] = 1; if (p.사진) pics.push(p.사진); drop_('쪽지', p); });
+    rows_('댓글').filter(function (c) { return gone[c.쪽지]; }).forEach(function (c) { drop_('댓글', c); });
+    drop_('담벼락', b); dropPhotos_(pics, true);
+  } },
   judgeLearn: { who: 'T', write: true, state: true, run: function (w, d) {
     var n = 0;
     (d.ids || []).slice(0, 300).forEach(function (id) {
@@ -848,7 +1003,7 @@ function menuPassword() {
 }
 function menuNewYear() {
   var ui = SpreadsheetApp.getUi();
-  var a = ui.prompt('새 학년 시작', '학생, 신청, 쿠폰, 기록, 알림장, 일정이 모두 지워집니다. 먼저 [파일 > 사본 만들기]로 보관하세요.\n계속하려면 새 학생 수를 숫자로 입력하세요.', ui.ButtonSet.OK_CANCEL);
+  var a = ui.prompt('새 학년 시작', '학생, 신청, 쿠폰, 기록, 알림장, 일정, 담벼락과 사진이 모두 지워집니다. 먼저 [파일 > 사본 만들기]로 보관하세요.\n계속하려면 새 학생 수를 숫자로 입력하세요.', ui.ButtonSet.OK_CANCEL);
   if (a.getSelectedButton() !== ui.Button.OK) return;
   var n = Math.round(Number(a.getResponseText()));
   if (!(n >= 1 && n <= 40)) { ui.alert('1에서 40 사이의 숫자를 입력하세요. 지운 내용은 없습니다.'); return; }
@@ -892,11 +1047,13 @@ function addBosses_() {
   DEFAULTS['보스'].forEach(function (b) { add_('보스', { ID: uid_(), 이름: b[0], 그림: b[1], 설명: b[2], 체력: 0, 남은체력: 0, 보상: b[3], 상태: '대기', 처리: '' }); });
 }
 function newYear_(n) {
-  ['모험가', '신청', '쿠폰', '기록', '알림장', '일정', '보스', '배움', '의견'].forEach(function (name) {
+  ['모험가', '신청', '쿠폰', '기록', '알림장', '일정', '보스', '배움', '의견', '담벼락', '쪽지', '댓글'].forEach(function (name) {
     var s = book_().getSheetByName(name), last = s ? s.getLastRow() : 0;
     if (last >= 2) s.getRange(2, 1, last - 1, s.getLastColumn()).clearContent();
   });
   MEMO = {};
+  var pics = photoSheet_(false), end = pics ? pics.getLastRow() : 0;
+  if (end >= 2) pics.getRange(2, 1, end - 1, 6).clearContent();
   set_('모은힘', 0); set_('물가', ''); set_('주급주', ''); set_('상상주제', ''); set_('메뉴', ''); set_('디데이날짜', ''); addBosses_(); addStudents_(n);
   flush_();
 }

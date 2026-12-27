@@ -68,7 +68,7 @@ const ok = () => edge("start") || edge("jump") || edge("shoot");
 
 let sure = 0, fresh = 0; // fresh: '처음부터' 확인 창 (0 닫힘, 1 아니요, 2 네)
 const played = () => !!(save.cleared.length || save.bits || save.story);
-function newGame() { save = { cleared: [], diff: save.diff, dot: save.dot, look: 2, mute: save.mute, calm: save.calm, vm: save.vm, vs: save.vs }; fixSave(); wearSkin(mySkin()); writeSave(); } // 소리, 난이도 같은 설정은 그대로 둬요
+function newGame() { save = { cleared: [], diff: save.diff, dot: save.dot, look: 2, mute: save.mute, calm: save.calm, q: save.q, qa: save.qa, vm: save.vm, vs: save.vs }; fixSave(); wearSkin(mySkin()); writeSave(); } // 소리, 난이도 같은 설정은 그대로 둬요
 function titleOpts() {
   const n = save.cleared.filter(id => id !== "final").length;
   const two = [{ id: "cont", label: played() ? `이어하기 (${n}/8)` : "이어하기 (기록 없음)", off: !played() }, { id: "new", label: "처음부터 시작하기" }]; if (!played()) two.reverse();
@@ -317,7 +317,17 @@ function drawDex() {
 /* ============ 그리기와 루프 ============ */
 /* 도트 모드: 화면을 2배 크기로만 그리고 또렷하게 키워요 */
 let sideN = 0; const BOXED = { story: 1, intro: 1, ending: 1 };
-function syncDot() { if (!!save.dot === document.documentElement.classList.contains("dot")) return; document.documentElement.classList.toggle("dot", !!save.dot); setRes(save.dot ? 2 : SC0); }
+function syncDot() { if (!!save.dot === document.documentElement.classList.contains("dot")) return; document.documentElement.classList.toggle("dot", !!save.dot); applyQ(); }
+/* 화질: 자동(느리면 저절로 낮추고 사흘 동안 기억해요), 가볍게, 선명하게 */
+const dropTiles = () => { for (const k in tileMemo) { freeCv(tileMemo[k]); delete tileMemo[k]; } }; // 해상도가 바뀌면 발판도 새 크기로
+function applyQ() {
+  const a = save.qa, old = a && Date.now() - a.t < 2.6e8; let s = SC0; LITE = 0; if (save.q === 1) { s = 2; LITE = 1; } else if (save.q === 2) s = 4; else if (old) { s = clamp(a.s, 2, SC0); LITE = a.l; }
+  if (save.dot) s = 2; if (SC !== s) { setRes(s); dropTiles(); } fpsN = fpsT = slowN = 0; layout();
+}
+function slowDown(a) { // a: 한 장면에 걸리는 시간. 많이 느리면 한 번에 여러 단계를 낮춰서 덜컥거림을 줄여요
+  const s0 = SC, l0 = LITE; let s = SC; if (s > 2) { s = a > 26 ? 2 : s - 1; if (a > 34) LITE = Math.max(LITE, 1); } else if (LITE < 2) LITE++; if (s === s0 && LITE === l0) return;
+  if (s !== s0) { setRes(s); dropTiles(); } if (LITE !== l0) layout(); save.qa = { s: save.dot ? (save.qa || { s: SC0 }).s : SC, l: LITE, t: Date.now() }; writeSave();
+}
 function draw() {
   syncDot(); syncUi(); if (++sideN % 10 === 0) drawSides(); ctx = mainCtx; resized = false; OV = null; FLAT = false; TF = { x: 0, y: 0, k: 1 };
   // 앞 장면을 먼저 지워요. 배경 그림이 비어 있어도 잔상이 남지 않아요
@@ -350,25 +360,31 @@ const probe = document.createElement("canvas"), peek = document.createElement("c
 const peekG = peek.getContext("2d", { willReadFrequently: true }); let probeT = 0;
 function fillProbe() { const g = probe.getContext("2d"); if (g) { g.fillStyle = "#ffffff"; g.fillRect(0, 0, 160, 160); } }
 fillProbe(); onDump(fillProbe);
-const blank = c => { try { peekG.clearRect(0, 0, 1, 1); peekG.drawImage(c, 0, 0, c.width, c.height, 0, 0, 1, 1); return peekG.getImageData(0, 0, 1, 1).data[3] < 200; } catch (e) { return false; } };
+/* 큰 그림은 먼저 작은 그래픽 그림칸(hop)에 줄여 그린 다음 읽어요. 통째로 읽으면 폰이 순간 멈칫해요 */
+let hop = null; const blank = (c, big) => { try { if (big) { if (!hop) hop = newCv(160, 160); const h = hop.getContext("2d"); h.clearRect(0, 0, 160, 160); h.drawImage(c, 0, 0, 160, 160); c = hop; } peekG.clearRect(0, 0, 1, 1); peekG.drawImage(c, 0, 0, c.width, c.height, 0, 0, 1, 1); return peekG.getImageData(0, 0, 1, 1).data[3] < 200; } catch (e) { return false; } };
 function checkCaches(all) {
-  if (!peekG) return; const b = all && stage && bgMemo[stage.def.theme]; if (blank(probe) || b && b.scene && blank(b.lay[0].c)) dumpCaches();
+  if (!peekG) return; const b = all && stage && bgMemo[stage.def.theme]; if (b && b.scene ? blank(b.lay[0].c, true) : blank(probe)) dumpCaches();
 }
 for (const n of ["contextlost", "contextrestored"]) scr.addEventListener(n, () => { dumpCaches(); sideKey = ""; });
 document.addEventListener("visibilitychange", () => { if (!document.hidden) { checkCaches(true); sideKey = ""; } });
 let holdT = 0, last = performance.now(), acc = 0, fpsN = 0, fpsT = 0, slowN = 0;
+/* 화면이 바뀌는 간격은 조금씩 흔들려요. 흔한 간격(60, 90, 120, 144번)에 맞춰 주면 떨림이 없어져요 */
+const STEP = 1000 / 60, snapDt = d => { for (const h of [STEP, 1000 / 120, 1000 / 90, 1000 / 144, 1000 / 30]) if (Math.abs(d - h) < h * 0.13) return h; return d; };
+let quietAt = 0; // 이때까지는 느려도 화질을 낮추지 않아요 (불러오는 중)
 function loop(now) {
   requestAnimationFrame(loop); // 먼저 예약해 두면 그림 하나가 잘못돼도 게임이 멈추지 않아요
-  const dt = now - last; last = now; acc += Math.min(100, dt);
-  while (acc >= 1000 / 60) { if (!holdT) update(); acc -= 1000 / 60; }
-  paintFrame(); if (++probeT % 60 === 0) checkCaches(probeT % 600 === 0);
+  const dt = now - last; last = now; acc += Math.min(67, snapDt(dt)); let n = 0; if (dt < 200) fpsT += dt;
+  while (acc >= STEP - 0.05) { if (!holdT) update(); acc -= STEP; n++; } if (acc < 0) acc = 0;
+  if (!n && !resized) return; // 움직인 것이 없으면 다시 그리지 않아요. 1초에 120번 바뀌는 폰에서 일이 절반으로 줄어요
+  warmStep(dt); paintFrame(); if (++probeT % 120 === 0) checkCaches(probeT % 1200 === 0);
   // 느린 기기에서는 2초 안에 알아채고 빛·먼지·해상도를 줄여서 부드럽게
-  if (dt < 200 && !document.hidden) { fpsT += dt; if (++fpsN >= 40) { const a = fpsT / fpsN; slowN = a > 20.5 ? slowN + 1 : 0; if (slowN >= 2) { slowN = 0; if (SC > 2) setRes(a > 26 ? 2 : SC - 1); else if (LITE < 2) { LITE++; layout(); } } fpsN = fpsT = 0; } }
+  if (document.hidden || save.q || dt >= 200 || state === "ready" || now < quietAt) { fpsN = fpsT = slowN = 0; if (!quietAt) quietAt = now + 2500; }
+  else if (++fpsN >= 40) { const a = fpsT / fpsN; slowN = a > 20.5 ? slowN + 1 : 0; fpsN = fpsT = 0; if (slowN >= 2) { slowN = 0; slowDown(a); } }
   if (resized) paintFrame();
 }
 if (document.fonts && document.fonts.load) document.fonts.load('24px "Do Hyeon"', /*GLYPHS*/"가"/*GLYPHS*/).catch(() => {});
 
-booted = true; applyKeys(); layout();
+booted = true; applyKeys(); applyQ();
 /* 시험용 도구 (개발 확인용) */
 window.__starbot = { draw: () => draw(), ctl: () => ({ state, menuIdx, binds: { ...binds }, pad: padSet, rebind, edit: !!padEdit, keys: { ...KEYMAP }, held: Object.keys(keys).filter(k => keys[k]) }),
   songs: () => Object.keys(SONGS), music: () => Music.name, view: () => [VW, SC],
@@ -379,6 +395,7 @@ window.__starbot = { draw: () => draw(), ctl: () => ({ state, menuIdx, binds: { 
   zone: () => { const z = zoneOn(); return z && { kind: z.kind, t: z.t, cx: z.cx, lx: z.lx, wx: z.wx, lava: z.lava, plats: z.plats && z.plats.map(m => [m.x, m.y, m.w]), obs: z.obs, x0: z.x0, x1: z.x1 }; }, zones: () => zones.map(z => [z.kind, z.x0, z.x1, z.done]), run: () => run, over: () => { eBullets = []; }, talk: () => !!talk, reTalk: () => talkSeen.clear(), practice: () => startStage(PRACTICE), full: () => save, dmgAll: () => { boss.hp = 1; },
   play: i => { rush = -1; curDef = ALL[i]; startStage(curDef); state = "play"; ALL.forEach(d => talkSeen.add(d.id)); talkSeen.add("final2"); },
   noHearts: () => { save.hearts = []; save.seeds = []; }, tile: (x, y) => tileAt(x, y),
+  warmN: () => { warmStep(); return warmQ.length; }, q: v => { if (v !== undefined) { save.q = v; save.qa = null; applyQ(); } return [SC, LITE, save.q || 0, save.qa]; },
   goto: s => { state = s; st = 0; }, step: n => { for (let i = 0; i < n; i++) update(); }, st: n => { st = n; },
   warp: x => { player.x = x === undefined ? (stage.roomX - 1) * TILE : x; player.y = 12 * TILE - 21; cam.x = clamp(player.x - 100, 0, stage.W * TILE - VW); },
   parts: (a, w) => { save.parts = a === "all" ? Object.keys(PART_AT) : a; save.wear = w; calcAR(); player && (player.skCd = 0); }, armor: () => openArmor(), arm: () => ({ h: player.h, duck: player.duck, met: player.met, skCd: player.skCd, shCd: player.shCd, wear: save.wear, parts: save.parts, pb: pBullets.map(b => b.kind), pk: pickups.filter(k => k.kind === "part").map(k => [k.x, k.y]) }), hurt: (n, x) => hurtPlayer(n, x), hero: id => setHero(id), crew: () => openCrew(goSelect), hold: v => { holdT = v; }, chat: () => talkSeen.clear(), star: n => { player.star = n; }, form: f => { player.star = 100; if (f === 5) { player.y -= 34; player.vy = -2; player.onGround = false; } useBreath(f); return player.br && player.br.f; }, br: () => player.br && [player.br.id, player.br.f, player.br.t], act: a => { boss.intro = false; boss.hp = boss.max; player.lock = 0; boss.wind = 0; boss.act = null; boss.cool = bossAct(boss, a); }, ph2: () => { boss.intro = false; boss.hp = 0.1; boss.inv = 0; damageBoss(boss, { wk: "buster", x: 0, y: 0, w: 1, h: 1 }); boss.intro = false; boss.hp = boss.max; player.lock = 0; talk = null; }, haz: () => hazards.map(h => [h.type, h.t, h.ans]), line: () => talk && talk.L.map(q => q.join(":")), weap: w => { save.cleared = BOSSES.map(b => b.id); setSkill(w); mana = MANA; }, got: id => { lastGot = id; state = "getweapon"; st = 0; }, drop: (kind, amt, dx) => pickups.push({ x: player.x + dx, y: player.y, w: 10, h: 10, vx: 0, vy: 0, kind, amt, id: "x", life: -1, fix: true }), shots: () => pBullets.map(b => [b.kind, Math.round(b.x), Math.round(b.y), b.dead ? 1 : 0]), foes: () => enemies.map(e => [e.type, Math.round(e.x), e.hp]), getpart: id => getPart(id), clearAll: () => { save.cleared = BOSSES.map(b => b.id); writeSave(); }, unlockAll: () => { save.cleared = ALL.map(b => b.id); }, bits: n => { save.bits = n; }, weapon: w => { player.skill = w; }, mana: v => { if (v !== undefined) mana = v; return mana; }, lives: v => { if (v) lives = v; return lives; }, fall: () => fallPit(), cast: () => castSkill(), star: n => { player.star = n; }, bossHp: n => { boss.hp = n; }, key: (k, v) => { if (v && !keys[k]) tapped[k] = true; keys[k] = v; },

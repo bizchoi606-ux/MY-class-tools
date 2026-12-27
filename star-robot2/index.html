@@ -186,7 +186,7 @@
 const SW = 256, SH = 224, TILE = 16, ROWS = 14, RS = 3;
 let SC = 4, LITE = 0; // LITE: 느린 기기에서 저절로 켜지는 가벼운 그리기 (1, 2)
 const scr = document.getElementById("game");
-const mainCtx = scr.getContext("2d");
+const mainCtx = scr.getContext("2d", { alpha: false }); // 뒤가 비치지 않는 화면이라고 알려 주면 겹쳐 그리는 일이 줄어요
 let ctx = mainCtx;
 const FONT = '"Do Hyeon", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif';
 const REDUCED = matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -196,11 +196,12 @@ const TAU = Math.PI * 2;
 const DUMPS = [], onDump = fn => { DUMPS.push(fn); }; let dumpN = 0;
 const freeCv = c => { if (c instanceof HTMLCanvasElement) c.width = c.height = 0; }; // 메모리를 바로 돌려줘요
 function dumpCaches() { dumpN++; for (const fn of DUMPS) fn(); }
-let spareG = null, nullAt = -9999, badAt = 0;
+const spareCv = document.createElement("canvas"); spareCv.width = spareCv.height = 1; const spareG = spareCv.getContext("2d") || mainCtx; // 메모리가 모자랄 때 대신 쓸 칸. 시작할 때 미리 마련해 둬요
+let nullAt = -9999, badAt = 0;
 const newCv = (w, h, o) => {
   const c = document.createElement("canvas"); c.width = Math.max(1, w); c.height = Math.max(1, h); let g = c.getContext("2d", o);
   if (!g && performance.now() - nullAt > 2000) { nullAt = performance.now(); dumpCaches(); g = c.getContext("2d", o); } // 새 그림칸을 못 만들면 쌓인 것을 비우고 한 번 더
-  if (!g) { spareG = spareG || document.createElement("canvas").getContext("2d") || mainCtx; c.getContext = () => spareG; c.bad = true; if (!badAt) badAt = setTimeout(() => { badAt = 0; dumpCaches(); }, 1500); }
+  if (!g) { c.getContext = () => spareG; c.bad = true; if (!badAt) badAt = setTimeout(() => { badAt = 0; dumpCaches(); }, 1500); }
   return c;
 };
 const mk = (w, h) => newCv(Math.ceil(w), Math.ceil(h));
@@ -626,7 +627,7 @@ function rigRecolor(im, C, H) {
     }
     g.putImageData(d, 0, 0);
   } catch (e) { return im; }
-  return c;
+  const o = C2(c.width, c.height); o.getContext("2d").drawImage(c, 0, 0); freeCv(c); return o; // 자주 그리는 그림이라 그래픽 메모리로 옮겨 둬요
 }
 /* 부위 그림 하나: 색, 어둡기, 크기 단계를 미리 만들어 둬요 */
 function rigImg(k, C, mode, lv) {
@@ -774,9 +775,10 @@ function sprPix(k, H, C, fill, rim) {
 /* 지금 좌표계의 원점(발밑 가운데)에 키 h로 그려요. lean: 기울기, wob: 출렁임, flap: 날갯짓, br: 숨쉬기 */
 function drawSpr(fam, pose, h, o) {
   const k = fam + "_" + pose, m = SPR[k], m0 = SPR[fam + "_0"]; if (!m || !ART[k]) return false; o = o || {};
-  const M = ctx.getTransform(), s = Math.hypot(M.a, M.b); let H = Math.max(4, Math.round(h * s * m[1] / m0[1])); if (H > 150) H = Math.round(H / 4) * 4;
+  const M = ctx.getTransform(), s = Math.hypot(M.a, M.b), q = h * m[1] / m0[1]; let H = Math.max(4, Math.round(q * SC)), f = q * s / H; // 찌그러지거나 커져도 한 장을 늘려 써요. 크기마다 새로 만들면 싸우는 내내 느려져요
+  if (Math.abs(f - 1) > 0.2) { H = Math.max(4, Math.round(q * s)); if (H > 150) H = Math.round(H / 4) * 4; f = 1; } else if (Math.abs(f - 1) < 0.006) f = 1;
   const c = sprPix(k, H, o.C, o.fill, o.rim); if (!c) return false; const P = c.pad, W = c.width, HH = c.height, ox = -Math.round(m[2] * c.iw) - P, oy = -H - P + Math.round((m[3] || 0) * H), t = o.t || 0; // m[3]: 날개 끝이 발보다 아래로 내려간 만큼
-  ctx.save(); if (Math.abs(M.b) < 1e-6 && Math.abs(M.c) < 1e-6) ctx.setTransform(M.a / s, 0, 0, M.d / s, Math.round(M.e), Math.round(M.f)); else ctx.scale(1 / s, 1 / s);
+  ctx.save(); if (Math.abs(M.b) < 1e-6 && Math.abs(M.c) < 1e-6) ctx.setTransform(M.a / s * f, 0, 0, M.d / s * f, Math.round(M.e), Math.round(M.f)); else ctx.scale(f / s, f / s);
   if (o.flap) { const st = Math.max(2, Math.round(W / 44)); for (let x = 0; x < W; x += st) { const d = Math.max(0, Math.abs((x + ox + st / 2) / c.iw) - 0.13), w = Math.min(st, W - x); ctx.drawImage(c, x, 0, w, HH, ox + x, oy + Math.round((o.flap * d * d * 1.7 + (o.lift || 0)) * H), w, HH); } }
   else if (o.lean || o.wob || o.br) {
     const st = Math.max(2, Math.round(HH / 30)), br = 1 + (o.br || 0), yy = v => Math.round(P + oy + (H) - (P + H - v) * br + (br > 1 ? 0 : 0));
@@ -2139,22 +2141,30 @@ for (const b of BOSSES) if (b.segs && b.segs.includes("corridor")) {
   const L = b.segs; L.splice(3, 0, "qBox"); L.splice(L.indexOf("corridor"), 0, "qBox2"); const v = L.indexOf("vaultD"), c = L.indexOf("check"); // 등장 순서대로 고르게 퍼뜨려요
   L.splice(v + 2, 0, "qGate"); L.splice(v, 0, "qBox4"); L.splice(c + 2, 0, "qBox3"); const q = L.indexOf("qBox2"); L.splice(q + 2, 0, "qGate2"); L.splice(q - 1, 0, "qBox5"); L.splice(L.indexOf("flat2"), 0, "qBox6");
 }
+/* 시계탑 전 과목 복습: 과목마다 몇 문제 풀었고 몇 번 틀렸는지 적어 두고, 화면 아래 시간표 열 칸에 도장을 찍어요 */
+const subOf = k => k.sub ? BOSSES.find(b => b.id === k.sub) : curDef;
+function revMark(id, ok) { if (!curDef.final) return; const R = run.rev = run.rev || {}, r = R[id] = R[id] || { n: 0, no: 0 }; r.n++; if (!ok) r.no++; r.t = frame; }
+const revAgain = () => PERIOD.filter(q => ((run.rev || {})[q[0]] || {}).no).map(q => BOSSES.find(b => b.id === q[0]));
+function revStrip(X, y, w) { // 칠해진 칸은 복습한 과목, 주황 테두리는 틀린 적이 있는 과목
+  PERIOD.forEach(([id], i) => { const b = BOSSES.find(q => q.id === id), r = (run.rev || {})[id], x = X + (i - 5) * w, k = r ? clamp((frame - r.t) / 14, 0, 1) : 1, s = 1 + (1 - k) * 0.7; ctx.save(); ctx.translate(x + w / 2, y + 7); ctx.scale(s, s); rrect(-w / 2 + 0.8, -7, w - 1.6, 14, 3); ctx.fillStyle = r ? dark(b.col, 0.25) : "rgba(16,10,44,0.82)"; ctx.fill(); ctx.strokeStyle = !r ? "rgba(150,136,210,0.55)" : r.no ? "#ff9a3a" : "#fff3bd"; ctx.lineWidth = r ? 1.4 : 0.8; ctx.stroke(); word(b.sub[0], 0, 0.6, 9.5, r ? "#ffffff" : "#8a80b8", "rgba(14,8,40,0.9)"); ctx.restore(); });
+}
+function drawRev() { if (curDef.final && !boss) inUI(0.5, 1, () => revStrip(SW / 2, SH - 18, 17)); }
 /* 퀴즈 문: 왼쪽에서 오면 막혀요. 문제를 맞히면 활짝 열리고, 한 번 열면 다시 시작해도 열려 있어요 */
-function gateAt(s, x) { const id = "%" + s.tx; pickups.push({ x: x - 7, y: 0, w: 30, h: 192, vx: 0, vy: 0, kind: "qgate", life: -1, fix: true, id, ...(taken.has(id) ? { ok: 1, openT: -999, delay: 1e9 } : {}) }); }
+function gateAt(s, x) { const id = "%" + s.tx; pickups.push({ x: x - 7, y: 0, w: 30, h: 192, vx: 0, vy: 0, kind: "qgate", life: -1, fix: true, id, sub: REVAT[s.seg], ...(taken.has(id) ? { ok: 1, openT: -999, delay: 1e9 } : {}) }); }
 function openGate(k) {
   k.openT = frame; k.delay = 1e9; taken.add(k.id); const x = k.x + 15, n = 5 + Math.min(run.streak || 1, 5); for (let i = 0; i < n; i++) pickups.push({ x: x - 4, y: 150, w: 8, h: 8, vx: 0, vy: 0, kind: "bit", amt: 1, life: -1, fix: true, mag: true, mv: 0.2, delay: 10 + i * 3 });
-  const p = player; p.hp = Math.min(maxHp(), p.hp + 4); say("정답! 문이 열렸어요", "#8affa0"); sfx.win(); flash = 0.2; shockRing(x, 150, "#ffd34d", 70); burst(x, 150, "#ffe27a", 26, 3.4, { chunk: true }); burst(x, 110, "#ffffff", 14, 2.6);
+  const p = player; p.hp = Math.min(maxHp(), p.hp + 4); say(!k.sub ? "정답! 문이 열렸어요" : PERIOD.every(q => (run.rev || {})[q[0]]) ? "전 과목 복습 완료!" : `${subOf(k).sub} 복습 끝!`, "#8affa0"); sfx.win(); flash = 0.2; shockRing(x, 150, "#ffd34d", 70); burst(x, 150, "#ffe27a", 26, 3.4, { chunk: true }); burst(x, 110, "#ffffff", 14, 2.6);
 }
 function quizStep() { const p = player; for (const k of pickups) if (k.kind === "qgate" && !k.ok) { const X = k.x + 9; if (p.x + p.w > X && p.x < X + 12) { p.x = X - p.w; if (p.vx > 0) p.vx = 0; p.dash = 0; if (k.delay > 0 && frame % 20 === 0) burst(X, p.y + 10, "#ffd34d", 4, 1.6); } } }
 function drawGate(k, x) {
-  const c = curDef.col || "#ffd34d", t = k.openT !== undefined ? frame - k.openT : -1, q = t < 0 ? 0 : ease(clamp(t / 34, 0, 1)), top = 82, bot = 192, L = 1 - q; if (L > 0.02) { const g = ctx.createLinearGradient(0, 0, 0, top); g.addColorStop(0, rgba(c, 0.10)); g.addColorStop(1, rgba(lite(c, 0.4), 0.42)); ctx.save(); ctx.globalAlpha *= L; ctx.fillStyle = g; ctx.fillRect(x - 7, 0, 14, top - 16); ctx.restore(); }
+  const c = subOf(k).col || "#ffd34d", t = k.openT !== undefined ? frame - k.openT : -1, q = t < 0 ? 0 : ease(clamp(t / 34, 0, 1)), top = 82, bot = 192, L = 1 - q; if (L > 0.02) { const g = ctx.createLinearGradient(0, 0, 0, top); g.addColorStop(0, rgba(c, 0.10)); g.addColorStop(1, rgba(lite(c, 0.4), 0.42)); ctx.save(); ctx.globalAlpha *= L; ctx.fillStyle = g; ctx.fillRect(x - 7, 0, 14, top - 16); ctx.restore(); }
   for (const s of [-1, 1]) { const X = x + s * 13; rrect(X - 4.5, top - 6, 9, bot - top + 6, 2.5); ctx.fillStyle = cel(["#fff0b8", "#e0a030", "#7a3f14"], X - 4.5, 0, X + 4.5, 0); ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = 1.5; ctx.stroke(); for (let i = 0; i < 5; i++) { disc(X, top + 8 + i * 23, 1.8); ctx.fillStyle = i % 2 ? c : "#fffbe0"; ctx.fill(); } }
-  rrect(x - 22, top - 17, 44, 14, 5); ctx.fillStyle = cel(["#ffe9a0", "#e8a030", "#8a4a18"], 0, top - 17, 0, top - 3); ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = 1.6; ctx.stroke(); T(L > 0.5 ? "퀴즈 문" : "열림!", x, top - 15.4, { size: 9, align: "center", color: "#ffffff", ink: "#5a2a0c" });
+  rrect(x - 22, top - 17, 44, 14, 5); ctx.fillStyle = cel(["#ffe9a0", "#e8a030", "#8a4a18"], 0, top - 17, 0, top - 3); ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = 1.6; ctx.stroke(); T(L > 0.5 ? (k.sub ? subOf(k).sub + " 문" : "퀴즈 문") : "열림!", x, top - 15.4, { size: 9, align: "center", color: "#ffffff", ink: "#5a2a0c" });
   if (L > 0.02) { const y0 = top - 2, h = (bot - y0) * L; ctx.save(); ctx.beginPath(); ctx.rect(x - 9, y0, 18, h); ctx.clip(); const g = ctx.createLinearGradient(x - 9, 0, x + 9, 0); g.addColorStop(0, rgba(c, 0.92)); g.addColorStop(0.5, rgba(lite(c, 0.7), 0.9)); g.addColorStop(1, rgba(c, 0.92)); ctx.fillStyle = g; ctx.fillRect(x - 9, y0, 18, h); for (let i = 0; i < 9; i++) { const yy = y0 + (i * 17 + frame * 0.7) % 150; ctx.fillStyle = "rgba(255,255,255,0.4)"; ctx.fillRect(x - 9, yy, 18, 1.4); } ctx.restore(); glow(x, y0 + h / 2, 46, c, 0.5 * L); }
   if (t < 34) { const y = 136 - q * 50, r = 15 + Math.sin(frame * 0.1) * 0.8; ctx.save(); ctx.globalAlpha *= 1 - q; glow(x, y, 34, "#ffd34d", 0.8); disc(x, y, r); ctx.fillStyle = cel(["#fff6c8", "#ffc23a", "#c86a14"], 0, y - r, 0, y + r); ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = 1.6; ctx.stroke(); disc(x, y, r * 0.74); ctx.fillStyle = dark(c, 0.4); ctx.fill(); word("?", x, y + 0.6, 17, "#ffffff", dark(c, 0.7)); ctx.restore(); }
 }
 /* 파츠가 없는 섬(국어, 실과)은 캡슐 자리에도 상자를 놓아요. 한 번 연 상자는 다시 시작해도 열려 있어요 */
-function boxAt(s, x, y) { const id = "?" + s.tx, was = taken.has(id); pickups.push({ x: x - 2, y: y - 2, w: 20, h: 20, vx: 0, vy: 0, kind: "qbox", life: -1, fix: true, id, ...(was ? { ok: 1, gift: "hp", openT: -999, delay: 1e9 } : {}) }); }
+function boxAt(s, x, y) { const id = "?" + s.tx, was = taken.has(id); pickups.push({ x: x - 2, y: y - 2, w: 20, h: 20, vx: 0, vy: 0, kind: "qbox", life: -1, fix: true, id, sub: REVAT[s.seg], ...(was ? { ok: 1, gift: "hp", openT: -999, delay: 1e9 } : {}) }); }
 /* 선물: [이름, 색, 쓸모 있을 때, 받기] */
 const GIFTS = {
   hp: ["체력 가득!", "#ff7a9a", p => p.hp < maxHp() * 0.75, p => { p.hp = maxHp(); }],
@@ -2176,7 +2186,7 @@ function askDone(Q) {
 }
 const ASKNAME = { qbox: "물음표 상자", part: "아머 캡슐", heart: "숨은 하트", qgate: "퀴즈 문" };
 function drawGift(k, x, y) {
-  const c = curDef.col || "#ffd34d", G = k.gift && GIFTS[k.gift], t = G ? frame - k.openT : 0;
+  const c = subOf(k).col || "#ffd34d", G = k.gift && GIFTS[k.gift], t = G ? frame - k.openT : 0;
   if (!G) { glow(x, y, 26 + Math.sin(frame * 0.1) * 3, "#ffd34d", 0.65); if (frame % 14 === 0) parts.push({ x: x + cam.x + rnd(-10, 10), y: y + 8, vx: 0, vy: -rnd(0.4, 1), life: 34, max: 34, color: "#ffe27a", size: 1.3, keep: true }); }
   const s = G ? 1 : 1 + Math.sin(frame * 0.12) * 0.03; ctx.save(); ctx.translate(x, y); ctx.scale(s, s); if (G) ctx.globalAlpha = Math.max(0.35, 1 - t / 60);
   rrect(-10, -10, 20, 20, 4); ctx.fillStyle = G ? cel(["#8a84a8", "#5a5480", "#332e58"], 0, -10, 0, 10) : cel(["#fff0a8", "#ffc23a", "#c86a14"], 0, -10, 0, 10); ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = 1.6; ctx.stroke();
@@ -2763,11 +2773,12 @@ function drawTeacherShot(b, x, y, r, t) {
 /* ============ 마지막 스테이지: 시계탑 ============
    1교시 국어부터 10교시 음악까지, 열 섬의 발판 규칙이 차례로 나와요. 그다음은 졸업 시험! */
 const PERIOD = [["kor", "kBrush", "brush"], ["eng", "eSwap", "inout"], ["math", "fBridge", "frac"], ["soc", "tBay", "tide"], ["sci", "sHot2", "temp"], ["moral", "jScale", "scale"], ["prac", "cPan", "pan"], ["art", "aPaint2", "canvas"], ["pe", "rRun2", "track"], ["music", "mPad", "beat"]];
-SEG.fGap = floor(7, { 9: "..*.*.." });
+/* 교시마다 끝에 복습 자리: 그 과목 물음표 상자 하나와 퀴즈 문 하나 */
+const REVAT = {}; PERIOD.forEach(([id], i) => { const n = "rv" + i, b = BOSSES.find(q => q.id === id); SEG[n] = floor(14, { 8: ".....?........", 11: ".s.........%.." }); SIGNS[n] = `${i + 1}교시 ${b.sub} 복습! 문제를 맞히면 문이 열려요`; REVAT[n] = id; });
 Object.assign(FINAL, { kind: "시계탑의 선생님", sub: "종합", tip: "열 과목을 다 배웠다면 마지막 졸업 시험!",
   pattern: ["chalk+dash", "glyphs", "stamp", "circle", "check+chalk", "mixcol", "teleport+books"], rage: ["stamp3", "stitch", "teleport+chalk+dash", "flask+jump", "beams", "papers", "teleport+stamp", "whistle"], fury: ["stamp3+dash", "mount+check", "hurdles", "books+chalk", "mixcol", "dash+dash+stamp"],
   pattern2: ["hover", "quiz", "laser", "abc", "check+books", "notes", "circle", "stamp3+check"], rage2: ["laser+books", "mixcol", "quiz", "stitch", "spiral", "flags", "stamp3+laser", "whistle", "shout", "check+check+books"],
-  segs: ["start", "kBrush", "fGap", "eSwap", "check", "fBridge", "fGap", "tBay", "golem", "check", "sHot2", "fGap", "jScale", "qBox", "cPan", "check", "aPaint2", "fGap", "rRun2", "fGap", "mPad", "check", "corridor", "flat2", "room"] });
+  segs: ["start", "kBrush", "rv0", "eSwap", "rv1", "check", "fBridge", "rv2", "tBay", "rv3", "golem", "check", "sHot2", "rv4", "jScale", "rv5", "cPan", "rv6", "check", "aPaint2", "rv7", "rRun2", "rv8", "mPad", "rv9", "check", "corridor", "flat2", "room"] });
 if (CAST && CAST.final) { FINAL.kind = "시계탑의 선생님"; FINAL.tip = "마지막 졸업 시험이다. 다 풀 수 있겠제?"; if (CAST.talk) CAST.talk.final2 = null; }
 Object.assign(THEMES.final, { mix: true, sky: ["#080a2a", "#1c1c5a", "#7a4a8a"], far: ["#2a2450", "#1c183a", "#100e26"], blk: ["#b08a5a", "#6a5040", "#2e2430"], top: ["#ffe08a", "#c8883c"], amb: "spark", en: { a: "#c8883c", b: "#3a3050", c: "#ffd34d" } });
 const mixRule = def => def.segs.flatMap(n => Array(SEG[n].w).fill(PERIOD.findIndex(q => q[1] === n))); // 칸마다 몇 교시인지
@@ -4587,7 +4598,7 @@ const exam = () => curDef.final, ansN = () => exam() ? 10 : ANSN;
 function pickAnswer(z) { if (exam()) { const b = BOSSES[z.r % 10], l = EXAMQ[b.id], [q, a, no] = l[Math.random() * l.length | 0]; z.q = { q, a, sub: b, L: [a, ...no].sort(() => Math.random() - 0.5) }; z.a0 = z.t; z.lim = [420, 340, 280][save.diff] - z.r * 5; return; } if (!z.bag || !z.bag.length) z.bag = MATHQ.slice().sort(() => Math.random() - 0.5); const [q, a, no] = z.bag.pop(); z.q = { q, a, L: [a, ...no].sort(() => Math.random() - 0.5) }; z.a0 = z.t; z.lim = [420, 340, 270][save.diff] - z.r * 10; }
 function updAnswer(z) {
   const p = player; if (!z.q) { if (z.t < (exam() ? 120 : 50)) return; z.r = z.r || 0; pickAnswer(z); sfx.check(); } const q = z.t - z.a0, ok = z.q.L.indexOf(z.q.a), k = clamp(Math.floor((p.x + 6 - z.L) / 64), 0, 3);
-  if (q === z.lim - 60 || q === z.lim - 30) sfx.tell(); if (q === z.lim) { sfx.big(); shake = 8; for (let i = 0; i < 4; i++) burst(z.L + i * 64 + 32, FL - 4, i === ok ? "#8affa0" : "#ff5a7a", 10, 3); if (k === ok) { piano(z.r, 0.14); piano(z.r + 2, 0.14); } }
+  if (q === z.lim - 60 || q === z.lim - 30) sfx.tell(); if (q === z.lim) { if (exam()) revMark(z.q.sub.id, k === ok); sfx.big(); shake = 8; for (let i = 0; i < 4; i++) burst(z.L + i * 64 + 32, FL - 4, i === ok ? "#8affa0" : "#ff5a7a", 10, 3); if (k === ok) { piano(z.r, 0.14); piano(z.r + 2, 0.14); } }
   if (q >= z.lim && q < z.lim + 40 && k !== ok && p.y + p.h > FL - 84) hurtPlayer(3, p.x + 6 - p.face * 8);
   if (q >= z.lim + 70) { z.r++; if (z.r >= ansN()) { endZone(z); z.q = null; return; } pickAnswer(z); }
 }
@@ -5054,7 +5065,7 @@ function eraserArt(z, x) {
   if (frame % 2 === 0) { const c = frame % 10 === 0 ? PCOL[frame / 10 % 5] : frame % 4 ? "#ffffff" : "#d8d0e8"; parts.push({ x: z.cx + rnd(-4, 12), y: rnd(30, 190), vx: rnd(1, 3), vy: rnd(-2, 1), life: 24, max: 24, color: c, size: 2.2 }); }
 }
 /* ============ 타일: 옆 칸을 보고 모서리와 윗면을 다르게 ============ */
-const TS = 4, TXD = { fire: "#1c0612", music: "#0a0a26", sci: "#06141c", eng: "#0c1236", math: "#0a0620", soc: "#0a1024", moral: "#0e1636", kor: "#100e24", prac: "#160c08", art: "#140830", pe: "#0a0c1e", ice: "#0a1c5c", bolt: "#080a30", wind: "#3a2a4a", water: "#04203c", leaf: "#06180c", rock: "#1e0a14", shadow: "#0e0826", final: "#0c0a22" };
+const TXD = { fire: "#1c0612", music: "#0a0a26", sci: "#06141c", eng: "#0c1236", math: "#0a0620", soc: "#0a1024", moral: "#0e1636", kor: "#100e24", prac: "#160c08", art: "#140830", pe: "#0a0c1e", ice: "#0a1c5c", bolt: "#080a30", wind: "#3a2a4a", water: "#04203c", leaf: "#06180c", rock: "#1e0a14", shadow: "#0e0826", final: "#0c0a22" };
 const tileMemo = {};
 /* 지금 섬의 그림만 남기고 다른 섬의 배경과 바닥은 버려요 */
 function freeBg(b) { if (b.sky) freeCv(b.sky); for (const l of b.lay) freeCv(l.c); }
@@ -5064,7 +5075,7 @@ function keepOnly(id) {
 }
 onDump(() => { keepOnly(null); icoC.forEach(freeCv); icoC.clear(); freeCv(lavaCv); lavaCv = null; drawVign(); });
 function tileImg(th, id, kind, mask, v) {
-  const key = id + "|" + kind + mask + "_" + v + (texReady(id) ? "t" : "") + (ART.i_crack && ART.i_spikes ? "i" : "") + (gdReady(id) && plReady(id) ? "g" : ""); if (tileMemo[key]) return tileMemo[key];
+  const TS = clamp(SC, 2, 4), key = id + "|" + TS + kind + mask + "_" + v + (texReady(id) ? "t" : "") + (ART.i_crack && ART.i_spikes ? "i" : "") + (gdReady(id) && plReady(id) ? "g" : ""); if (tileMemo[key]) return tileMemo[key];
   const c = tileMemo[key] = mk(16 * TS, 22 * TS), [L, M, D] = th.blk, [t1, t2] = th.top, R = mulberry(v * 97 + mask * 13 + 5);
   onCanvas(c, TS, () => {
     ctx.translate(0, 3); // 윗면 장식이 위로 살짝 튀어나와요
@@ -5385,7 +5396,7 @@ function drawPickup(k) {
 }
 function drawWorld() {
   const th = stage.th; cam.x = Math.round(cam.x * SC) / SC;
-  drawBackdrop(th, stage.def.theme, cam.x + bgShift); drawAmbient(th, cam.x + bgShift, false); drawZoneBack();
+  drawBackdrop(th, stage.def.theme, cam.x + bgShift); drawAmbient(th, cam.x + bgShift, false); drawZoneBack(); ctx.imageSmoothingQuality = "low";
   for (const b of beams) {
     const x = b.x - cam.x; if (x < -30 || x > VW + 30) continue;
     if (th.beat) drawSoundBeam(b, x);
@@ -5399,14 +5410,15 @@ function drawWorld() {
   for (const m of movers) { if (m.worm !== undefined) continue; const x = m.x - cam.x; if (m.ruler !== undefined) { drawBridge(m, x); continue; } const n = Math.max(1, Math.round(m.w / 48)), w = m.w / n; for (let i = 0; i < n; i++) { const X = x + w * (i + 0.5); if (X < -40 || X > VW + 40) continue; const f = m.sc ? 0 : 0.6 + 0.3 * Math.sin(frame * 0.3 + i); if (f) for (const d of [-0.33, 0.33]) glow(X + w * d, m.y + 15, 9, "#5cf4ff", f); ctx.save(); ctx.translate(X, m.y + 11); ctx.scale(w / 48, 1); if (m.sc && ART.pd_scale) { ctx.imageSmoothingQuality = "high"; ctx.drawImage(ART.pd_scale, -24, -11.75, 48, 12); } else ico("i_hover", 0, 0, 24); ctx.restore(); } }
   for (const f of flags) { const x = f.x + 1 - cam.x, y = f.y + 32.5; if (x < -40 || x > VW + 40) continue; if (f.on) { glow(x + 8, y - 28, 24, "#4fe0ff", 0.55); ico("i_beacon1", x + 6.4, y - 19, 38, 1 + Math.sin(frame * 0.12) * 0.03); } else ico("i_beacon0", x, y - 19, 38); }
   for (const s of signs) { const x = s.x + 8 - cam.x; if (x < -20 || x > VW + 20) continue; glow(x, s.y - 2, 15, "#7af4ff", 0.35 + 0.15 * Math.sin(frame * 0.08)); ico("i_sign", x, s.y + 2.4, 28); }
+  ctx.imageSmoothingQuality = "low"; // 발판에 쓴 고급 줄이기가 뒤에 그리는 그림까지 새어 나가면 폰이 힘들어해요
   for (const k of pickups) drawPickup(k);
   for (const e of enemies) { if (e.type === "lava" && e.y >= e.y0) continue; const x = e.x + e.w / 2 - cam.x; if (x > -40 && x < VW + 40) drawEnemyArt(e, x, e.type === "diver" && !e.mode ? e.y0 + 14 : e.y + e.h, 1); }
-  breathBack(); drawBoss(); drawPlayer(); drawGuard(); drawHazards(); drawProjectiles(); breathFront(); drawParts(); drawZoneFront(); drawAmbient(th, cam.x + bgShift, true);
+  breathBack(); drawBoss(); drawPlayer(); drawGuard(); drawHazards(); drawProjectiles(); breathFront(); drawParts(); drawZoneFront(); ctx.imageSmoothingQuality = "low"; drawAmbient(th, cam.x + bgShift, true);
   if (th.water) { ctx.fillStyle = "rgba(40,150,220,0.13)"; ctx.fillRect(0, 0, VW, SH); }
   if (th.dark || (zoneOn() && zoneOn().kind === "lamp")) drawDarkness();
   drawCurtain();
   if (LITE < 2) ctx.drawImage(vign, 0, 0, VW, SH);
-  if (state === "play") { let s = null; for (const q of signs) if (Math.abs(q.x - player.x) < 60 && (!s || Math.abs(q.x - player.x) < Math.abs(s.x - player.x))) s = q; if (s) inUI(0.5, 0, () => hint(s.seg === "start" ? (curDef.id === "final" || rush >= 0 ? "" : curDef.tip) : SIGNS[s.seg])); }
+  if (state === "play") { drawRev(); let s = null; for (const q of signs) if (Math.abs(q.x - player.x) < 60 && (!s || Math.abs(q.x - player.x) < Math.abs(s.x - player.x))) s = q; if (s) inUI(0.5, 0, () => hint(s.seg === "start" ? (curDef.id === "final" || rush >= 0 ? "" : curDef.tip) : SIGNS[s.seg])); }
 }
 function hint(s) { if (!s) return; ctx.fillStyle = "rgba(12,6,32,0.72)"; rrect(20, 42, SW - 40, 17, 8); ctx.fill(); T(s, SW / 2, 45.5, { size: 10, align: "center", color: "#fff3bd", max: SW - 52, lw: 0.05 }); }
 /* 넓은 화면에서 보스 방·무대 바깥을 어둡게 가려요 */
@@ -5565,7 +5577,7 @@ function drawSea(per, lv) {
     put(t * 0.2, 0, 1, 0.86); if (LITE < 2) { ctx.globalCompositeOperation = "lighter"; put(-t * 0.33, -2, 1.35, 0.26); ctx.globalCompositeOperation = "source-over"; } ctx.globalAlpha = 1;
     for (let i = 0; i < (e - tx + 1); i++) { const q = (t * 0.35 + i * 23) % 46; disc(x0 + 8 + i * 16 + Math.sin(q * 0.2 + i) * 2, SH - q, 0.7 + i % 3 * 0.35); ctx.fillStyle = `rgba(220,250,255,${0.5 * (1 - q / 46)})`; ctx.fill(); }
     for (const [w, X, s] of [[wall0, x0, 1], [wall1, x1, -1]]) if (w) { const g = ctx.createLinearGradient(X, 0, X + s * 9, 0); g.addColorStop(0, "rgba(4,14,52,0.55)"); g.addColorStop(1, "rgba(4,14,52,0)"); ctx.fillStyle = g; ctx.fillRect(s > 0 ? X : X - 9, Y - 6, 9, 60); }
-    ctx.restore(); const K = fo.width / SEAP; for (let x = x0; x < x1; x += 4) { const w = Math.min(4, x1 - x), u = mod(wx(x) + t * 0.12, SEAP - 5); ctx.drawImage(fo, u * K, 0, w * K, fo.height, x, Y + seaW(wx(x + w / 2), t, 0) - 4.2, w + 0.25, 15); }
+    ctx.restore(); const K = fo.width / SEAP; const sw = LITE ? 8 : 4; for (let x = Math.max(x0, x0 + Math.floor((-8 - x0) / sw) * sw); x < Math.min(x1, VW + 4); x += sw) { const w = Math.min(sw, x1 - x), u = mod(wx(x) + t * 0.12, SEAP - 5 - sw); ctx.drawImage(fo, u * K, 0, w * K, fo.height, x, Y + seaW(wx(x + w / 2), t, 0) - 4.2, w + 0.25, 15); }
     for (const [w, X, s, k] of [[wall0, x0, 1, 0], [wall1, x1, -1, 2.4]]) if (w) { const q = Math.max(0, Math.sin(t * 0.055 + k + X * 0 + tx)); if (q > 0.15) kx("splash", X + s * 5, Y + 5, 20 * q, { foot: 1, W: 15, a: 0.85 * q, d: s }); }
     for (let i = tx; i <= e; i += 3) { const q = (t + i * 41) % 150; if (q < 22) kx("glint", i * 16 + 5 - cam.x, Y + seaW(i * 16 + 5, t, 0) + 1, 11 * Math.sin(q / 22 * Math.PI)); }
     tx = e;
@@ -5577,6 +5589,28 @@ function seaStep(p) {
   const Y = seaTop(tideL(frame)), wet = p.y + p.h > Y + 5 && map[13] && map[13][Math.floor((p.x + 6) / 16)] === "."; if (wet && !p.sea && p.vy > 1) { spl = spl.filter(s => frame - s.t < 26); spl.push({ x: p.x + 6, t: frame }); sfx.bubble(); burst(p.x + 6, Y, "#bff4ff", 16, 3); burst(p.x + 6, Y, "#ffffff", 8, 2.2); } p.sea = wet;
 }
 function seaGauge(x, y, lv) { const im = ART.q_sea; ctx.save(); rrect(x, y, 9, 10, 2.6); ctx.clip(); ctx.fillStyle = "#0a1434"; ctx.fillRect(x, y, 9, 10); if (im) ctx.drawImage(im, (frame * 0.6) % 300, 0, 120, 120, x, y + 9 - lv * 8, 9, 10); ctx.restore(); ctx.strokeStyle = "#a8e8ff"; ctx.lineWidth = 0.8; rrect(x, y, 9, 10, 2.6); ctx.stroke(); }
+/* ============ 미리 만들어 두기 ============
+   발판, 졸개, 대빵 그림을 "준비!" 화면과 노는 틈틈이 조금씩 만들어 둬요. 처음 나올 때 덜컥거리지 않아요 */
+let warmOf = null, warmQ = []; const warmCv = mk(4, 4), warmG = warmCv.getContext("2d");
+function warmDraw(fn) { // 보이지 않는 작은 그림칸에 그려 보면 필요한 그림이 저절로 만들어져요
+  const o = [ctx, cam.x, VW, texts, parts.length, OV]; ctx = warmG; ctx.save(); ctx.setTransform(SC, 0, 0, SC, 0, 0); texts = [];
+  try { fn(); } catch (e) { } finally { warmG.restore(); ctx = o[0]; cam.x = o[1]; VW = o[2]; texts = o[3]; if (parts.length > o[4]) parts.length = o[4]; OV = o[5]; }
+}
+const warmSpr = (k, h, o) => () => { const m = SPR[k], m0 = SPR[k.slice(0, k.lastIndexOf("_")) + "_0"]; if (m && m0 && ART[k]) sprPix(k, Math.max(4, Math.round(h * m[1] / m0[1] * SC)), o.C, o.fill, o.rim); };
+function warmList() {
+  const Q = [], C = enCol(stage.th).A, rim = mix(C[0], "#ffffff", 0.6), x0 = Math.floor(player.x / TILE) - 6, T = new Set(enemies.filter(e => !e.th).map(e => e.type)), keys = Object.keys(SPR);
+  const tiles = (a, b) => { for (let x = Math.max(0, a); x < Math.min(b, stage.W); x += 2) Q.push(() => warmDraw(() => { cam.x = x * TILE; VW = 17; drawTiles(); })); };
+  tiles(x0, x0 + 40); for (const y of T) if (EH[y]) for (const k of keys) if (k.startsWith("e_" + y + "_") || y === "guard" && k.startsWith("e_guard2_")) Q.push(warmSpr(k, EH[y], { C, rim }));
+  tiles(x0 + 40, stage.W); const a = stage.def.art; if (BH[a]) for (const k of keys) if (k.startsWith("b_" + a + "_")) Q.push(warmSpr(k, BH[a], { rim: BRIM[a] }), warmSpr(k, BH[a], { fill: "#ffffff" }));
+  return Q;
+}
+function warmStep(dt) {
+  if (badAt) return; // 그림칸을 못 만들 만큼 메모리가 모자라면 쉬어요
+  if (!stage || !player || state !== "ready" && state !== "play") return; const id = stage.def.id + SC + "|" + dumpN; if (warmOf !== id) { warmOf = id; warmQ = warmList(); }
+  if (!warmQ.length) return;
+  if (state === "play" && dt) { if (dt < 19 && frame % 3 === 0) warmQ.shift()(); return; } // 노는 중에는 화면이 제때 나올 때만 하나씩. 바쁜 기기는 건드리지 않아요
+  const t0 = performance.now(); do warmQ.shift()(); while (warmQ.length && performance.now() - t0 < 5);
+}
 /* ============ 보스와 나누는 이야기 ============ */
 let talk = null, talkSeen = new Set(), run = { hits: 0, falls: 0, deaths: 0, bossHits: 0, wk: {} }, flash = 0, focus = null;
 const TALK = { ...TALK2, // b 보스, h 우리 편
@@ -5640,7 +5674,7 @@ function drawStory() {
 /* ============ 등급 ============ */
 let result = null; const RANKC = { S: "#ffd34d", A: "#ff8ad8", B: "#5fc8ff", C: "#8aff9a" };
 function goResult(next) {
-  const id = curDef.id, sec = clock / 60, par = curDef.final ? 330 : 310, a = Math.min(35, run.hits * 2.5), b = Math.min(20, run.falls * 4), c = run.deaths * 15, d = clamp((sec - par) / 8, 0, 20), score = Math.max(0, Math.round(100 - a - b - c - d));
+  const id = curDef.id, sec = clock / 60, par = curDef.final ? 470 : 310, a = Math.min(35, run.hits * 2.5), b = Math.min(20, run.falls * 4), c = run.deaths * 15, d = clamp((sec - par) / 8, 0, 20), score = Math.max(0, Math.round(100 - a - b - c - d));
   const rank = score >= 85 ? "S" : score >= 65 ? "A" : score >= 45 ? "B" : "C", O = "CBAS", old = save.rank[id], bonus = { S: 40, A: 25, B: 15, C: 10 }[rank]; result = { rank, score, sec, bonus, next, best: !old || O.indexOf(rank) > O.indexOf(old) };
   if (result.best) save.rank[id] = rank; if (!save.cleared.includes(id)) save.cleared.push(id); save.bits += bonus; stat("bit", bonus); ach("first"); if (BOSSES.every(q => save.cleared.includes(q.id))) ach("all8"); if (id === "final") ach("final"); if (rank === "S") ach("s1"); if (ALL.every(q => save.rank[q.id] === "S")) ach("sall"); if (id === "final" && save.diff === 2) ach("hard");
   writeSave(); state = "result"; st = 0; Music.stop();
@@ -5650,11 +5684,11 @@ function updateResult(t) {
   if (st > 175 && (ok() || t)) { state = result.next; st = 0; if (state === "ending") Music.play("ending"); } else if (st > 12 && st < 139 && (ok() || t)) st = 139;
 }
 function drawResult() {
-  space(0.4); const r = result, c = RANKC[r.rank]; T("스테이지 클리어!", SW / 2, 12, { size: 24, align: "center", color: "#ffd34d", ink: "#7a300c" }); T(`${curDef.name}에게서 시간표 한 칸을 되찾았어요${run.right ? ` · 문제 ${run.right}개 정답` : ""}`, SW / 2, 40, { size: 10.5, align: "center", color: "#d8c8ff" });
+  space(0.4); const r = result, c = RANKC[r.rank], fin = curDef.final && run.rev; if (fin) revStrip(SW / 2, 40, 22); T("스테이지 클리어!", SW / 2, 12, { size: 24, align: "center", color: "#ffd34d", ink: "#7a300c" }); if (!fin) T(`${curDef.name}에게서 시간표 한 칸을 되찾았어요${run.right ? ` · 문제 ${run.right}개 정답` : ""}`, SW / 2, 40, { size: 10.5, align: "center", color: "#d8c8ff" });
   [["걸린 시간", fmt(clock), 30], ["맞은 횟수", `${run.hits}번`, 55], ["떨어진 횟수", `${run.falls}번`, 80], ["다시 도전", `${run.deaths}번`, 105]].forEach(([n, v, s], i) => { if (st < s) return; const e = ease(Math.min(1, (st - s) / 12)), y = 62 + i * 21; panel(16 - (1 - e) * 60, y, 122, 17, false); T(n, 24 - (1 - e) * 60, y + 3, { size: 10.5, color: "#b8acd8", alpha: e }); T(v, 130 - (1 - e) * 60, y + 3, { size: 11, align: "right", alpha: e }); });
   if (st >= 140) { const k = Math.max(1, 3.4 - (st - 140) * 0.28); glow(196, 102, 66, c, 0.8); for (let i = 0; i < 10; i++) at(196, 102, i / 10 * TAU + frame * 0.01, () => { poly([[18, -1.6], [56, -6], [56, 6], [18, 1.6]]); ctx.fillStyle = rgba(c, 0.14); ctx.fill(); }); T(r.rank, 196, 102 - 34 * k, { size: 66 * k, align: "center", color: c, ink: "#2a1048", lw: 0.12 }); T(`${r.score}점${r.best ? " · 새 기록!" : ""}`, 196, 142, { size: 11, align: "center", color: "#fff3bd" }); }
   show("result", 60, 214, 2.1, { pose: st >= 140 && r.rank !== "C" ? "win" : "idle" }, 0.5, 0);
-  if (st > 150) { ico("i_star", 116, 170, 12); T(`보너스 별조각 +${r.bonus}`, 126, 164, { size: 12, color: "#ffe9a8" }); T({ S: "완벽해요! 백 점 만점!", A: "대단해요! S까지 조금만 더!", B: "잘했어요! 대시를 더 써 볼까요?", C: "끝까지 해냈다는 게 멋져요!" }[r.rank], 110, 181, { size: 10.5, color: "#ffffff", max: 140 }); }
+  if (st > 150) { ico("i_star", 116, 170, 12); T(`보너스 별조각 +${r.bonus}`, 126, 164, { size: 12, color: "#ffe9a8" }); if (fin) { const L = revAgain(); T(!L.length ? "열 과목 모두 한 번에 정답!" : "다시 볼 과목: " + (L.length > 3 ? L.map(b => b.sub[0]).join("·") : L.map(b => b.sub).join(", ")), 110, 181, { size: 10.5, color: L.length ? "#ffc08a" : "#8affa0", max: 140 }); } else T({ S: "완벽해요! 백 점 만점!", A: "대단해요! S까지 조금만 더!", B: "잘했어요! 대시를 더 써 볼까요?", C: "끝까지 해냈다는 게 멋져요!" }[r.rank], 110, 181, { size: 10.5, color: "#ffffff", max: 140 }); }
   if (st > 175 && (frame >> 4) % 2) T("눌러서 계속", SW - 8, 208, { size: 9, align: "right", color: "#b8acd8" });
 }
 
@@ -5704,18 +5738,18 @@ function drawDeco() {
 }
 
 /* ============ 설정 ============ */
-const SETS = () => [["음악", "●".repeat(vol.m) + "○".repeat(5 - vol.m)], ["효과음", "●".repeat(vol.s) + "○".repeat(5 - vol.s)], ["난이도", diff().name], ["그림", save.dot ? "도트" : "매끈하게"], ["화면 흔들림", save.calm ? "끔" : "켬"], ["조작 바꾸기", "▶"], ["이야기 다시 보기", "▶"], [sure > 0 ? "정말 지울까요? 한 번 더!" : "처음부터 (기록 지우기)", ""], ["돌아가기", ""]];
+const SETS = () => [["음악", "●".repeat(vol.m) + "○".repeat(5 - vol.m)], ["효과음", "●".repeat(vol.s) + "○".repeat(5 - vol.s)], ["난이도", diff().name], ["그림", save.dot ? "도트" : "매끈하게"], ["화질", ["자동", "가볍게", "선명하게"][save.q || 0]], ["화면 흔들림", save.calm ? "끔" : "켬"], ["조작 바꾸기", "▶"], ["이야기 다시 보기", "▶"], [sure > 0 ? "정말 지울까요? 한 번 더!" : "처음부터 (기록 지우기)", ""], ["돌아가기", ""]];
 function updateSettings(t) {
   if (sure > 0) sure--; const n = SETS().length; if (edge("up")) { menuIdx = (menuIdx + n - 1) % n; sfx.menu(); sure = 0; } if (edge("down")) { menuIdx = (menuIdx + 1) % n; sfx.menu(); sure = 0; }
-  let d = edge("left") ? -1 : edge("right") ? 1 : 0, go = ok(); if (t && t.y > 32 && t.y < 32 + n * 20.5) { menuIdx = Math.floor((t.y - 32) / 20.5); go = true; if (menuIdx < 2) { go = false; d = t.x < 150 ? -1 : 1; } } if (st < 12) return; if (go && menuIdx < 5) d = 1; if (!d && !go) return;
+  let d = edge("left") ? -1 : edge("right") ? 1 : 0, go = ok(); if (t && t.y > 32 && t.y < 32 + n * 18.6) { menuIdx = Math.floor((t.y - 32) / 18.6); go = true; if (menuIdx < 2) { go = false; d = t.x < 150 ? -1 : 1; } } if (st < 12) return; if (go && menuIdx < 6) d = 1; if (!d && !go) return;
   switch (menuIdx) {
     case 0: vol.m = go ? (vol.m + 1) % 6 : clamp(vol.m + d, 0, 5); save.vm = vol.m; applyVol(); break; case 1: vol.s = go ? (vol.s + 1) % 6 : clamp(vol.s + d, 0, 5); save.vs = vol.s; applyVol(); sfx.big(); break;
-    case 2: save.diff = (save.diff + d + 3) % 3; break; case 3: save.dot = !save.dot; break; case 4: save.calm = !save.calm; break; case 5: if (go) openControls("settings"); return; case 6: if (go) openStory(() => { state = "title"; st = 0; menuIdx = 0; }); return;
-    case 7: if (!go) return; if (sure <= 0) { sure = 200; sfx.buzz(); return; } newGame(); sure = 0; sfx.boom(); state = "title"; st = 0; menuIdx = 0; return;
-    case 8: if (go) { state = "title"; st = 0; menuIdx = 0; sfx.select(); } return;
+    case 2: save.diff = (save.diff + d + 3) % 3; break; case 3: save.dot = !save.dot; break; case 4: save.q = ((save.q || 0) + d + 3) % 3; save.qa = null; applyQ(); break; case 5: save.calm = !save.calm; break; case 6: if (go) openControls("settings"); return; case 7: if (go) openStory(() => { state = "title"; st = 0; menuIdx = 0; }); return;
+    case 8: if (!go) return; if (sure <= 0) { sure = 200; sfx.buzz(); return; } newGame(); sure = 0; sfx.boom(); state = "title"; st = 0; menuIdx = 0; return;
+    case 9: if (go) { state = "title"; st = 0; menuIdx = 0; sfx.select(); } return;
   } writeSave(); sfx.menu();
 }
-function drawSettings() { space(0.2); T("설정", SW / 2, 8, { size: 17, align: "center", color: "#ffd34d" }); SETS().forEach(([a, b], i) => { const y = 32 + i * 20.5, s = i === menuIdx; panel(24, y, SW - 48, 18, s); T(a, b ? 34 : SW / 2, y + 4, { size: 11.5, align: b ? "left" : "center", color: s ? "#fff" : "#b8acd8" }); if (b) T(b, SW - 34, y + 4, { size: 11.5, align: "right", color: i < 2 ? "#ffd34d" : "#8ff0ff" }); }); }
+function drawSettings() { space(0.2); T("설정", SW / 2, 8, { size: 17, align: "center", color: "#ffd34d" }); SETS().forEach(([a, b], i) => { const y = 32 + i * 18.6, s = i === menuIdx; panel(24, y, SW - 48, 16.8, s); T(a, b ? 34 : SW / 2, y + 3.4, { size: 11.5, align: b ? "left" : "center", color: s ? "#fff" : "#b8acd8" }); if (b) T(b, SW - 34, y + 3.4, { size: 11.5, align: "right", color: i < 2 ? "#ffd34d" : "#8ff0ff" }); }); }
 
 /* ============ 연습 끝 ============ */
 function drawPracticed() { space(1); glow(128, 118, 90, "#ffd34d", 0.5); if (!heroArt(128, 162 + Math.sin(frame * 0.05) * 2, 116)) show("prac", 128, 158, 3.4, { pose: "win" }, 0.7, 0); T("연습 끝!", SW / 2, 14, { size: 28, align: "center", color: "#ffd34d", ink: "#7a300c" }); T("이제 진짜 모험을 떠나 볼까요?", SW / 2, 168, { size: 13, align: "center" }); T("처음이라면 불꽃 사자나 얼음 펭귄부터!", SW / 2, 188, { size: 10, align: "center", color: "#d8c8ff" }); }
@@ -5790,7 +5824,7 @@ const ok = () => edge("start") || edge("jump") || edge("shoot");
 
 let sure = 0, fresh = 0; // fresh: '처음부터' 확인 창 (0 닫힘, 1 아니요, 2 네)
 const played = () => !!(save.cleared.length || save.bits || save.story);
-function newGame() { save = { cleared: [], diff: save.diff, dot: save.dot, look: 2, mute: save.mute, calm: save.calm, vm: save.vm, vs: save.vs }; fixSave(); wearSkin(mySkin()); writeSave(); } // 소리, 난이도 같은 설정은 그대로 둬요
+function newGame() { save = { cleared: [], diff: save.diff, dot: save.dot, look: 2, mute: save.mute, calm: save.calm, q: save.q, qa: save.qa, vm: save.vm, vs: save.vs }; fixSave(); wearSkin(mySkin()); writeSave(); } // 소리, 난이도 같은 설정은 그대로 둬요
 function titleOpts() {
   const n = save.cleared.filter(id => id !== "final").length;
   const two = [{ id: "cont", label: played() ? `이어하기 (${n}/10)` : "이어하기 (기록 없음)", off: !played() }, { id: "new", label: "처음부터 시작하기" }]; if (!played()) two.reverse();
@@ -6039,7 +6073,17 @@ function drawDex() {
 /* ============ 그리기와 루프 ============ */
 /* 도트 모드: 화면을 2배 크기로만 그리고 또렷하게 키워요 */
 let sideN = 0; const BOXED = { story: 1, intro: 1, ending: 1 };
-function syncDot() { if (!!save.dot === document.documentElement.classList.contains("dot")) return; document.documentElement.classList.toggle("dot", !!save.dot); setRes(save.dot ? 2 : SC0); }
+function syncDot() { if (!!save.dot === document.documentElement.classList.contains("dot")) return; document.documentElement.classList.toggle("dot", !!save.dot); applyQ(); }
+/* 화질: 자동(느리면 저절로 낮추고 사흘 동안 기억해요), 가볍게, 선명하게 */
+const dropTiles = () => { for (const k in tileMemo) { freeCv(tileMemo[k]); delete tileMemo[k]; } }; // 해상도가 바뀌면 발판도 새 크기로
+function applyQ() {
+  const a = save.qa, old = a && Date.now() - a.t < 2.6e8; let s = SC0; LITE = 0; if (save.q === 1) { s = 2; LITE = 1; } else if (save.q === 2) s = 4; else if (old) { s = clamp(a.s, 2, SC0); LITE = a.l; }
+  if (save.dot) s = 2; if (SC !== s) { setRes(s); dropTiles(); } fpsN = fpsT = slowN = 0; layout();
+}
+function slowDown(a) { // a: 한 장면에 걸리는 시간. 많이 느리면 한 번에 여러 단계를 낮춰서 덜컥거림을 줄여요
+  const s0 = SC, l0 = LITE; let s = SC; if (s > 2) { s = a > 26 ? 2 : s - 1; if (a > 34) LITE = Math.max(LITE, 1); } else if (LITE < 2) LITE++; if (s === s0 && LITE === l0) return;
+  if (s !== s0) { setRes(s); dropTiles(); } if (LITE !== l0) layout(); save.qa = { s: save.dot ? (save.qa || { s: SC0 }).s : SC, l: LITE, t: Date.now() }; writeSave();
+}
 function draw() {
   syncDot(); syncUi(); if (++sideN % 10 === 0) drawSides(); ctx = mainCtx; resized = false; OV = null; FLAT = false; TF = { x: 0, y: 0, k: 1 };
   // 앞 장면을 먼저 지워요. 배경 그림이 비어 있어도 잔상이 남지 않아요
@@ -6072,25 +6116,31 @@ const probe = document.createElement("canvas"), peek = document.createElement("c
 const peekG = peek.getContext("2d", { willReadFrequently: true }); let probeT = 0;
 function fillProbe() { const g = probe.getContext("2d"); if (g) { g.fillStyle = "#ffffff"; g.fillRect(0, 0, 160, 160); } }
 fillProbe(); onDump(fillProbe);
-const blank = c => { try { peekG.clearRect(0, 0, 1, 1); peekG.drawImage(c, 0, 0, c.width, c.height, 0, 0, 1, 1); return peekG.getImageData(0, 0, 1, 1).data[3] < 200; } catch (e) { return false; } };
+/* 큰 그림은 먼저 작은 그래픽 그림칸(hop)에 줄여 그린 다음 읽어요. 통째로 읽으면 폰이 순간 멈칫해요 */
+let hop = null; const blank = (c, big) => { try { if (big) { if (!hop) hop = newCv(160, 160); const h = hop.getContext("2d"); h.clearRect(0, 0, 160, 160); h.drawImage(c, 0, 0, 160, 160); c = hop; } peekG.clearRect(0, 0, 1, 1); peekG.drawImage(c, 0, 0, c.width, c.height, 0, 0, 1, 1); return peekG.getImageData(0, 0, 1, 1).data[3] < 200; } catch (e) { return false; } };
 function checkCaches(all) {
-  if (!peekG) return; const b = all && stage && bgMemo[stage.def.theme]; if (blank(probe) || b && b.scene && blank(b.lay[0].c)) dumpCaches();
+  if (!peekG) return; const b = all && stage && bgMemo[stage.def.theme]; if (b && b.scene ? blank(b.lay[0].c, true) : blank(probe)) dumpCaches();
 }
 for (const n of ["contextlost", "contextrestored"]) scr.addEventListener(n, () => { dumpCaches(); sideKey = ""; });
 document.addEventListener("visibilitychange", () => { if (!document.hidden) { checkCaches(true); sideKey = ""; } });
 let holdT = 0, last = performance.now(), acc = 0, fpsN = 0, fpsT = 0, slowN = 0;
+/* 화면이 바뀌는 간격은 조금씩 흔들려요. 흔한 간격(60, 90, 120, 144번)에 맞춰 주면 떨림이 없어져요 */
+const STEP = 1000 / 60, snapDt = d => { for (const h of [STEP, 1000 / 120, 1000 / 90, 1000 / 144, 1000 / 30]) if (Math.abs(d - h) < h * 0.13) return h; return d; };
+let quietAt = 0; // 이때까지는 느려도 화질을 낮추지 않아요 (불러오는 중)
 function loop(now) {
   requestAnimationFrame(loop); // 먼저 예약해 두면 그림 하나가 잘못돼도 게임이 멈추지 않아요
-  const dt = now - last; last = now; acc += Math.min(100, dt);
-  while (acc >= 1000 / 60) { if (!holdT) update(); acc -= 1000 / 60; }
-  paintFrame(); if (++probeT % 60 === 0) checkCaches(probeT % 600 === 0);
+  const dt = now - last; last = now; acc += Math.min(67, snapDt(dt)); let n = 0; if (dt < 200) fpsT += dt;
+  while (acc >= STEP - 0.05) { if (!holdT) update(); acc -= STEP; n++; } if (acc < 0) acc = 0;
+  if (!n && !resized) return; // 움직인 것이 없으면 다시 그리지 않아요. 1초에 120번 바뀌는 폰에서 일이 절반으로 줄어요
+  warmStep(dt); paintFrame(); if (++probeT % 120 === 0) checkCaches(probeT % 1200 === 0);
   // 느린 기기에서는 2초 안에 알아채고 빛·먼지·해상도를 줄여서 부드럽게
-  if (dt < 200 && !document.hidden) { fpsT += dt; if (++fpsN >= 40) { const a = fpsT / fpsN; slowN = a > 20.5 ? slowN + 1 : 0; if (slowN >= 2) { slowN = 0; if (SC > 2) setRes(a > 26 ? 2 : SC - 1); else if (LITE < 2) { LITE++; layout(); } } fpsN = fpsT = 0; } }
+  if (document.hidden || save.q || dt >= 200 || state === "ready" || now < quietAt) { fpsN = fpsT = slowN = 0; if (!quietAt) quietAt = now + 2500; }
+  else if (++fpsN >= 40) { const a = fpsT / fpsN; slowN = a > 20.5 ? slowN + 1 : 0; fpsN = fpsT = 0; if (slowN >= 2) { slowN = 0; slowDown(a); } }
   if (resized) paintFrame();
 }
-if (document.fonts && document.fonts.load) document.fonts.load('24px "Do Hyeon"', "가각간갇갈감갑값갔강같갚갛개객갯걀거건걷걸검겁것겉게겠겨격견결겹겼경곁계고곡곤곧골곱곳공과곽관광괜교구국군굴굽권귀귄규균그극근글금급긋긍기긴길김깃깊까깎깐깔깜깥깨꺼꺾껑께껴꼬꼭꽂꽃꽉꽹꾸꾹꾼꿀꿈꿔꿰뀌뀐뀔끄끈끊끌끓끔끝끼낌나낙난날남낫났낮낱내낸냈냉냐냠냥너넉넌넓넘넣네넬넷녀년녕노녹논놀농높놓누눈눌눕눗눠뉴느는늘능늬늴니닌님닝다닥단닫달닭닳담답닷당닿대댄댓더덕던덜덟덤덥덩덮데도독돈돌돕동돼됐되된두둔둘둠둡둥둬뒤뒷드득든듣들듬듯등디딩딪따딱딸땀땅때땡떠떡떤떨떳떴떻떼또똑똥뚜뚝뚫뛰뛸뜨뜯뜸뜻띄띠라락란람랏랐랑래랙램러런럼럽렀렁렇레렌렘려력련렬렴렷렸령례로록론롤롭롱뢰료루뤄류륙률륨르륵른를름릉릎리릭린릴림립릿링마막만많말맑맙맛망맞맡맣매맥맨머먹먼멀멈멋멍메멜멧며면명몇모목몫몰몸몹못몽묘무묵문묻물뭇뭐믐미민믿밀밑바박밖반받발밝밟밤밥방밭배백뱀버벅번벌범법벗베벤벨벼벽변별볍볏병보복볶본볼봄봇봉봐부북분불붓붙브븐블비빈빌빗빚빛빠빡빨빵빼빽뻐뻗뻥뼈뽑뾰뿌뿐뿔쁘삐삑사산살삶삼샀상새색생서석섞선설섬섭섯성세센셀셈셋셔셴소속손솔솜솟송쇠쇳수숙순술숨숫숲숴쉬쉴쉼쉽쉿슐슛스슨슬슴습승시식신실싫심싱싶싸싹쌍쌓써썰썼쏘쏙쏜쏠쓰쓴쓸씀씨씩씬씻아악안앉않알암압앗았앙앞애액앤앵야약얀얇얍양얘어억언얹얻얼엄업없엇었에엔엣여역연열염엽였영옅옆옇예옛오옥온올옮옳옴옷와완왔왕왜외왼요욕용우운울움웃웅워원월웠위윗윙유육윤율융으은을음응의이익인일읽임입있잊잎자작잔잖잘잠잡장재쟁저적전절점접정젖제져졌조족존졸좀좁종좋좌주죽준줄줌중줘줬쥐즈즐즘증지직진질짐집짓징짙짜짝짧째쩍쪽쫓쫙쭉쯤찌찍찔찜찢차착찮찰참창찾채책챙처척천철첨첩첫청체첼쳐쳤초촉촌촛총최추축춘출춤춥충춰췄츠치칙친칠침칭카칸칼캄캐캔캡캥커컨컬컴컵컷컹켓켜켬켰코콕콘콜콤콧콩쾅쾌쿄쿤쿵퀴크큰클큼키킥킨타탁탄탈탐탑탓탕태택탱터턱턴털테텐템텝토톡톤톰톱통퇴투툼퉁튀튕트특튼틀틈틔티팀파판팔팡팥패팬퍼퍽펄펌펑페펙펜펫펭펴편평폐포폭폰폴표푸푼풀품풍퓨프플픔피픽핀필핑하학한할함합항해햇했행향허헌험헤헬헷혀혁현혈혔형혜호혼홀홈홉홍화확환활황회획횟효후훔훨휘휙휴흉흐흑흔흘흡흥흰히힌힘").catch(() => {});
+if (document.fonts && document.fonts.load) document.fonts.load('24px "Do Hyeon"', "가각간갇갈감갑값갔강같갚갛개객갯걀거건걷걸검겁것겉게겠겨격견결겹겼경곁계고곡곤곧골곱곳공과곽관광괜교구국군굴굽권귀귄규균그극근글금급긋긍기긴길김깃깊까깎깐깔깜깥깨꺼꺾껑께껴꼬꼭꽂꽃꽉꽹꾸꾹꾼꿀꿈꿔꿰뀌뀐뀔끄끈끊끌끓끔끝끼낌나낙난날남낫났낮낱내낸냈냉냐냠냥너넉넌넓넘넣네넬넷녀년녕노녹논놀농높놓누눈눌눕눗눠뉴느는늘능늬늴니닌님닝다닥단닫달닭닳담답닷당닿대댄댓더덕던덜덟덤덥덩덮데도독돈돌돕동돼됐되된두둔둘둠둡둥둬뒤뒷드득든듣들듬듯등디딩딪따딱딸땀땅때땡떠떡떤떨떳떴떻떼또똑똥뚜뚝뚫뛰뛸뜨뜯뜸뜻띄띠라락란랄람랏랐랑래랙램러런럼럽렀렁렇레렌렘려력련렬렴렷렸령례로록론롤롭롱뢰료루뤄류륙률륨르륵른를름릉릎리릭린릴림립릿링마막만많말맑맙맛망맞맡맣매맥맨머먹먼멀멈멋멍메멜멧며면명몇모목몫몰몸몹못몽묘무묵문묻물뭇뭐믐미민믿밀밑바박밖반받발밝밟밤밥방밭배백뱀버벅번벌범법벗베벤벨벼벽변별볍볏병보복볶본볼봄봇봉봐부북분불붓붙브븐블비빈빌빗빚빛빠빡빨빵빼빽뻐뻗뻥뼈뽑뾰뿌뿐뿔쁘쁜삐삑사산살삶삼샀상새색생서석섞선설섬섭섯성세센셀셈셋셔셴소속손솔솜솟송쇠쇳수숙순술숨숫숲숴쉬쉴쉼쉽쉿슐슛스슨슬슴습승시식신실싫심싱싶싸싹쌍쌓써썰썼쏘쏙쏜쏠쓰쓴쓸씀씨씩씬씻아악안앉않알암압앗았앙앞애액앤앵야약얀얇얍양얘어억언얹얻얼엄업없엇었에엔엣여역연열염엽였영옅옆옇예옛오옥온올옮옳옴옷와완왔왕왜외왼요욕용우운울움웃웅워원월웠위윗윙유육윤율융으은을음응의이익인일읽임입있잊잎자작잔잖잘잠잡장재쟁저적전절점접정젖제져졌조족존졸좀좁종좋좌주죽준줄줌중줘줬쥐즈즐즘증지직진질짐집짓징짙짜짝짧째쩍쪽쫓쫙쭉쯤찌찍찔찜찢차착찮찰참창찾채책챙처척천철첨첩첫청체첼쳐쳤초촉촌촛총최추축춘출춤춥충춰췄츠치칙친칠침칫칭카칸칼캄캐캔캡캥커컥컨컬컴컵컷컹켓켜켬켰코콕콘콜콤콧콩쾅쾌쿄쿤쿵퀴크큰클큼키킥킨타탁탄탈탐탑탓탕태택탱터턱턴털테텐템텝토톡톤톰톱통퇴투툼퉁튀튕트특튼틀틈틔티팀파판팔팡팥패팬퍼퍽펄펌펑페펙펜펫펭펴편평폐포폭폰폴표푸푼풀품풍퓨프플픔피픽핀필핑하학한할함합항해햇했행향허헌험헤헬헷혀혁현혈혔형혜호혼홀홈홉홍화확환활황회획횟효후훔훨휘휙휴흉흐흑흔흘흡흥흰히힌힘").catch(() => {});
 
-booted = true; applyKeys(); layout();
+booted = true; applyKeys(); applyQ();
 /* 시험용 도구 (개발 확인용) */
 window.__starbot = { draw: () => draw(), ctl: () => ({ state, menuIdx, binds: { ...binds }, pad: padSet, rebind, edit: !!padEdit, keys: { ...KEYMAP }, held: Object.keys(keys).filter(k => keys[k]) }),
   songs: () => Object.keys(SONGS), music: () => Music.name, view: () => [VW, SC],
@@ -6101,6 +6151,7 @@ window.__starbot = { draw: () => draw(), ctl: () => ({ state, menuIdx, binds: { 
   zone: () => { const z = zoneOn(); return z && { kind: z.kind, t: z.t, cx: z.cx, lx: z.lx, wx: z.wx, lava: z.lava, plats: z.plats && z.plats.map(m => [m.x, m.y, m.w]), obs: z.obs, x0: z.x0, x1: z.x1 }; }, zones: () => zones.map(z => [z.kind, z.x0, z.x1, z.done]), run: () => run, over: () => { eBullets = []; }, talk: () => !!talk, reTalk: () => talkSeen.clear(), practice: () => startStage(PRACTICE), full: () => save, dmgAll: () => { boss.hp = 1; },
   play: i => { rush = -1; curDef = ALL[i]; startStage(curDef); state = "play"; ALL.forEach(d => talkSeen.add(d.id)); talkSeen.add("final2"); },
   noHearts: () => { save.hearts = []; save.seeds = []; }, tile: (x, y) => tileAt(x, y),
+  warmN: () => { warmStep(); return warmQ.length; }, q: v => { if (v !== undefined) { save.q = v; save.qa = null; applyQ(); } return [SC, LITE, save.q || 0, save.qa]; },
   goto: s => { state = s; st = 0; }, step: n => { for (let i = 0; i < n; i++) update(); }, st: n => { st = n; },
   warp: x => { player.x = x === undefined ? (stage.roomX - 1) * TILE : x; player.y = 12 * TILE - 21; cam.x = clamp(player.x - 100, 0, stage.W * TILE - VW); },
   parts: (a, w) => { save.parts = a === "all" ? Object.keys(PART_AT) : a; save.wear = w; calcAR(); player && (player.skCd = 0); }, armor: () => openArmor(), arm: () => ({ h: player.h, duck: player.duck, met: player.met, skCd: player.skCd, shCd: player.shCd, wear: save.wear, parts: save.parts, pb: pBullets.map(b => b.kind), pk: pickups.filter(k => k.kind === "part").map(k => [k.x, k.y]) }), hurt: (n, x) => hurtPlayer(n, x), hero: id => setHero(id), crew: () => openCrew(goSelect), hold: v => { holdT = v; }, chat: () => talkSeen.clear(), star: n => { player.star = n; }, form: f => { player.star = 100; if (f === 5) { player.y -= 34; player.vy = -2; player.onGround = false; } useBreath(f); return player.br && player.br.f; }, br: () => player.br && [player.br.id, player.br.f, player.br.t], act: a => { boss.intro = false; boss.hp = boss.max; player.lock = 0; boss.wind = 0; boss.act = null; boss.cool = bossAct(boss, a); }, ph2: () => { boss.intro = false; boss.hp = 0.1; boss.inv = 0; damageBoss(boss, { wk: "buster", x: 0, y: 0, w: 1, h: 1 }); boss.intro = false; boss.hp = boss.max; player.lock = 0; talk = null; }, haz: () => hazards.map(h => [h.type, h.t, h.ans]), line: () => talk && talk.L.map(q => q.join(":")), weap: w => { save.cleared = BOSSES.map(b => b.id); setSkill(w); mana = MANA; }, got: id => { lastGot = id; state = "getweapon"; st = 0; }, drop: (kind, amt, dx) => pickups.push({ x: player.x + dx, y: player.y, w: 10, h: 10, vx: 0, vy: 0, kind, amt, id: "x", life: -1, fix: true }), shots: () => pBullets.map(b => [b.kind, Math.round(b.x), Math.round(b.y), b.dead ? 1 : 0]), foes: () => enemies.map(e => [e.type, Math.round(e.x), e.hp]), getpart: id => getPart(id), clearAll: () => { save.cleared = BOSSES.map(b => b.id); writeSave(); }, unlockAll: () => { save.cleared = ALL.map(b => b.id); }, bits: n => { save.bits = n; }, weapon: w => { player.skill = w; }, mana: v => { if (v !== undefined) mana = v; return mana; }, lives: v => { if (v) lives = v; return lives; }, fall: () => fallPit(), cast: () => castSkill(), star: n => { player.star = n; }, bossHp: n => { boss.hp = n; }, key: (k, v) => { if (v && !keys[k]) tapped[k] = true; keys[k] = v; },
@@ -6157,7 +6208,7 @@ function drawSelect() {
 /* ============ 교과서 조각 문제 ============ */
 let ask = null; const askBag = {};
 function askPiece(k) {
-  const id = QUESTIONS[curDef.id] ? curDef.id : "music"; if (!askBag[id] || !askBag[id].length) askBag[id] = QUESTIONS[id].slice().sort(() => Math.random() - 0.5);
+  const id = k.sub || (QUESTIONS[curDef.id] ? curDef.id : "music"); if (!askBag[id] || !askBag[id].length) askBag[id] = QUESTIONS[id].slice().sort(() => Math.random() - 0.5);
   const E = askBag[id].pop(), [q, a, no, why] = E; ask = { k, id, E, q, a, why, L: [a, ...no].sort(() => Math.random() - 0.5), i: 0, t: 0, done: 0 }; Music.duck(0.4); sfx.check();
 }
 const askY = i => 92 + i * 23;
@@ -6166,11 +6217,11 @@ function updateAsk(t) {
   if (Q.done) { if (Q.t > 40 && (ok() || t)) { ask = null; Music.duck(1); if (Q.ok) { Q.k.ok = 1; Q.k.delay = 0; } else { askBag[Q.id].unshift(Q.E); Q.k.delay = 100; say("땡! 다른 문제로 다시 도전!", "#ff9ab0"); } } return; }
   if (edge("up")) { Q.i = (Q.i + 3) % 4; sfx.menu(); } if (edge("down")) { Q.i = (Q.i + 1) % 4; sfx.menu(); }
   let go = Q.t > 14 && ok(); if (t && Q.t > 14) { const i = Math.floor((t.y - 90) / 23); if (i >= 0 && i < 4 && t.x > 24 && t.x < 232) { Q.i = i; go = true; } }
-  if (go) { Q.done = 1; Q.t = 0; Q.ok = Q.L[Q.i] === Q.a; askDone(Q); if (Q.ok) sfx.win(); else { sfx.buzz(); shake = 5; } }
+  if (go) { Q.done = 1; Q.t = 0; Q.ok = Q.L[Q.i] === Q.a; askDone(Q); if (QUESTIONS[Q.id] && Q.id !== "final") revMark(Q.id, Q.ok); if (Q.ok) sfx.win(); else { sfx.buzz(); shake = 5; } }
 }
 function drawAsk() {
   const Q = ask; texts = []; ctx.fillStyle = "rgba(8,4,26,0.72)"; full(); rrect(14, 16, 228, 190, 9); ctx.fillStyle = "rgba(24,16,64,0.97)"; ctx.fill(); ctx.strokeStyle = "#ffd34d"; ctx.lineWidth = 1.8; ctx.stroke();
-  ico(Q.k.kind === "heart" ? "i_heartbig" : "i_book", 32, 31, 17); T(`${ASKNAME[Q.k.kind] || "교과서 조각"} · ${curDef.sub || "음악"}`, 45, 25, { size: 11.5, color: "#ffd34d" }); T(run.streak > 1 ? `연속 정답 ${run.streak}!` : "6학년", 232, 26, { size: 9, align: "right", color: run.streak > 1 ? "#8affa0" : "#a8f0ff" });
+  ico(Q.k.kind === "heart" ? "i_heartbig" : "i_book", 32, 31, 17); T(`${ASKNAME[Q.k.kind] || "교과서 조각"} · ${subOf(Q.k).sub || "음악"}${Q.k.sub ? " 복습" : ""}`, 45, 25, { size: 11.5, color: "#ffd34d" }); T(run.streak > 1 ? `연속 정답 ${run.streak}!` : "6학년", 232, 26, { size: 9, align: "right", color: run.streak > 1 ? "#8affa0" : "#a8f0ff" });
   const l = wrap(Q.q, (Q.q.match(/[a-z]/gi) || []).length > Q.q.length * 0.4 ? 24 : 17); l.forEach((s, i) => T(s, SW / 2, (l.length > 1 ? 47 : 55) + i * 17, { size: 14, align: "center", max: 212 }));
   Q.L.forEach((s, i) => { const y = askY(i), on = i === Q.i, good = Q.done && s === Q.a, bad = Q.done && on && !Q.ok; rrect(26, y, 204, 20, 5); ctx.fillStyle = good ? "#1f7a4a" : bad ? "#8a1f3a" : on ? "rgba(80,62,170,0.98)" : "rgba(40,30,92,0.9)"; ctx.fill(); ctx.strokeStyle = good ? "#8affa0" : bad ? "#ff8a9a" : on ? "#ffd34d" : "#5a4aa0"; ctx.lineWidth = on || good ? 1.8 : 1; ctx.stroke(); T("①②③④"[i], 34, y + 4, { size: 12, color: "#ffd34d" }); T(s, 52, y + 4, { size: 12, max: 170 }); });
   if (Q.done) { T((Q.ok ? "정답! " : "아쉬워요. ") + Q.why, SW / 2, 187, { size: 10, align: "center", color: Q.ok ? "#8affa0" : "#ffd0a0", max: 214 }); } else T(tch() ? "답을 눌러요" : "↑↓로 고르고 Z로 정해요", SW / 2, 187, { size: 9.5, align: "center", color: "#b8acd8" });
@@ -6192,7 +6243,7 @@ function drawIsles(q) {
   for (let i = 0; i < 6; i++) { ctx.fillStyle = "rgba(255,255,255,0.06)"; disc((i * 61 + q * 0.2) % 290 - 16, 150 + i % 3 * 16, 46, 12); ctx.fill(); }
   BOSSES.forEach((b, i) => { const e = ease(clamp((q - i * 8) / 50, 0, 1)), x = 30 + (i % 5) * 49, y = lerp(250, (i < 5 ? 64 : 138) + (i % 2) * 14, e) + Math.sin(frame * 0.04 + i) * 2; glow(x, y, 32, b.col, 0.5 * e); blob([[x - 19, y, 1], [x + 19, y, 1], [x + 9, y + 15], [x, y + 24, 1], [x - 10, y + 14]]); paint(cel(["#a88a78", "#6a5058", "#33263e"], x - 14, y, x + 14, y + 20), 1.3); disc(x, y - 1, 20, 4.6); paint(lite(b.col, 0.2), 1.3); word(b.sub, x, y - 14, 14, "#ffffff", dark(b.col, 0.6)); });
 }
-Object.assign(window.__starbot, { beat: () => beatF, sync: () => [+beatErr.toFixed(3), actx && actx.state, Music.name, +beatF.toFixed(2)], ask: () => ask && { q: ask.q, L: ask.L, right: ask.L.indexOf(ask.a), i: ask.i, done: ask.done }, askNow: q => { askPiece({}); if (q) { const [Q, a, no, why] = q; Object.assign(ask, { q: Q, a, why, L: [a, ...no] }); } }, quiz: () => QUESTIONS,
+Object.assign(window.__starbot, { revTest: L => { PERIOD.forEach((q, i) => { revMark(q[0], !L.includes(i)); }); run.right = 20; }, finish: () => goResult("select"), beat: () => beatF, sync: () => [+beatErr.toFixed(3), actx && actx.state, Music.name, +beatF.toFixed(2)], ask: () => ask && { q: ask.q, L: ask.L, right: ask.L.indexOf(ask.a), i: ask.i, done: ask.done }, askNow: q => { askPiece({}); if (q) { const [Q, a, no, why] = q; Object.assign(ask, { q: Q, a, why, L: [a, ...no] }); } }, quiz: () => QUESTIONS,
   boxes: () => pickups.filter(k => ["qbox", "qgate", "seed", "heart", "part"].includes(k.kind)).map(k => [k.kind, k.x, k.y, k.w, k.h, k.ok || 0]), run: () => [run.asked || 0, run.right || 0], gifts: () => pickups.filter(k => k.kind === "qbox").map(k => k.gift || "-").join(), put: (x, y) => { player.x = x; player.y = y; player.vy = 0; }, giftNow: g => { const G = GIFTS; for (const k in G) G[k][2] = () => k === g; }, ach: () => [ACH.length, Object.keys(save.ach)],
   pv: () => player.vy, sayNow: id => { talkSeen.delete(id); startTalk(id); },
   pad: (c, tx, ty, dt) => padOk(c, tx, ty, dt), isl: () => ({ temp: isl.temp, out: isl.out, sc: isl.scales.map(q => [q.L.x, q.L.y, q.R.x, q.R.y]) }), diff: n => { save.diff = n; }, bossDo: a => { const b = boss; b.wind = 0; b.dashing = false; b.act = null; b.q = []; b.tele = 0; b.cool = bossAct(b, a); b.atk = 1; b.last = a; }, bst: () => boss, hzr: () => hazards, zst: () => zoneOn(), skill: w => { save.skill = player.skill = w; mana = 100; player.castCd = 0; castSkill(); } }); // 시험용

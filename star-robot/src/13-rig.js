@@ -34,7 +34,7 @@ function rigRecolor(im, C, H) {
     }
     g.putImageData(d, 0, 0);
   } catch (e) { return im; }
-  return c;
+  const o = C2(c.width, c.height); o.getContext("2d").drawImage(c, 0, 0); freeCv(c); return o; // 자주 그리는 그림이라 그래픽 메모리로 옮겨 둬요
 }
 /* 부위 그림 하나: 색, 어둡기, 크기 단계를 미리 만들어 둬요 */
 function rigImg(k, C, mode, lv) {

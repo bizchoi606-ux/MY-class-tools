@@ -124,18 +124,18 @@ function drawDeco() {
 }
 
 /* ============ 설정 ============ */
-const SETS = () => [["음악", "●".repeat(vol.m) + "○".repeat(5 - vol.m)], ["효과음", "●".repeat(vol.s) + "○".repeat(5 - vol.s)], ["난이도", diff().name], ["그림", save.dot ? "도트" : "매끈하게"], ["화면 흔들림", save.calm ? "끔" : "켬"], ["조작 바꾸기", "▶"], ["이야기 다시 보기", "▶"], [sure > 0 ? "정말 지울까요? 한 번 더!" : "처음부터 (기록 지우기)", ""], ["돌아가기", ""]];
+const SETS = () => [["음악", "●".repeat(vol.m) + "○".repeat(5 - vol.m)], ["효과음", "●".repeat(vol.s) + "○".repeat(5 - vol.s)], ["난이도", diff().name], ["그림", save.dot ? "도트" : "매끈하게"], ["화질", ["자동", "가볍게", "선명하게"][save.q || 0]], ["화면 흔들림", save.calm ? "끔" : "켬"], ["조작 바꾸기", "▶"], ["이야기 다시 보기", "▶"], [sure > 0 ? "정말 지울까요? 한 번 더!" : "처음부터 (기록 지우기)", ""], ["돌아가기", ""]];
 function updateSettings(t) {
   if (sure > 0) sure--; const n = SETS().length; if (edge("up")) { menuIdx = (menuIdx + n - 1) % n; sfx.menu(); sure = 0; } if (edge("down")) { menuIdx = (menuIdx + 1) % n; sfx.menu(); sure = 0; }
-  let d = edge("left") ? -1 : edge("right") ? 1 : 0, go = ok(); if (t && t.y > 32 && t.y < 32 + n * 20.5) { menuIdx = Math.floor((t.y - 32) / 20.5); go = true; if (menuIdx < 2) { go = false; d = t.x < 150 ? -1 : 1; } } if (st < 12) return; if (go && menuIdx < 5) d = 1; if (!d && !go) return;
+  let d = edge("left") ? -1 : edge("right") ? 1 : 0, go = ok(); if (t && t.y > 32 && t.y < 32 + n * 18.6) { menuIdx = Math.floor((t.y - 32) / 18.6); go = true; if (menuIdx < 2) { go = false; d = t.x < 150 ? -1 : 1; } } if (st < 12) return; if (go && menuIdx < 6) d = 1; if (!d && !go) return;
   switch (menuIdx) {
     case 0: vol.m = go ? (vol.m + 1) % 6 : clamp(vol.m + d, 0, 5); save.vm = vol.m; applyVol(); break; case 1: vol.s = go ? (vol.s + 1) % 6 : clamp(vol.s + d, 0, 5); save.vs = vol.s; applyVol(); sfx.big(); break;
-    case 2: save.diff = (save.diff + d + 3) % 3; break; case 3: save.dot = !save.dot; break; case 4: save.calm = !save.calm; break; case 5: if (go) openControls("settings"); return; case 6: if (go) openStory(() => { state = "title"; st = 0; menuIdx = 0; }); return;
-    case 7: if (!go) return; if (sure <= 0) { sure = 200; sfx.buzz(); return; } newGame(); sure = 0; sfx.boom(); state = "title"; st = 0; menuIdx = 0; return;
-    case 8: if (go) { state = "title"; st = 0; menuIdx = 0; sfx.select(); } return;
+    case 2: save.diff = (save.diff + d + 3) % 3; break; case 3: save.dot = !save.dot; break; case 4: save.q = ((save.q || 0) + d + 3) % 3; save.qa = null; applyQ(); break; case 5: save.calm = !save.calm; break; case 6: if (go) openControls("settings"); return; case 7: if (go) openStory(() => { state = "title"; st = 0; menuIdx = 0; }); return;
+    case 8: if (!go) return; if (sure <= 0) { sure = 200; sfx.buzz(); return; } newGame(); sure = 0; sfx.boom(); state = "title"; st = 0; menuIdx = 0; return;
+    case 9: if (go) { state = "title"; st = 0; menuIdx = 0; sfx.select(); } return;
   } writeSave(); sfx.menu();
 }
-function drawSettings() { space(0.2); T("설정", SW / 2, 8, { size: 17, align: "center", color: "#ffd34d" }); SETS().forEach(([a, b], i) => { const y = 32 + i * 20.5, s = i === menuIdx; panel(24, y, SW - 48, 18, s); T(a, b ? 34 : SW / 2, y + 4, { size: 11.5, align: b ? "left" : "center", color: s ? "#fff" : "#b8acd8" }); if (b) T(b, SW - 34, y + 4, { size: 11.5, align: "right", color: i < 2 ? "#ffd34d" : "#8ff0ff" }); }); }
+function drawSettings() { space(0.2); T("설정", SW / 2, 8, { size: 17, align: "center", color: "#ffd34d" }); SETS().forEach(([a, b], i) => { const y = 32 + i * 18.6, s = i === menuIdx; panel(24, y, SW - 48, 16.8, s); T(a, b ? 34 : SW / 2, y + 3.4, { size: 11.5, align: b ? "left" : "center", color: s ? "#fff" : "#b8acd8" }); if (b) T(b, SW - 34, y + 3.4, { size: 11.5, align: "right", color: i < 2 ? "#ffd34d" : "#8ff0ff" }); }); }
 
 /* ============ 연습 끝 ============ */
 function drawPracticed() { space(1); glow(128, 118, 90, "#ffd34d", 0.5); if (!heroArt(128, 162 + Math.sin(frame * 0.05) * 2, 116)) show("prac", 128, 158, 3.4, { pose: "win" }, 0.7, 0); T("연습 끝!", SW / 2, 14, { size: 28, align: "center", color: "#ffd34d", ink: "#7a300c" }); T("이제 진짜 모험을 떠나 볼까요?", SW / 2, 168, { size: 13, align: "center" }); T("처음이라면 불꽃 사자나 얼음 펭귄부터!", SW / 2, 188, { size: 10, align: "center", color: "#d8c8ff" }); }

@@ -15,9 +15,10 @@ function sprPix(k, H, C, fill, rim) {
 /* 지금 좌표계의 원점(발밑 가운데)에 키 h로 그려요. lean: 기울기, wob: 출렁임, flap: 날갯짓, br: 숨쉬기 */
 function drawSpr(fam, pose, h, o) {
   const k = fam + "_" + pose, m = SPR[k], m0 = SPR[fam + "_0"]; if (!m || !ART[k]) return false; o = o || {};
-  const M = ctx.getTransform(), s = Math.hypot(M.a, M.b); let H = Math.max(4, Math.round(h * s * m[1] / m0[1])); if (H > 150) H = Math.round(H / 4) * 4;
+  const M = ctx.getTransform(), s = Math.hypot(M.a, M.b), q = h * m[1] / m0[1]; let H = Math.max(4, Math.round(q * SC)), f = q * s / H; // 찌그러지거나 커져도 한 장을 늘려 써요. 크기마다 새로 만들면 싸우는 내내 느려져요
+  if (Math.abs(f - 1) > 0.2) { H = Math.max(4, Math.round(q * s)); if (H > 150) H = Math.round(H / 4) * 4; f = 1; } else if (Math.abs(f - 1) < 0.006) f = 1;
   const c = sprPix(k, H, o.C, o.fill, o.rim); if (!c) return false; const P = c.pad, W = c.width, HH = c.height, ox = -Math.round(m[2] * c.iw) - P, oy = -H - P + Math.round((m[3] || 0) * H), t = o.t || 0; // m[3]: 날개 끝이 발보다 아래로 내려간 만큼
-  ctx.save(); if (Math.abs(M.b) < 1e-6 && Math.abs(M.c) < 1e-6) ctx.setTransform(M.a / s, 0, 0, M.d / s, Math.round(M.e), Math.round(M.f)); else ctx.scale(1 / s, 1 / s);
+  ctx.save(); if (Math.abs(M.b) < 1e-6 && Math.abs(M.c) < 1e-6) ctx.setTransform(M.a / s * f, 0, 0, M.d / s * f, Math.round(M.e), Math.round(M.f)); else ctx.scale(f / s, f / s);
   if (o.flap) { const st = Math.max(2, Math.round(W / 44)); for (let x = 0; x < W; x += st) { const d = Math.max(0, Math.abs((x + ox + st / 2) / c.iw) - 0.13), w = Math.min(st, W - x); ctx.drawImage(c, x, 0, w, HH, ox + x, oy + Math.round((o.flap * d * d * 1.7 + (o.lift || 0)) * H), w, HH); } }
   else if (o.lean || o.wob || o.br) {
     const st = Math.max(2, Math.round(HH / 30)), br = 1 + (o.br || 0), yy = v => Math.round(P + oy + (H) - (P + H - v) * br + (br > 1 ? 0 : 0));

@@ -103,6 +103,9 @@ P = [
     # 이야기와 화면 글
     (E, "const TALK = {", "const TALK = { ...TALK2,"), (E, "if (i === 2) { stars", "if (i === 2) drawTorn(q); else if (i === 3) drawIsles(q);\n  if (i === 99) { stars"), (E, "if (i === 3) { village(false", "if (i === 99) { village(false"),
     (E, "if (i === 2 && q === 40)", "if (i === 1 && q === 60)"), (E, "BOSSES.forEach((b, j) => { const x = 42 + (j % 4) * 57, y = 62 + (j >> 2) * 46;", "BOSSES.forEach((b, j) => { const x = 28 + (j % 5) * 50, y = 62 + (j / 5 | 0) * 46;"),
+    (S, 'if (state === "play") { let s = null; for (const q of signs)', 'if (state === "play") { drawRev(); let s = null; for (const q of signs)'),
+    (E, "par = curDef.final ? 330", "par = curDef.final ? 470"), (E, 'space(0.4); const r = result, c = RANKC[r.rank];', 'space(0.4); const r = result, c = RANKC[r.rank], fin = curDef.final && run.rev; if (fin) revStrip(SW / 2, 40, 22);'), (E, "T(`${curDef.name}에게서", "if (!fin) T(`${curDef.name}에게서"),
+    (E, "T({ S: \"완벽해요!", "if (fin) { const L = revAgain(); T(!L.length ? \"열 과목 모두 한 번에 정답!\" : \"다시 볼 과목: \" + (L.length > 3 ? L.map(b => b.sub[0]).join(\"·\") : L.map(b => b.sub).join(\", \")), 110, 181, { size: 10.5, color: L.length ? \"#ffc08a\" : \"#8affa0\", max: 140 }); } else T({ S: \"완벽해요!"),
     (E, "에게서 별빛을 되찾았어요", "에게서 시간표 한 칸을 되찾았어요${run.right ? ` · 문제 ${run.right}개 정답` : \"\"}"), (E, '["all8", "여덟 별빛", "8보스 모두 이기기"]', '["all8", "시간표 완성", "대빵 열 명 모두 이기기"]'), (E, "특별 장면 9개", "특별 장면 10개"), (V, ".length >= 9) ach", ".length >= 10) ach"),
     (E, '"하트 사냥꾼", "숨은 하트 3개 찾기"', '"예습왕", "하트와 교과서 3개 찾기"'), (E, '["seed9", "심장이 쿵쿵", "숨은 하트 모두 찾기"]', '["seed9", "교과서 완성", "하트와 교과서 모두 찾기"]'), (E, '["rush", "아홉 번의 승부", "보스 러시 완주"], ', ""),
     (X, 'finalOpen() ? FNAME + " 요새가 열렸어요!"', 'finalOpen() ? "시간표를 모두 되찾았어요!"'), (E, '"첫 별빛"', '"첫 교시 끝"'), (E, "별빛 그 자체!", "백 점 만점!"),

@@ -2,7 +2,7 @@
 const SW = 256, SH = 224, TILE = 16, ROWS = 14, RS = 3;
 let SC = 4, LITE = 0; // LITE: 느린 기기에서 저절로 켜지는 가벼운 그리기 (1, 2)
 const scr = document.getElementById("game");
-const mainCtx = scr.getContext("2d");
+const mainCtx = scr.getContext("2d", { alpha: false }); // 뒤가 비치지 않는 화면이라고 알려 주면 겹쳐 그리는 일이 줄어요
 let ctx = mainCtx;
 const FONT = '"Do Hyeon", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif';
 const REDUCED = matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -12,11 +12,12 @@ const TAU = Math.PI * 2;
 const DUMPS = [], onDump = fn => { DUMPS.push(fn); }; let dumpN = 0;
 const freeCv = c => { if (c instanceof HTMLCanvasElement) c.width = c.height = 0; }; // 메모리를 바로 돌려줘요
 function dumpCaches() { dumpN++; for (const fn of DUMPS) fn(); }
-let spareG = null, nullAt = -9999, badAt = 0;
+const spareCv = document.createElement("canvas"); spareCv.width = spareCv.height = 1; const spareG = spareCv.getContext("2d") || mainCtx; // 메모리가 모자랄 때 대신 쓸 칸. 시작할 때 미리 마련해 둬요
+let nullAt = -9999, badAt = 0;
 const newCv = (w, h, o) => {
   const c = document.createElement("canvas"); c.width = Math.max(1, w); c.height = Math.max(1, h); let g = c.getContext("2d", o);
   if (!g && performance.now() - nullAt > 2000) { nullAt = performance.now(); dumpCaches(); g = c.getContext("2d", o); } // 새 그림칸을 못 만들면 쌓인 것을 비우고 한 번 더
-  if (!g) { spareG = spareG || document.createElement("canvas").getContext("2d") || mainCtx; c.getContext = () => spareG; c.bad = true; if (!badAt) badAt = setTimeout(() => { badAt = 0; dumpCaches(); }, 1500); }
+  if (!g) { c.getContext = () => spareG; c.bad = true; if (!badAt) badAt = setTimeout(() => { badAt = 0; dumpCaches(); }, 1500); }
   return c;
 };
 const mk = (w, h) => newCv(Math.ceil(w), Math.ceil(h));

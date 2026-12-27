@@ -115,7 +115,7 @@ const exam = () => curDef.final, ansN = () => exam() ? 10 : ANSN;
 function pickAnswer(z) { if (exam()) { const b = BOSSES[z.r % 10], l = EXAMQ[b.id], [q, a, no] = l[Math.random() * l.length | 0]; z.q = { q, a, sub: b, L: [a, ...no].sort(() => Math.random() - 0.5) }; z.a0 = z.t; z.lim = [420, 340, 280][save.diff] - z.r * 5; return; } if (!z.bag || !z.bag.length) z.bag = MATHQ.slice().sort(() => Math.random() - 0.5); const [q, a, no] = z.bag.pop(); z.q = { q, a, L: [a, ...no].sort(() => Math.random() - 0.5) }; z.a0 = z.t; z.lim = [420, 340, 270][save.diff] - z.r * 10; }
 function updAnswer(z) {
   const p = player; if (!z.q) { if (z.t < (exam() ? 120 : 50)) return; z.r = z.r || 0; pickAnswer(z); sfx.check(); } const q = z.t - z.a0, ok = z.q.L.indexOf(z.q.a), k = clamp(Math.floor((p.x + 6 - z.L) / 64), 0, 3);
-  if (q === z.lim - 60 || q === z.lim - 30) sfx.tell(); if (q === z.lim) { sfx.big(); shake = 8; for (let i = 0; i < 4; i++) burst(z.L + i * 64 + 32, FL - 4, i === ok ? "#8affa0" : "#ff5a7a", 10, 3); if (k === ok) { piano(z.r, 0.14); piano(z.r + 2, 0.14); } }
+  if (q === z.lim - 60 || q === z.lim - 30) sfx.tell(); if (q === z.lim) { if (exam()) revMark(z.q.sub.id, k === ok); sfx.big(); shake = 8; for (let i = 0; i < 4; i++) burst(z.L + i * 64 + 32, FL - 4, i === ok ? "#8affa0" : "#ff5a7a", 10, 3); if (k === ok) { piano(z.r, 0.14); piano(z.r + 2, 0.14); } }
   if (q >= z.lim && q < z.lim + 40 && k !== ok && p.y + p.h > FL - 84) hurtPlayer(3, p.x + 6 - p.face * 8);
   if (q >= z.lim + 70) { z.r++; if (z.r >= ansN()) { endZone(z); z.q = null; return; } pickAnswer(z); }
 }

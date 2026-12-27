@@ -72,7 +72,7 @@ function drawSea(per, lv) {
     put(t * 0.2, 0, 1, 0.86); if (LITE < 2) { ctx.globalCompositeOperation = "lighter"; put(-t * 0.33, -2, 1.35, 0.26); ctx.globalCompositeOperation = "source-over"; } ctx.globalAlpha = 1;
     for (let i = 0; i < (e - tx + 1); i++) { const q = (t * 0.35 + i * 23) % 46; disc(x0 + 8 + i * 16 + Math.sin(q * 0.2 + i) * 2, SH - q, 0.7 + i % 3 * 0.35); ctx.fillStyle = `rgba(220,250,255,${0.5 * (1 - q / 46)})`; ctx.fill(); }
     for (const [w, X, s] of [[wall0, x0, 1], [wall1, x1, -1]]) if (w) { const g = ctx.createLinearGradient(X, 0, X + s * 9, 0); g.addColorStop(0, "rgba(4,14,52,0.55)"); g.addColorStop(1, "rgba(4,14,52,0)"); ctx.fillStyle = g; ctx.fillRect(s > 0 ? X : X - 9, Y - 6, 9, 60); }
-    ctx.restore(); const K = fo.width / SEAP; for (let x = x0; x < x1; x += 4) { const w = Math.min(4, x1 - x), u = mod(wx(x) + t * 0.12, SEAP - 5); ctx.drawImage(fo, u * K, 0, w * K, fo.height, x, Y + seaW(wx(x + w / 2), t, 0) - 4.2, w + 0.25, 15); }
+    ctx.restore(); const K = fo.width / SEAP; const sw = LITE ? 8 : 4; for (let x = Math.max(x0, x0 + Math.floor((-8 - x0) / sw) * sw); x < Math.min(x1, VW + 4); x += sw) { const w = Math.min(sw, x1 - x), u = mod(wx(x) + t * 0.12, SEAP - 5 - sw); ctx.drawImage(fo, u * K, 0, w * K, fo.height, x, Y + seaW(wx(x + w / 2), t, 0) - 4.2, w + 0.25, 15); }
     for (const [w, X, s, k] of [[wall0, x0, 1, 0], [wall1, x1, -1, 2.4]]) if (w) { const q = Math.max(0, Math.sin(t * 0.055 + k + X * 0 + tx)); if (q > 0.15) kx("splash", X + s * 5, Y + 5, 20 * q, { foot: 1, W: 15, a: 0.85 * q, d: s }); }
     for (let i = tx; i <= e; i += 3) { const q = (t + i * 41) % 150; if (q < 22) kx("glint", i * 16 + 5 - cam.x, Y + seaW(i * 16 + 5, t, 0) + 1, 11 * Math.sin(q / 22 * Math.PI)); }
     tx = e;

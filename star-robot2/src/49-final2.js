@@ -1,11 +1,12 @@
 /* ============ 마지막 스테이지: 시계탑 ============
    1교시 국어부터 10교시 음악까지, 열 섬의 발판 규칙이 차례로 나와요. 그다음은 졸업 시험! */
 const PERIOD = [["kor", "kBrush", "brush"], ["eng", "eSwap", "inout"], ["math", "fBridge", "frac"], ["soc", "tBay", "tide"], ["sci", "sHot2", "temp"], ["moral", "jScale", "scale"], ["prac", "cPan", "pan"], ["art", "aPaint2", "canvas"], ["pe", "rRun2", "track"], ["music", "mPad", "beat"]];
-SEG.fGap = floor(7, { 9: "..*.*.." });
+/* 교시마다 끝에 복습 자리: 그 과목 물음표 상자 하나와 퀴즈 문 하나 */
+const REVAT = {}; PERIOD.forEach(([id], i) => { const n = "rv" + i, b = BOSSES.find(q => q.id === id); SEG[n] = floor(14, { 8: ".....?........", 11: ".s.........%.." }); SIGNS[n] = `${i + 1}교시 ${b.sub} 복습! 문제를 맞히면 문이 열려요`; REVAT[n] = id; });
 Object.assign(FINAL, { kind: "시계탑의 선생님", sub: "종합", tip: "열 과목을 다 배웠다면 마지막 졸업 시험!",
   pattern: ["chalk+dash", "glyphs", "stamp", "circle", "check+chalk", "mixcol", "teleport+books"], rage: ["stamp3", "stitch", "teleport+chalk+dash", "flask+jump", "beams", "papers", "teleport+stamp", "whistle"], fury: ["stamp3+dash", "mount+check", "hurdles", "books+chalk", "mixcol", "dash+dash+stamp"],
   pattern2: ["hover", "quiz", "laser", "abc", "check+books", "notes", "circle", "stamp3+check"], rage2: ["laser+books", "mixcol", "quiz", "stitch", "spiral", "flags", "stamp3+laser", "whistle", "shout", "check+check+books"],
-  segs: ["start", "kBrush", "fGap", "eSwap", "check", "fBridge", "fGap", "tBay", "golem", "check", "sHot2", "fGap", "jScale", "qBox", "cPan", "check", "aPaint2", "fGap", "rRun2", "fGap", "mPad", "check", "corridor", "flat2", "room"] });
+  segs: ["start", "kBrush", "rv0", "eSwap", "rv1", "check", "fBridge", "rv2", "tBay", "rv3", "golem", "check", "sHot2", "rv4", "jScale", "rv5", "cPan", "rv6", "check", "aPaint2", "rv7", "rRun2", "rv8", "mPad", "rv9", "check", "corridor", "flat2", "room"] });
 if (CAST && CAST.final) { FINAL.kind = "시계탑의 선생님"; FINAL.tip = "마지막 졸업 시험이다. 다 풀 수 있겠제?"; if (CAST.talk) CAST.talk.final2 = null; }
 Object.assign(THEMES.final, { mix: true, sky: ["#080a2a", "#1c1c5a", "#7a4a8a"], far: ["#2a2450", "#1c183a", "#100e26"], blk: ["#b08a5a", "#6a5040", "#2e2430"], top: ["#ffe08a", "#c8883c"], amb: "spark", en: { a: "#c8883c", b: "#3a3050", c: "#ffd34d" } });
 const mixRule = def => def.segs.flatMap(n => Array(SEG[n].w).fill(PERIOD.findIndex(q => q[1] === n))); // 칸마다 몇 교시인지

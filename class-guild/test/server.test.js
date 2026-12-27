@@ -12,7 +12,9 @@ function boot() {
 const T = [], test = (n, f) => T.push([n, f]);
 const login = (G, no) => { G.reset(); const r = G.call('', 'login', { no, pin: ('0000' + G.find_('모험가', no).PIN).slice(-4) }); assert(r.ok, r.msg); return r.data.token; };
 const teacher = G => G.call('', 'loginT', { pass: 'password1' }).data.token;
-const fresh = () => { const G = boot(); G.setup_(3, 'password1'); return G; };
+const ALL = ['shop', 'plan', 'boss', 'learn', 'voice', 'bank'];
+/* 대부분의 점검은 모든 메뉴를 켜고, 습관 퀘스트 두 개만 바로 보상하는 학급에서 합니다. */
+const fresh = () => { const G = boot(); G.setup_(3, 'password1'); G.reset(); G.set_('메뉴', JSON.stringify(ALL)); G.rows_('퀘스트').forEach(q => { q.자동 = /알림장|내 자리/.test(q.제목); }); G.touch_('퀘스트'); G.flush_(); return G; };
 const make = (G, t, nick) => G.call(t, 'create', { nick, job: '마법사', look: {} });
 
 test('밑줄 없는 함수는 진입점과 메뉴뿐이다', () => {
@@ -180,6 +182,20 @@ test('빛나는 모험가: 자기의 지난 기록과 견주고 숫자와 순위
   G.call(t, 'gift', { nos: [2], xp: 50, gold: 0 }); G.reset(); assert.deepStrictEqual(G.find_('모험가', 2).업적.w, { k: now, n: 50, p: 0, q: 60 });
   G.call(t, 'undo', { id: G.rows_('기록').slice(-1)[0].ID }); G.reset(); assert.strictEqual(G.find_('모험가', 2).업적.w.n, 0);
   G.call(t, 'settings', { starOn: false }); assert.deepStrictEqual(view(a), []);
+});
+
+test('처음에는 단순하게: 매일 퀘스트는 바로 보상, 꺼진 메뉴는 쓸 수 없다', () => {
+  const G = boot(); G.setup_(3, 'password1'); const a = login(G, 1), t = teacher(G); make(G, a, '하늘'); let s = G.call(a, 'state').data.state;
+  assert.deepStrictEqual(s.menu, ['shop', 'plan']); assert.strictEqual(s.market.on, false); assert(s.quests.every(x => x.q.자동 === (x.q.주기 === '매일'))); assert.deepStrictEqual(s.badges || s.me.badges.map(b => b.id), ['step', 'steady', 'master', 'notice', 'even']);
+  for (const [k, d] of [['bank', { n: 1 }], ['goal', { text: '가', n: 60 }], ['writeLearn', { title: '제목', text: '내용이 열 글자가 넘습니다' }], ['writeVoice', { text: '의견을 보냅니다' }], ['invest', { id: 'sp', n: 1 }]]) assert(/꺼져/.test(G.call(a, k, d).msg), k);
+  assert.strictEqual(G.call(a, 'settings', { menu: ALL }).ok, false); assert.deepStrictEqual(G.call(t, 'settings', { menu: ['bank', 'shop', 'x'] }).data.state.menu, ['shop', 'bank']);
+  G.call(t, 'gift', { nos: [1], xp: 0, gold: 100 }); G.call(t, 'settings', { invest: true }); G.call(t, 'setQuotes', { v: { sp: 100 } }); G.call(a, 'bank', { n: 60 }); G.call(a, 'invest', { id: 'sp', n: 30 }); G.call(a, 'goal', { text: '가', n: 90 });
+  G.call(t, 'settings', { menu: [] }); s = G.call(a, 'state').data.state; assert.strictEqual(s.me.gold, 100); assert.strictEqual(s.me.bank, 0); assert.strictEqual(s.me.worth, 0); assert.strictEqual(s.me.goal, null); assert(/꺼져/.test(G.call(a, 'buyGear', { id: 'straw' }).msg));
+});
+test('성과 장비: 배지를 얻어야만 생기고 살 수 없다', () => {
+  const G = fresh(), a = login(G, 1); make(G, a, '하늘'); assert.strictEqual(G.call(a, 'wear', { id: 'scarf' }).ok, false); assert(/배지/.test(G.call(a, 'buyGear', { id: 'scarf' }).msg));
+  const q = G.call(a, 'state').data.state.quests.find(x => x.q.자동).q; assert(G.call(a, 'ask', { id: q.ID, text: '했습니다' }).data.state.me.own.includes('scarf'));
+  assert.strictEqual(G.call(a, 'wear', { id: 'scarf' }).data.state.me.gear['머리'], 'scarf'); assert.strictEqual(G.call(a, 'wear', { id: 'laurel' }).ok, false);
 });
 
 let bad = 0; for (const [n, f] of T) { try { f(); console.log('통과  ' + n); } catch (e) { bad++; console.log('실패  ' + n + '\n' + e.stack); } }

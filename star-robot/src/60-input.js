@@ -42,7 +42,12 @@ function dpadKeys(x, y) {
 function keysAt(x, y) {
   const el = document.elementFromPoint(x, y);
   const b = el && el.closest && el.closest("#touch [data-key]");
-  return b ? [b.dataset.key] : [];
+  if (b) return [b.dataset.key];
+  // 버튼 사이 틈: 대시와 점프 사이를 누르면 둘 다, 버튼을 살짝 빗나가면 가장 가까운 버튼
+  const D = {}; let near = null; if (state !== "play") return [];
+  for (const q of touchEl.querySelectorAll(".big [data-key]")) { const r = q.getBoundingClientRect(), g = Math.hypot(x - r.left - r.width / 2, y - r.top - r.height / 2) - r.width / 2; D[q.dataset.key] = g / r.width; if (near === null || D[near] > D[q.dataset.key]) near = q.dataset.key; }
+  if (D.dash < 0.3 && D.jump < 0.25) return ["dash", "jump"];
+  return near && D[near] < 0.16 ? [near] : [];
 }
 function syncTouch() {
   const now = new Set();

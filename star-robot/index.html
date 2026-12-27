@@ -2380,7 +2380,12 @@ function dpadKeys(x, y) {
 function keysAt(x, y) {
   const el = document.elementFromPoint(x, y);
   const b = el && el.closest && el.closest("#touch [data-key]");
-  return b ? [b.dataset.key] : [];
+  if (b) return [b.dataset.key];
+  // 버튼 사이 틈: 대시와 점프 사이를 누르면 둘 다, 버튼을 살짝 빗나가면 가장 가까운 버튼
+  const D = {}; let near = null; if (state !== "play") return [];
+  for (const q of touchEl.querySelectorAll(".big [data-key]")) { const r = q.getBoundingClientRect(), g = Math.hypot(x - r.left - r.width / 2, y - r.top - r.height / 2) - r.width / 2; D[q.dataset.key] = g / r.width; if (near === null || D[near] > D[q.dataset.key]) near = q.dataset.key; }
+  if (D.dash < 0.3 && D.jump < 0.25) return ["dash", "jump"];
+  return near && D[near] < 0.16 ? [near] : [];
 }
 function syncTouch() {
   const now = new Set();
@@ -2519,7 +2524,7 @@ function startStage(def) {
 function newPlayer(x, y) {
   return { x, y, w: 12, h: 21, vx: 0, vy: 0, face: 1, onGround: false, hp: maxHp(), inv: 0, stun: 0, charge: 0,
     shootAnim: 0, weapon: "buster", skill: pickSkill(), castT: 0, castCd: 0, carry: 0, mover: null, lock: 0, runT: 0, landT: 0, muzzle: 0, win: false,
-    coyote: 0, buf: 0, dash: 0, dashCd: 0, dashJump: false, airDash: airDashes(), duck: false, met: 0, skCd: 0, shCd: 0, glide: 0, airJump: airJumps(), wall: 0, wallLock: 0, wallT: 0, wallS: 0, climb: 0, squash: 0, phase: 0, awake: 0, star: 0, idleT: 0, skid: 0, safe: { x, y } };
+    coyote: 0, buf: 0, dbuf: 0, jumpT: 0, slideT: 0, dashG: false, dash: 0, dashCd: 0, dashJump: false, airDash: airDashes(), duck: false, met: 0, skCd: 0, shCd: 0, glide: 0, airJump: airJumps(), wall: 0, wallLock: 0, wallT: 0, wallS: 0, climb: 0, squash: 0, phase: 0, awake: 0, star: 0, idleT: 0, skid: 0, safe: { x, y } };
 }
 
 /* ============ 충돌 ============ */
@@ -2619,7 +2624,7 @@ const canStand = p => !colHit(Math.floor(p.x / TILE), p.y + p.h - 21, 20.9) && !
 function pb(o) { pBullets.push(Object.assign({ w: 8, h: 8, vx: 0, vy: 0, dmg: 2, hits: new Set(), t: 0 }, o)); }
 const gunPos = () => { const p = player, f = p.wall && !p.onGround ? -p.face : p.face; return { f, x: p.x + p.w / 2 + f * 11, y: p.dash > 0 || p.duck ? p.y + p.h - 9.5 : p.y + p.h - 16.5 }; };
 
-const RUN = 1.55, DASHV = 3.3, DASHT = 17;
+const RUN = 1.55, DASHV = 3.3, DASHT = 17, DJ = 8; // DJ: 점프와 대시를 이만큼(프레임) 어긋나게 눌러도 대시 점프로 쳐요
 function updatePlayer() {
   const p = player, th = stage.th, g = p.float ? 0.09 : grav(), wet = th.water;
   const JV = wet ? -4.5 : -5.55, MF = p.float ? 1.7 : wet ? 3 : 6.4, CUT = wet ? -1.2 : -1.7;
@@ -2630,6 +2635,8 @@ function updatePlayer() {
   if (p.coyote > 0) p.coyote--;
   if (p.wallLock > 0) p.wallLock--; if (p.wallT > 0) p.wallT--;
   p.buf = edge("jump") && ctrl ? 8 : p.buf > 0 ? p.buf - 1 : 0; // 점프를 조금 일찍 눌러도 기억해 줘요
+  p.dbuf = edge("dash") && ctrl ? 10 : p.dbuf > 0 ? p.dbuf - 1 : 0; // 대시도 조금 일찍 누르면 기억해요
+  if (p.jumpT > 0) p.jumpT--; if (p.dash > 0 && p.dashG && p.onGround) p.slideT = DJ; else if (p.slideT > 0) p.slideT--;
   let dir = ctrl ? (keys.right ? 1 : 0) - (keys.left ? 1 : 0) : 0; if (p.cart) { dir = 1; p.stun = 0; } if (p.float && ctrl && keys.jump) p.vy = Math.max(p.vy - 0.3, -2.5);
   if (p.onGround) { p.coyote = 7; p.airDash = airDashes(); p.glide = 0; p.airJump = airJumps(); p.dashJump = false; p.wall = 0; p.wallT = 0; }
 
@@ -2638,16 +2645,19 @@ function updatePlayer() {
     const dropping = keys.down && edge("jump") && p.groundTile === "=";
     if (dropping) { p.drop = 8; p.buf = 0; p.y += 1; p.coyote = 0; }
     const slideKey = keys.down && edge("jump") && p.onGround && !dropping;
-    if ((edge("dash") || slideKey) && !p.cart && p.dash <= 0 && p.dashCd <= 0 && (p.onGround || p.airDash > 0)) {
+    if (p.dbuf > 0 && !p.onGround && p.jumpT > 0 && !p.float && !p.cart) { // 점프를 살짝 먼저 눌렀어도 대시 점프가 돼요
+      if (dir) p.face = dir; p.dbuf = p.jumpT = 0; p.dashJump = true; p.dashCd = 26; p.vx = dir * DASHV * 0.86; sfx.dash(); dust(p.x + 6, p.y + p.h, -p.face * 2); shockRing(p.x + 6 - p.face * 6, p.y + 12, "#ffffff", 14);
+    } else if (p.dbuf > 0 && p.buf > 0 && !p.onGround && p.coyote <= 0 && (p.wall || p.wallT > 0)) p.dbuf = 0; // 벽에서 같이 누르면 벽 차기가 먼저예요
+    if ((p.dbuf > 0 || slideKey) && !p.cart && p.dash <= 0 && p.dashCd <= 0 && (p.onGround || p.airDash > 0)) {
       if (dir) p.face = dir; if (p.wall && !p.onGround) p.face = -p.face;
-      p.dash = DASHT; p.dashCd = 26; p.wall = 0; p.buf = 0; if (!p.onGround) { p.airDash--; p.vy = 0; } ramStart(p);
+      p.dash = DASHT; p.dashCd = 26; p.dbuf = 0; p.dashG = p.onGround; p.wall = 0; if (slideKey || !p.onGround) p.buf = 0; if (!p.onGround) { p.airDash--; p.vy = 0; } ramStart(p);
       sfx.dash(); p.squash = 0.14; dust(p.x + 6, p.y + p.h, -p.face); dust(p.x + 6, p.y + p.h, -p.face * 2); shockRing(p.x + 6 - p.face * 6, p.y + 12, "#ffffff", 14);
     }
     if (dir && p.dash <= 0 && p.wallLock <= 0) p.face = dir;
     // 점프 (땅, 살짝 떨어진 직후, 벽, 이단 점프)
     if (p.buf > 0) {
-      if (p.coyote > 0 && (p.dash <= 0 || canStand(p))) {
-        p.vy = JV; p.buf = 0; p.coyote = 0; p.dashJump = p.dash > 0; p.dash = 0; setH(p, 21); p.squash = -0.16; sfx.jump(); dust(p.x + 6, p.y + p.h, -1); dust(p.x + 6, p.y + p.h, 1);
+      if ((p.coyote > 0 || (p.dash > 0 && p.dashG)) && (p.dash <= 0 || canStand(p))) {
+        p.vy = JV; p.buf = 0; p.coyote = 0; p.dashJump = p.dash > 0 || (p.slideT > 0 && dir === p.face); p.jumpT = p.dashJump ? 0 : DJ + 1; p.slideT = 0; p.dash = 0; setH(p, 21); p.squash = -0.16; sfx.jump(); dust(p.x + 6, p.y + p.h, -1); dust(p.x + 6, p.y + p.h, 1);
       } else if (!p.onGround && !p.cart && !p.float && (p.wallT > 0 || (dir && wallAt(p, dir, 5)) || (p.airJump <= 0 && (wallAt(p, 1, 4) || wallAt(p, -1, 4))))) {
         // 벽 차기: 벽에서 막 떨어졌거나 가까이만 있어도 돼요. 벽 쪽을 누르고 있으면 같은 벽을 계속 올라가요
         const w = p.wallT > 0 ? p.wallS : dir && wallAt(p, dir, 5) ? dir : wallAt(p, 1, 4) ? 1 : -1, up = dir === w || keys.up;
@@ -4467,7 +4477,7 @@ function loop(now) {
   if (dt < 200 && !document.hidden) { fpsT += dt; if (++fpsN >= 40) { const a = fpsT / fpsN; slowN = a > 20.5 ? slowN + 1 : 0; if (slowN >= 2) { slowN = 0; if (SC > 2) setRes(a > 26 ? 2 : SC - 1); else if (LITE < 2) { LITE++; layout(); } } fpsN = fpsT = 0; } }
   if (resized) paintFrame();
 }
-if (document.fonts && document.fonts.load) document.fonts.load('24px "Do Hyeon"', "가각간갇갈감갑값갔강같갛개갯거건걸검것겉게겠겨격견결겹겼경곁계고곡곤골곱곳공과관광괜교구군굴궁권귀귄그극근글금급기긴길김깃깊까깎깐깔깜깥깨꺼꺾께껴꼬꼭꽂꽃꽉꾸꾹꾼꿀꿈꿔꿰뀌뀔끄끈끊끌끔끝끼나낙난날남낫났낮내낸냈냠냥너넌넓넘넣네녀년노녹놀높놓누눈눌눕눠뉴느는늘능늬니님닝다닥단닫달답당닿대댄더던덜덟덤덩데도독돈돌동돼됐되된두둘둠둡둥둬뒤뒷드득든듣들등디딩딪따딱딸땅때땡떠떤떨떴떻떼또똑똥뚝뚫뛰뜨띠라락란람랏랐랑래러런럼럽렀렁렇레렘려력렴렷렸례로록론롤롱뢰료루류르륵른를름릎리릭린릴림립릿마막만많말맛망맞맣매맨머먹먼멀멈멋메멧며면명모목몰몸못몽무묵문물뭇미민밀밑바박밖반받발밝밟밤방밭배백버벅번벌범법벗베벼벽변별볍볏병보복본볼봄봇봉봐부북분불붓붙브븐블비빌빛빠빡빨빵빼빽뻐뻗뻥뼈뽑뾰뿌뿐쁘사산살삼샀상새색생서석섞선설섬섭섯성세셀셋소속손솟쇠쇳수숙순술숨숫숲숴쉬쉴쉿슐슛스슨슬슴습승시식신실싫심싸쌍쌓쌘써썼쏘쏜쏠쓰쓸씨씩씬아악안않알암압앗았앙앞애액야약양어억언얹얻얼엄업없엇었에엔엣여연열엽영옆예옛오옥온올옮옴옷와완왔왕왜왼요용우운울움웅워원위윗유융으은을음응의이인일임입있잊잎자작잔잘잠잡장저적전절점접정제져졌조족졸좀좁종좌주죽준줄중줘쥐즈지직진질짐집짓짜짝짧째쩍쪽쫙쭉쯤찌찍차착찮참창찾채처천철첫청체쳐쳤초촉총최추축출춤충춰츠치친칠침카칸칼캄캐캔캡커컨컴켓켜켬코쾅쿵퀴크큰클큼키킥타탄탈탑탕태터턱테텐텝토톡톰통퇴투툼튀트특튼틀티파판팔팡패퍼펑페펙펜펭펴편평포폭폰폴표푸풀품풍퓨프플피픽필하한할함합해햇했행향허험헤헬혀형혜호혼홉화확환활황회획횟효후훔훨휘휙휴흉흑흔흘흡흥흰히힌힘").catch(() => {});
+if (document.fonts && document.fonts.load) document.fonts.load('24px "Do Hyeon"', "가각간갇갈감갑값갔강같갛개갯거건걸검것겉게겠겨격견결겹겼경곁계고곡곤골곱곳공과관광괜교구군굴궁권귀귄그극근글금급긋기긴길김깃깊까깎깐깔깜깥깨꺼꺾께껴꼬꼭꽂꽃꽉꾸꾹꾼꿀꿈꿔꿰뀌뀔끄끈끊끌끔끝끼나낙난날남낫났낮내낸냈냠냥너넌넓넘넣네녀년노녹놀높놓누눈눌눕눠뉴느는늘능늬니님닝다닥단닫달답당닿대댄더던덜덟덤덩데도독돈돌동돼됐되된두둘둠둡둥둬뒤뒷드득든듣들등디딩딪따딱딸땅때땡떠떤떨떴떻떼또똑똥뚝뚫뛰뜨띠라락란람랏랐랑래러런럼럽렀렁렇레렘려력렴렷렸례로록론롤롱뢰료루류르륵른를름릎리릭린릴림립릿마막만많말맛망맞맣매맨머먹먼멀멈멋메멧며면명모목몰몸못몽무묵문물뭇미민밀밑바박밖반받발밝밟밤방밭배백버벅번벌범법벗베벼벽변별볍볏병보복본볼봄봇봉봐부북분불붓붙브븐블비빌빗빛빠빡빨빵빼빽뻐뻗뻥뼈뽑뾰뿌뿐쁘사산살삼샀상새색생서석섞선설섬섭섯성세셀셋소속손솟쇠쇳수숙순술숨숫숲숴쉬쉴쉿슐슛스슨슬슴습승시식신실싫심싸쌍쌓쌘써썼쏘쏜쏠쓰쓸씨씩씬아악안않알암압앗았앙앞애액야약양어억언얹얻얼엄업없엇었에엔엣여연열엽영옆예옛오옥온올옮옴옷와완왔왕왜왼요용우운울움웅워원위윗유융으은을음응의이인일임입있잊잎자작잔잘잠잡장저적전절점접정제져졌조족졸좀좁종좌주죽준줄중줘쥐즈지직진질짐집짓짜짝짧째쩍쪽쫙쭉쯤찌찍차착찮참창찾채처천철첫청체쳐쳤초촉총최추축출춤충춰츠치친칠침카칸칼캄캐캔캡커컨컴켓켜켬코쾅쿵퀴크큰클큼키킥타탄탈탑탕태터턱테텐텝토톡톰통퇴투툼튀트특튼틀틈티파판팔팡패퍼펑페펙펜펭펴편평포폭폰폴표푸풀품풍퓨프플피픽필하한할함합해햇했행향허험헤헬혀형혜호혼홉화확환활황회획횟효후훔훨휘휙휴흉흑흔흘흡흥흰히힌힘").catch(() => {});
 
 booted = true; applyKeys(); layout();
 /* 시험용 도구 (개발 확인용) */

@@ -94,7 +94,7 @@ P = [
     (K, 'switch (b.v) {\n    case "fx": { // 그림 공격', 'if (T2[b.v]) { T2[b.v].m(b, cx, cy, px, py); return; }\n  switch (b.v) {\n    case "fx": { // 그림 공격'), (K, 'switch (b.v) {\n    case "fx": drawFx', 'if (T2[b.v]) { T2[b.v].d(b, x, y, t); return; }\n  switch (b.v) {\n    case "fx": drawFx'),
     ("46-crew.js", "· 1형~7형`", "· 1교시~종례`"), (G, "호흡 준비! 방향키랑 같이 누르면 형이 바뀌어요", "수업 준비! 방향키랑 같이 누르면 교시가 바뀌어요"), (G, '별빛 가득! ${KN("F", "호흡")}: 궁극기 제7형!', '별빛 가득! ${KN("F", "수업")}: 종례 시간!'),
     (S, 'T(s > 1 ? "7형!" : "호흡", 14, 27,', 'T(s > 1 ? "종례!" : "수업", 14, 27,'), (S, "drawBreathMsg(); breathBtn(p);", "drawTimetable(p, 28, p.skill ? 36 : 29); drawBreathMsg(); breathBtn(p);"),
-    (X, '${KN("F", "호흡")}: 7형 보기', '${KN("F", "수업")}: 시간표 보기'), (X, '"호흡 일곱 형"', '"일곱 명의 수업 시간표"'),
+    (X, ' 7형 보기`', ' 시간표 보기`'), (X, '"호흡 일곱 형"', '"일곱 명의 수업 시간표"'),
     ("shell.html", 'aria-label="호흡 기술">호흡<', 'aria-label="수업 기술">수업<'), ("shell.html", "<kbd>F</kbd> 호흡 · <b>방향키와 함께 누르면 1형~6형, 별빛이 가득 차면 궁극기 7형</b>", "<kbd>F</kbd> 수업 · <b>방향키와 함께 누르면 1교시~6교시, 별빛이 가득 차거나 여섯 교시를 다 쓰면 종례</b>"),
     # 이야기와 화면 글
     (E, "const TALK = {", "const TALK = { ...TALK2,"), (E, "if (i === 2) { stars", "if (i === 2) drawTorn(q); else if (i === 3) drawIsles(q);\n  if (i === 99) { stars"), (E, "if (i === 3) { village(false", "if (i === 99) { village(false"),

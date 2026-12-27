@@ -96,7 +96,7 @@
   .dpad[data-dir~="up"] .knob { transform: translate(-50%, -95%); }
   .dpad[data-dir~="down"] .knob { transform: translate(-50%, -5%); }
   .dpad[data-dir~="left"] .l, .dpad[data-dir~="right"] .r, .dpad[data-dir~="up"] .u, .dpad[data-dir~="down"] .d { color: var(--spark); }
-  .mini { display: flex; gap: 10px; }
+  .mini { display: flex; gap: 10px; min-height: 40px; margin-bottom: 12px; }
   .mini button {
     font-family: var(--ui); font-size: 14px; color: var(--text); background: var(--panel);
     border: 2px solid var(--line); border-radius: 999px; padding: 3px 12px; min-width: 54px; min-height: 34px;
@@ -129,6 +129,14 @@
   html.land .big { --b: calc(clamp(52px, 17vh, 78px) * var(--k, 1)); }
   /* 왼손·오른손 바꾸기, 버튼 자리 옮기기 */
   html.flip.touch-on .touch { flex-direction: row-reverse; } html.flip .left { padding-right: 0; padding-left: 14px; }
+  /* 메뉴는 공격·대시 버튼에서 멀리: 세로는 방향 패드 위쪽 구석, 가로는 오른쪽 맨 위 */
+  html.touch-on .touch { position: relative; } html.touch-on.land .touch { position: fixed; }
+  #t-menu { position: absolute; top: 4px; left: 14px; } html.flip #t-menu { left: auto; right: 14px; }
+  html.land #t-menu, html.land.flip #t-menu { left: auto; top: max(8px, env(safe-area-inset-top, 0px)); right: max(10px, env(safe-area-inset-right, 0px)); pointer-events: auto; }
+  @media (max-height: 680px) { html.touch-on:not(.land) .left { padding-top: 46px; } } /* 키가 작은 폰: 패드를 조금 내려서 메뉴와 떨어뜨려요 */
+  /* 가로 화면에서 메뉴판이 열리면 버튼은 비켜 줘요 */
+  html.land.ui .left, html.land.ui .right { pointer-events: none; } html.land.ui .dpad, html.land.ui .big, html.land.ui #t-weapon { visibility: hidden; }
+  html.land.ui.nomenu #t-menu { visibility: hidden; }
   html.pad-edit .touch { opacity: 1; } html.pad-edit .mini [hidden] { display: block !important; }
   html.pad-edit .touch button, html.pad-edit .dpad { outline: 2px dashed #ffd34d; outline-offset: 3px; opacity: 1; }
   .help [hidden] { display: none; }
@@ -2224,12 +2232,13 @@ const KEYSETS = [
 ];
 /* 덤으로 듣는 키: 다른 데 쓰지 않을 때만 살아 있어요. 화살표와 Enter, Esc가 늘 남아서 메뉴에 갇히지 않아요 */
 const SPARE = { ArrowLeft: "left", ArrowRight: "right", ArrowUp: "up", ArrowDown: "down", KeyJ: "shoot", KeyK: "jump", Space: "jump", KeyL: "dash", ShiftLeft: "dash", ShiftRight: "dash", KeyQ: "prev", KeyE: "next", KeyI: "skill", KeyV: "breath", Enter: "start", KeyP: "start" };
-const PAD0 = () => ({ size: 2, op: 1, flip: false, at: { p: {}, l: {} } }), PSIZE = [0.8, 0.9, 1, 1.15, 1.3], POP = [["연하게", 0.42], ["보통", 0.62], ["진하게", 0.88]];
+const PAD0 = () => ({ v: 2, size: 2, op: 1, flip: false, at: { p: {}, l: {} } }), PSIZE = [0.8, 0.9, 1, 1.15, 1.3], POP = [["연하게", 0.42], ["보통", 0.62], ["진하게", 0.88]];
 let binds = { ...KEYSETS[0].k }, padSet = PAD0(), rebind = null, padEdit = null, ctlTab = 0, ctlBack = "title", ctlNo = 0;
 try {
   const s = JSON.parse(localStorage.getItem("starbot-keys") || "null") || {};
   if (s.k && ACTS.every(([a]) => typeof s.k[a] === "string") && new Set(Object.values(s.k)).size === ACTS.length) ACTS.forEach(([a]) => { binds[a] = s.k[a]; });
-  if (s.pad) { const q = s.pad, at = o => { const r = {}; for (const k in o || {}) if (Array.isArray(o[k]) && o[k].every(Number.isFinite)) r[k] = [o[k][0], o[k][1]]; return r; }; padSet = { size: clamp(q.size | 0, 0, 4), op: clamp(q.op | 0, 0, 2), flip: !!q.flip, at: { p: at(q.at && q.at.p), l: at(q.at && q.at.l) } }; }
+  if (s.pad) { const q = s.pad; if (!q.v) for (const m of ["p", "l"]) if (q.at && q.at[m]) { delete q.at[m].start; delete q.at[m].next; } // 메뉴 버튼의 처음 자리가 바뀌어서 옛 자리는 잊어요
+    const at = o => { const r = {}; for (const k in o || {}) if (Array.isArray(o[k]) && o[k].every(Number.isFinite)) r[k] = [o[k][0], o[k][1]]; return r; }; padSet = { v: 2, size: clamp(q.size | 0, 0, 4), op: clamp(q.op | 0, 0, 2), flip: !!q.flip, at: { p: at(q.at && q.at.p), l: at(q.at && q.at.l) } }; }
 } catch (e) {}
 const saveCtl = () => { try { localStorage.setItem("starbot-keys", JSON.stringify({ k: binds, pad: padSet })); } catch (e) {} };
 const KEYNAME = { ArrowLeft: "←", ArrowRight: "→", ArrowUp: "↑", ArrowDown: "↓", Space: "스페이스", Enter: "Enter", ShiftLeft: "왼쪽 Shift", ShiftRight: "오른쪽 Shift", Backspace: "지우기", Semicolon: ";", Quote: "'", Comma: ",", Period: ".", Slash: "/", Backslash: "\\", BracketLeft: "[", BracketRight: "]", Minus: "-", Equal: "=", Backquote: "`", NumpadAdd: "숫자판 +", NumpadSubtract: "숫자판 -", NumpadMultiply: "숫자판 *", NumpadDivide: "숫자판 /", NumpadDecimal: "숫자판 .", NumpadEnter: "숫자판 Enter", Insert: "Insert", Delete: "Delete", Home: "Home", End: "End", PageUp: "PageUp", PageDown: "PageDown" };
@@ -2261,7 +2270,17 @@ function placePads() {
     el.style.translate = "none"; const o = at[k]; if (!o) continue; const r = el.getBoundingClientRect(); if (!r.width) continue;
     const dx = clamp(o[0] * W, 2 - r.left, W - 2 - r.right), dy = clamp(o[1] * H, 2 - r.top, H - 2 - r.bottom); el.style.translate = `${dx.toFixed(1)}px ${dy.toFixed(1)}px`;
   }
+  measureHud();
 }
+/* 별 개수가 메뉴 버튼 밑에 숨지 않게, 겹치는 만큼 왼쪽으로 비켜요 */
+let hudPad = 0;
+function measureHud() {
+  if (!booted) return;
+  const m = document.getElementById("t-menu").getBoundingClientRect(), s = scr.getBoundingClientRect(), u = s.height / SH * UIK; hudPad = tch() && m.width && m.top < s.top + 24 * u && m.right > s.right - 40 * u ? clamp((s.right - m.left) / u, 0, 90) : 0;
+}
+/* 버튼이 필요 없는 화면: 모두 눌러서 고를 수 있어요 */
+const TAPUI = { menu: 1, title: 1, select: 1, shop: 1, armor: 1, settings: 1, dex: 1, gameover: 1 }; let uiWas = "";
+function syncUi() { const c = TAPUI[state] ? state === "menu" ? "ui" : "ui nomenu" : ""; if (c === uiWas) return; uiWas = c; const L = document.documentElement.classList; L.toggle("ui", !!c); L.toggle("nomenu", c === "ui nomenu"); }
 /* 세로 화면은 폭이 좁아서 왼쪽 패드와 오른쪽 버튼이 겹치지 않을 만큼만 커져요 */
 const padScale = land => land ? PSIZE[padSet.size] : Math.min(PSIZE[padSet.size], Math.max(1, (Math.min(innerWidth, 640) - 62) / (clamp(innerWidth * 0.33, 112, 150) + clamp(innerWidth * 0.17, 58, 78) * 2.75)));
 function stylePads(land) { const s = document.documentElement.style; s.setProperty("--k", padScale(land).toFixed(3)); s.setProperty("--op", POP[padSet.op][1]); document.documentElement.classList.toggle("flip", padSet.flip); }
@@ -3928,7 +3947,7 @@ function hudL() {
   if (AR.full) { const A = ARMORS[AR.set], k = 1 - p.skCd / A.cd, X = 56, Y = p.skill ? 29.4 : 22.4, on = p.skCd <= 0; if (on) glow(X, Y, 11, A.col, 0.6 + 0.3 * Math.sin(frame * 0.12)); disc(X, Y, 4.4); paint("rgba(12,6,32,0.85)", 1, "#4a4080"); ctx.beginPath(); ctx.moveTo(X, Y); ctx.arc(X, Y, 3.8, -Math.PI / 2, -Math.PI / 2 + TAU * k); ctx.closePath(); ctx.fillStyle = A.col; ctx.fill(); if (on) T("위+기술", X + 7, Y - 4.4, { size: 8, color: lite(A.col, 0.5) }); }
   drawBreathMsg(); breathBtn(p); skillBtn(p);
 }
-function hudR() { ico("i_star", SW - 38, 11.2, 10); T(save.bits, SW - 31, 6.6, { size: 10, color: "#ffe9a8" }); if (muted) T("소리 끔", SW - 6, 20, { size: 8, align: "right", color: "#a8a0d8" }); }
+function hudR() { const X = SW - hudPad; ico("i_star", X - 38, 11.2, 10); T(save.bits, X - 31, 6.6, { size: 10, color: "#ffe9a8" }); if (muted) T("소리 끔", X - 6, 20, { size: 8, align: "right", color: "#a8a0d8" }); }
 function hudB() {
   if (boss && !boss.gone) { const b = boss; bShow = bShow < b.hp ? b.hp : lerp(bShow, b.hp, 0.07); T(b.phase === 2 ? TXT("phase2", FNAME + " · 진짜 실력") : b.def.name, SW / 2, 198.5, { size: 9, align: "center", color: b.rage ? "#ff8a8a" : "#ffffff" }); bar(48, 211, 160, 6, b.hp, b.max, b.rage ? "#ff3a5a" : b.def.col === "#8a86a4" ? "#b8a0d8" : b.def.col, bShow); }
 }
@@ -4232,11 +4251,12 @@ function updateShop(t) {
 function menuItems() { return [...skills(), ...(save.up.candy > 0 ? ["candy"] : []), "ctl", "exit"]; }
 const MS = () => Math.min(14, 154 / menuItems().length), MY = i => 40 + i * MS();
 function updateMenu(t) {
-  if (menuBr) { if (t || Object.values(tapped).some(Boolean)) { menuBr = false; sfx.menu(); } return; } if (edge("breath") || (t && t.y > 194)) { menuBr = true; sfx.select(); return; }
+  if (menuBr) { if (t || Object.values(tapped).some(Boolean)) { menuBr = false; sfx.menu(); } return; } if (edge("breath") || (t && t.y > 194 && t.y <= 216 && t.x >= 24 && t.x <= 232)) { menuBr = true; sfx.select(); return; }
   const items = menuItems(), n = items.length; menuIdx = Math.min(menuIdx, n - 1);
   if (edge("up")) { menuIdx = (menuIdx + n - 1) % n; sfx.menu(); }
   if (edge("down")) { menuIdx = (menuIdx + 1) % n; sfx.menu(); }
   if (edge("start")) { state = "play"; sfx.menu(); return; }
+  if (t && (t.x < 24 || t.x > 232 || t.y < 8 || t.y > 216)) { state = "play"; sfx.menu(); return; } // 메뉴판 바깥을 누르면 닫혀요
   let go = edge("jump") || edge("shoot"); if (t) { const i = Math.floor((t.y - 38) / MS()); if (i >= 0 && i < n && t.x > 30 && t.x < 226) { menuIdx = i; go = true; } }
   if (!go) return;
   const it = items[menuIdx];
@@ -4330,7 +4350,7 @@ function drawMenu() {
     else if (w === "candy") { star(47, y + 5, 4.4, 2.2); paint("#ff8ad8", 1); T(`별사탕 먹기 ×${save.up.candy}`, 58, y, { size: 10, color: "#ffc8ec" }); }
     else { const c = WEAPONS[w]; skIcon(w, 47, y + 5, 6); T(c.name, 58, y, { size: 10, color: s ? "#fff" : w === player.skill ? "#ffd34d" : "#d8ccf4" }); T(`마나 ${skCost(w)}`, 214, y + 0.6, { size: 9, align: "right", color: mana >= skCost(w) ? "#8fd0ff" : "#ff9aa8" }); }
   });
-  T(`목숨 ${lives} · 별조각 ${runBits} · ${KN("F", "호흡")}: 7형 보기`, SW / 2, 199, { size: 9, align: "center", color: "#ffd34d" });
+  T(`목숨 ${lives} · 별조각 ${runBits} · ${tch() ? "여기를 누르면" : KN("F") + ":"} 7형 보기`, SW / 2, 199, { size: 9, align: "center", color: "#ffd34d" });
 }
 function drawGetWeapon() {
   space(1); const id = lastGot || curDef.id, w = WEAPONS[id], k = ease(clamp((st - 10) / 40, 0, 1));
@@ -4400,7 +4420,7 @@ function drawDex() {
 let sideN = 0; const BOXED = { story: 1, intro: 1, ending: 1 };
 function syncDot() { if (!!save.dot === document.documentElement.classList.contains("dot")) return; document.documentElement.classList.toggle("dot", !!save.dot); setRes(save.dot ? 2 : SC0); }
 function draw() {
-  syncDot(); if (++sideN % 10 === 0) drawSides(); ctx = mainCtx; resized = false; OV = null; FLAT = false; TF = { x: 0, y: 0, k: 1 };
+  syncDot(); syncUi(); if (++sideN % 10 === 0) drawSides(); ctx = mainCtx; resized = false; OV = null; FLAT = false; TF = { x: 0, y: 0, k: 1 };
   // 앞 장면을 먼저 지워요. 배경 그림이 비어 있어도 잔상이 남지 않아요
   ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalCompositeOperation = "source-over"; ctx.globalAlpha = 1; ctx.fillStyle = stage && VISTA[stage.def.theme] ? VISTA[stage.def.theme].c : "#0c0a1c"; ctx.fillRect(0, 0, scr.width, scr.height); ctx.setTransform(SC, 0, 0, SC, 0, 0);
   ctx.save();
@@ -4447,7 +4467,7 @@ function loop(now) {
   if (dt < 200 && !document.hidden) { fpsT += dt; if (++fpsN >= 40) { const a = fpsT / fpsN; slowN = a > 20.5 ? slowN + 1 : 0; if (slowN >= 2) { slowN = 0; if (SC > 2) setRes(a > 26 ? 2 : SC - 1); else if (LITE < 2) { LITE++; layout(); } } fpsN = fpsT = 0; } }
   if (resized) paintFrame();
 }
-if (document.fonts && document.fonts.load) document.fonts.load('24px "Do Hyeon"', "가각간갇갈감갑값갔강같갛개갯거건걸검것겉게겠겨격견결겹겼경곁계고곡곤골곱곳공과관광괜교구군굴궁권귀귄그극근글금급기긴길김깃깊까깎깐깔깜깥깨꺼꺾께껴꼬꼭꽂꽃꽉꾸꾹꾼꿀꿈꿔꿰뀌뀔끄끈끊끌끔끝끼나낙난날남낫났낮내낸냈냠냥너넌넓넘넣네녀년노녹놀높놓누눈눌눕눠뉴느는늘능늬니님닝다닥단닫달답당닿대댄더던덜덟덤덩데도독돈돌동돼됐되된두둘둠둡둥둬뒤뒷드득든듣들등디딩딪따딱딸땅때땡떠떤떨떴떻떼또똑똥뚝뚫뛰뜨띠라락란람랏랐랑래러런럼럽렀렁렇레렘려력렴렷렸례로록론롤롱뢰료루류르륵른를름릎리릭린릴림립릿마막만많말맛망맞맣매맨머먹먼멀멈멋메멧며면명모목몰몸못몽무묵문물뭇미민밀밑바박밖반받발밝밟밤방밭배백버벅번벌범법벗베벼벽변별볍볏병보복본볼봄봇봉봐부북분불붓붙브븐블비빌빛빠빡빨빵빼빽뻐뻗뻥뼈뽑뾰뿌뿐쁘사산살삼샀상새색생서석섞선설섬섭섯성세셀셋소속손솟쇠쇳수숙순술숨숫숲숴쉬쉴쉿슐슛스슨슬슴습승시식신실싫심싸쌍쌓쌘써썼쏘쏜쏠쓰쓸씨씩씬아악안않알암압앗았앙앞애액야약양어억언얹얻얼엄업없엇었에엔엣여연열엽영옆예오옥온올옮옴옷와완왔왕왜왼요용우운울움웅워원위윗유융으은을음응의이인일임입있잎자작잔잘잠잡장저적전절점접정제져졌조족졸좀좁종좌주죽준줄중줘쥐즈지직진질짐집짓짜짝짧째쩍쪽쫙쭉쯤찌찍차착찮참창찾채처천철첫청체쳐쳤초촉총최추축출춤충춰츠치친칠침카칸칼캄캐캔캡커컨컴켓켜켬코쾅쿵퀴크큰클큼키킥타탄탈탑탕태터턱테텐텝토톡톰통퇴투툼튀트특튼틀티파판팔팡패퍼펑페펙펜펭펴편평포폭폰폴표푸풀품풍퓨프플피픽필하한할함합해햇했행향허험헤헬혀형혜호혼홉화확환활황회획횟효후훔훨휘휙휴흉흑흔흘흡흥흰히힌힘").catch(() => {});
+if (document.fonts && document.fonts.load) document.fonts.load('24px "Do Hyeon"', "가각간갇갈감갑값갔강같갛개갯거건걸검것겉게겠겨격견결겹겼경곁계고곡곤골곱곳공과관광괜교구군굴궁권귀귄그극근글금급기긴길김깃깊까깎깐깔깜깥깨꺼꺾께껴꼬꼭꽂꽃꽉꾸꾹꾼꿀꿈꿔꿰뀌뀔끄끈끊끌끔끝끼나낙난날남낫났낮내낸냈냠냥너넌넓넘넣네녀년노녹놀높놓누눈눌눕눠뉴느는늘능늬니님닝다닥단닫달답당닿대댄더던덜덟덤덩데도독돈돌동돼됐되된두둘둠둡둥둬뒤뒷드득든듣들등디딩딪따딱딸땅때땡떠떤떨떴떻떼또똑똥뚝뚫뛰뜨띠라락란람랏랐랑래러런럼럽렀렁렇레렘려력렴렷렸례로록론롤롱뢰료루류르륵른를름릎리릭린릴림립릿마막만많말맛망맞맣매맨머먹먼멀멈멋메멧며면명모목몰몸못몽무묵문물뭇미민밀밑바박밖반받발밝밟밤방밭배백버벅번벌범법벗베벼벽변별볍볏병보복본볼봄봇봉봐부북분불붓붙브븐블비빌빛빠빡빨빵빼빽뻐뻗뻥뼈뽑뾰뿌뿐쁘사산살삼샀상새색생서석섞선설섬섭섯성세셀셋소속손솟쇠쇳수숙순술숨숫숲숴쉬쉴쉿슐슛스슨슬슴습승시식신실싫심싸쌍쌓쌘써썼쏘쏜쏠쓰쓸씨씩씬아악안않알암압앗았앙앞애액야약양어억언얹얻얼엄업없엇었에엔엣여연열엽영옆예옛오옥온올옮옴옷와완왔왕왜왼요용우운울움웅워원위윗유융으은을음응의이인일임입있잊잎자작잔잘잠잡장저적전절점접정제져졌조족졸좀좁종좌주죽준줄중줘쥐즈지직진질짐집짓짜짝짧째쩍쪽쫙쭉쯤찌찍차착찮참창찾채처천철첫청체쳐쳤초촉총최추축출춤충춰츠치친칠침카칸칼캄캐캔캡커컨컴켓켜켬코쾅쿵퀴크큰클큼키킥타탄탈탑탕태터턱테텐텝토톡톰통퇴투툼튀트특튼틀티파판팔팡패퍼펑페펙펜펭펴편평포폭폰폴표푸풀품풍퓨프플피픽필하한할함합해햇했행향허험헤헬혀형혜호혼홉화확환활황회획횟효후훔훨휘휙휴흉흑흔흘흡흥흰히힌힘").catch(() => {});
 
 booted = true; applyKeys(); layout();
 /* 시험용 도구 (개발 확인용) */

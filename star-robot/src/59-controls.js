@@ -7,12 +7,13 @@ const KEYSETS = [
 ];
 /* 덤으로 듣는 키: 다른 데 쓰지 않을 때만 살아 있어요. 화살표와 Enter, Esc가 늘 남아서 메뉴에 갇히지 않아요 */
 const SPARE = { ArrowLeft: "left", ArrowRight: "right", ArrowUp: "up", ArrowDown: "down", KeyJ: "shoot", KeyK: "jump", Space: "jump", KeyL: "dash", ShiftLeft: "dash", ShiftRight: "dash", KeyQ: "prev", KeyE: "next", KeyI: "skill", KeyV: "breath", Enter: "start", KeyP: "start" };
-const PAD0 = () => ({ size: 2, op: 1, flip: false, at: { p: {}, l: {} } }), PSIZE = [0.8, 0.9, 1, 1.15, 1.3], POP = [["연하게", 0.42], ["보통", 0.62], ["진하게", 0.88]];
+const PAD0 = () => ({ v: 2, size: 2, op: 1, flip: false, at: { p: {}, l: {} } }), PSIZE = [0.8, 0.9, 1, 1.15, 1.3], POP = [["연하게", 0.42], ["보통", 0.62], ["진하게", 0.88]];
 let binds = { ...KEYSETS[0].k }, padSet = PAD0(), rebind = null, padEdit = null, ctlTab = 0, ctlBack = "title", ctlNo = 0;
 try {
   const s = JSON.parse(localStorage.getItem("starbot-keys") || "null") || {};
   if (s.k && ACTS.every(([a]) => typeof s.k[a] === "string") && new Set(Object.values(s.k)).size === ACTS.length) ACTS.forEach(([a]) => { binds[a] = s.k[a]; });
-  if (s.pad) { const q = s.pad, at = o => { const r = {}; for (const k in o || {}) if (Array.isArray(o[k]) && o[k].every(Number.isFinite)) r[k] = [o[k][0], o[k][1]]; return r; }; padSet = { size: clamp(q.size | 0, 0, 4), op: clamp(q.op | 0, 0, 2), flip: !!q.flip, at: { p: at(q.at && q.at.p), l: at(q.at && q.at.l) } }; }
+  if (s.pad) { const q = s.pad; if (!q.v) for (const m of ["p", "l"]) if (q.at && q.at[m]) { delete q.at[m].start; delete q.at[m].next; } // 메뉴 버튼의 처음 자리가 바뀌어서 옛 자리는 잊어요
+    const at = o => { const r = {}; for (const k in o || {}) if (Array.isArray(o[k]) && o[k].every(Number.isFinite)) r[k] = [o[k][0], o[k][1]]; return r; }; padSet = { v: 2, size: clamp(q.size | 0, 0, 4), op: clamp(q.op | 0, 0, 2), flip: !!q.flip, at: { p: at(q.at && q.at.p), l: at(q.at && q.at.l) } }; }
 } catch (e) {}
 const saveCtl = () => { try { localStorage.setItem("starbot-keys", JSON.stringify({ k: binds, pad: padSet })); } catch (e) {} };
 const KEYNAME = { ArrowLeft: "←", ArrowRight: "→", ArrowUp: "↑", ArrowDown: "↓", Space: "스페이스", Enter: "Enter", ShiftLeft: "왼쪽 Shift", ShiftRight: "오른쪽 Shift", Backspace: "지우기", Semicolon: ";", Quote: "'", Comma: ",", Period: ".", Slash: "/", Backslash: "\\", BracketLeft: "[", BracketRight: "]", Minus: "-", Equal: "=", Backquote: "`", NumpadAdd: "숫자판 +", NumpadSubtract: "숫자판 -", NumpadMultiply: "숫자판 *", NumpadDivide: "숫자판 /", NumpadDecimal: "숫자판 .", NumpadEnter: "숫자판 Enter", Insert: "Insert", Delete: "Delete", Home: "Home", End: "End", PageUp: "PageUp", PageDown: "PageDown" };
@@ -44,7 +45,17 @@ function placePads() {
     el.style.translate = "none"; const o = at[k]; if (!o) continue; const r = el.getBoundingClientRect(); if (!r.width) continue;
     const dx = clamp(o[0] * W, 2 - r.left, W - 2 - r.right), dy = clamp(o[1] * H, 2 - r.top, H - 2 - r.bottom); el.style.translate = `${dx.toFixed(1)}px ${dy.toFixed(1)}px`;
   }
+  measureHud();
 }
+/* 별 개수가 메뉴 버튼 밑에 숨지 않게, 겹치는 만큼 왼쪽으로 비켜요 */
+let hudPad = 0;
+function measureHud() {
+  if (!booted) return;
+  const m = document.getElementById("t-menu").getBoundingClientRect(), s = scr.getBoundingClientRect(), u = s.height / SH * UIK; hudPad = tch() && m.width && m.top < s.top + 24 * u && m.right > s.right - 40 * u ? clamp((s.right - m.left) / u, 0, 90) : 0;
+}
+/* 버튼이 필요 없는 화면: 모두 눌러서 고를 수 있어요 */
+const TAPUI = { menu: 1, title: 1, select: 1, shop: 1, armor: 1, settings: 1, dex: 1, gameover: 1 }; let uiWas = "";
+function syncUi() { const c = TAPUI[state] ? state === "menu" ? "ui" : "ui nomenu" : ""; if (c === uiWas) return; uiWas = c; const L = document.documentElement.classList; L.toggle("ui", !!c); L.toggle("nomenu", c === "ui nomenu"); }
 /* 세로 화면은 폭이 좁아서 왼쪽 패드와 오른쪽 버튼이 겹치지 않을 만큼만 커져요 */
 const padScale = land => land ? PSIZE[padSet.size] : Math.min(PSIZE[padSet.size], Math.max(1, (Math.min(innerWidth, 640) - 62) / (clamp(innerWidth * 0.33, 112, 150) + clamp(innerWidth * 0.17, 58, 78) * 2.75)));
 function stylePads(land) { const s = document.documentElement.style; s.setProperty("--k", padScale(land).toFixed(3)); s.setProperty("--op", POP[padSet.op][1]); document.documentElement.classList.toggle("flip", padSet.flip); }

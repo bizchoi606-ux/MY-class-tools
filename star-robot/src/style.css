@@ -90,7 +90,7 @@
   .dpad[data-dir~="up"] .knob { transform: translate(-50%, -95%); }
   .dpad[data-dir~="down"] .knob { transform: translate(-50%, -5%); }
   .dpad[data-dir~="left"] .l, .dpad[data-dir~="right"] .r, .dpad[data-dir~="up"] .u, .dpad[data-dir~="down"] .d { color: var(--spark); }
-  .mini { display: flex; gap: 10px; }
+  .mini { display: flex; gap: 10px; min-height: 40px; margin-bottom: 12px; }
   .mini button {
     font-family: var(--ui); font-size: 14px; color: var(--text); background: var(--panel);
     border: 2px solid var(--line); border-radius: 999px; padding: 3px 12px; min-width: 54px; min-height: 34px;
@@ -123,6 +123,14 @@
   html.land .big { --b: calc(clamp(52px, 17vh, 78px) * var(--k, 1)); }
   /* 왼손·오른손 바꾸기, 버튼 자리 옮기기 */
   html.flip.touch-on .touch { flex-direction: row-reverse; } html.flip .left { padding-right: 0; padding-left: 14px; }
+  /* 메뉴는 공격·대시 버튼에서 멀리: 세로는 방향 패드 위쪽 구석, 가로는 오른쪽 맨 위 */
+  html.touch-on .touch { position: relative; } html.touch-on.land .touch { position: fixed; }
+  #t-menu { position: absolute; top: 4px; left: 14px; } html.flip #t-menu { left: auto; right: 14px; }
+  html.land #t-menu, html.land.flip #t-menu { left: auto; top: max(8px, env(safe-area-inset-top, 0px)); right: max(10px, env(safe-area-inset-right, 0px)); pointer-events: auto; }
+  @media (max-height: 680px) { html.touch-on:not(.land) .left { padding-top: 46px; } } /* 키가 작은 폰: 패드를 조금 내려서 메뉴와 떨어뜨려요 */
+  /* 가로 화면에서 메뉴판이 열리면 버튼은 비켜 줘요 */
+  html.land.ui .left, html.land.ui .right { pointer-events: none; } html.land.ui .dpad, html.land.ui .big, html.land.ui #t-weapon { visibility: hidden; }
+  html.land.ui.nomenu #t-menu { visibility: hidden; }
   html.pad-edit .touch { opacity: 1; } html.pad-edit .mini [hidden] { display: block !important; }
   html.pad-edit .touch button, html.pad-edit .dpad { outline: 2px dashed #ffd34d; outline-offset: 3px; opacity: 1; }
   .help [hidden] { display: none; }

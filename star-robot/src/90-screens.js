@@ -150,11 +150,12 @@ function updateShop(t) {
 function menuItems() { return [...skills(), ...(save.up.candy > 0 ? ["candy"] : []), "ctl", "exit"]; }
 const MS = () => Math.min(14, 154 / menuItems().length), MY = i => 40 + i * MS();
 function updateMenu(t) {
-  if (menuBr) { if (t || Object.values(tapped).some(Boolean)) { menuBr = false; sfx.menu(); } return; } if (edge("breath") || (t && t.y > 194)) { menuBr = true; sfx.select(); return; }
+  if (menuBr) { if (t || Object.values(tapped).some(Boolean)) { menuBr = false; sfx.menu(); } return; } if (edge("breath") || (t && t.y > 194 && t.y <= 216 && t.x >= 24 && t.x <= 232)) { menuBr = true; sfx.select(); return; }
   const items = menuItems(), n = items.length; menuIdx = Math.min(menuIdx, n - 1);
   if (edge("up")) { menuIdx = (menuIdx + n - 1) % n; sfx.menu(); }
   if (edge("down")) { menuIdx = (menuIdx + 1) % n; sfx.menu(); }
   if (edge("start")) { state = "play"; sfx.menu(); return; }
+  if (t && (t.x < 24 || t.x > 232 || t.y < 8 || t.y > 216)) { state = "play"; sfx.menu(); return; } // 메뉴판 바깥을 누르면 닫혀요
   let go = edge("jump") || edge("shoot"); if (t) { const i = Math.floor((t.y - 38) / MS()); if (i >= 0 && i < n && t.x > 30 && t.x < 226) { menuIdx = i; go = true; } }
   if (!go) return;
   const it = items[menuIdx];
@@ -248,7 +249,7 @@ function drawMenu() {
     else if (w === "candy") { star(47, y + 5, 4.4, 2.2); paint("#ff8ad8", 1); T(`별사탕 먹기 ×${save.up.candy}`, 58, y, { size: 10, color: "#ffc8ec" }); }
     else { const c = WEAPONS[w]; skIcon(w, 47, y + 5, 6); T(c.name, 58, y, { size: 10, color: s ? "#fff" : w === player.skill ? "#ffd34d" : "#d8ccf4" }); T(`마나 ${skCost(w)}`, 214, y + 0.6, { size: 9, align: "right", color: mana >= skCost(w) ? "#8fd0ff" : "#ff9aa8" }); }
   });
-  T(`목숨 ${lives} · 별조각 ${runBits} · ${KN("F", "호흡")}: 7형 보기`, SW / 2, 199, { size: 9, align: "center", color: "#ffd34d" });
+  T(`목숨 ${lives} · 별조각 ${runBits} · ${tch() ? "여기를 누르면" : KN("F") + ":"} 7형 보기`, SW / 2, 199, { size: 9, align: "center", color: "#ffd34d" });
 }
 function drawGetWeapon() {
   space(1); const id = lastGot || curDef.id, w = WEAPONS[id], k = ease(clamp((st - 10) / 40, 0, 1));
@@ -318,7 +319,7 @@ function drawDex() {
 let sideN = 0; const BOXED = { story: 1, intro: 1, ending: 1 };
 function syncDot() { if (!!save.dot === document.documentElement.classList.contains("dot")) return; document.documentElement.classList.toggle("dot", !!save.dot); setRes(save.dot ? 2 : SC0); }
 function draw() {
-  syncDot(); if (++sideN % 10 === 0) drawSides(); ctx = mainCtx; resized = false; OV = null; FLAT = false; TF = { x: 0, y: 0, k: 1 };
+  syncDot(); syncUi(); if (++sideN % 10 === 0) drawSides(); ctx = mainCtx; resized = false; OV = null; FLAT = false; TF = { x: 0, y: 0, k: 1 };
   // 앞 장면을 먼저 지워요. 배경 그림이 비어 있어도 잔상이 남지 않아요
   ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalCompositeOperation = "source-over"; ctx.globalAlpha = 1; ctx.fillStyle = stage && VISTA[stage.def.theme] ? VISTA[stage.def.theme].c : "#0c0a1c"; ctx.fillRect(0, 0, scr.width, scr.height); ctx.setTransform(SC, 0, 0, SC, 0, 0);
   ctx.save();

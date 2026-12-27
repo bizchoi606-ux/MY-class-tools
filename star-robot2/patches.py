@@ -25,17 +25,21 @@ P = [
     (S, "drawQuizBoard(); hudLife();", "drawQuizBoard(); drawBeatHud(); hudLife();"),
     (S, 'fire: "#1c0612",', 'fire: "#1c0612", music: "#0a0a26", sci: "#06141c", eng: "#0c1236", math: "#0a0620", soc: "#0a1024", moral: "#0e1636", kor: "#100e24", prac: "#160c08", art: "#140830", pe: "#0a0c1e",'),
     (M, "(this.heat ? 1.08 : 1)", "(this.heat ? this.rate || 1.08 : 1)"), (M, "this.step = 0; this.heat = false;", "this.step = 0; this.heat = false; this.rate = 0;"),
+    (E, "curDef.final ? 330 : 270", "curDef.final ? 330 : 310"), # 섬이 길어진 만큼 시간도 넉넉하게
     # 교과서 조각: 문제를 맞히면 얻어요
     # 문제를 맞히면 선물(물음표 상자)과 파츠(아머 캡슐)를 줘요
-    (G, 'else if (k.kind === "part") {', 'else if ((k.kind === "part" || k.kind === "qbox") && !k.ok) { k.dead = false; askPiece(k); }\n      else if (k.kind === "qbox") { k.dead = false; openGift(k); break; }\n      else if (k.kind === "part") {'),
-    (G, 'case "c": flags.push', 'case "?": boxAt(s, x, y); break;\n      case "c": flags.push'), (G, 'case "A": if (rush < 0', 'case "A": if (!PART_AT[def.id]) { boxAt(s, x, y); break; } if (rush < 0'),
+    (G, 'else if (k.kind === "part") {', 'else if ((k.kind === "part" || k.kind === "qbox" || k.kind === "qgate") && !k.ok) { k.dead = false; askPiece(k); }\n      else if (k.kind === "qgate") { k.dead = false; openGate(k); break; }\n      else if (k.kind === "qbox") { k.dead = false; openGift(k); break; }\n      else if (k.kind === "part") {'),
+    (G, 'case "c": flags.push', 'case "?": boxAt(s, x, y); break;\n      case "%": gateAt(s, x); break;\n      case "c": flags.push'), (G, 'case "A": if (rush < 0', 'case "A": if (!PART_AT[def.id] || save.parts.includes(def.id)) { boxAt(s, x, y); break; } if (rush < 0'),
+    # 이미 얻은 책과 하트 자리에는 상자를 놓아서, 다시 해도 문제가 열 개 넘게 나와요
+    (G, 'case "S": if (!def.final && !seedDone', 'case "S": if (!def.final && !seedDone && save.seeds.includes(def.id)) { seedDone = true; boxAt(s, x, y); break; } if (!def.final && !seedDone'),
+    (G, 'case "V": if (rush < 0 && !save', 'case "V": if (rush < 0 && !def.final && save.hearts.includes(def.id)) { boxAt(s, x, y); break; } if (rush < 0 && !save'),
     (G, "  dmg = Math.max(1, Math.round(dmg * (pw(", "  if (p.guard1) return guardPop(p);\n  dmg = Math.max(1, Math.round(dmg * (pw("),
-    (S, 'if (k.kind === "part") { drawCapsule(k, x, y); return; }', 'if (k.kind === "part") { drawCapsule(k, x, y); return; } if (k.kind === "qbox") { drawGift(k, x, y); return; }'),
+    (S, 'if (k.kind === "part") { drawCapsule(k, x, y); return; }', 'if (k.kind === "part") { drawCapsule(k, x, y); return; } if (k.kind === "qbox") { drawGift(k, x, y); return; } if (k.kind === "qgate") { drawGate(k, x); return; }'),
     (S, "drawPlayer(); drawHazards();", "drawPlayer(); drawGuard(); drawHazards();"),
     (S, 'k.kind === "seed" || k.kind === "heart" ? 34', 'k.kind === "seed" || k.kind === "heart" || k.kind === "qbox" ? 34'),
     (E, "bit: 1000 }[k]", "bit: 1000, quiz: 30 }[k]"),
     (E, '["kick", "벽차기 선수"', '["quiz", "척척박사", "문제 30개 맞히기"], ["kick", "벽차기 선수"'),
-    (G, 'else if (k.kind === "seed" || k.kind === "heart") gotHeart(k);', 'else if (k.kind === "seed" && !k.ok) { k.dead = false; askPiece(k); }\n      else if (k.kind === "seed" || k.kind === "heart") gotHeart(k);'),
+    (G, 'else if (k.kind === "seed" || k.kind === "heart") gotHeart(k);', 'else if ((k.kind === "seed" || k.kind === "heart") && !k.ok) { k.dead = false; askPiece(k); }\n      else if (k.kind === "seed" || k.kind === "heart") gotHeart(k);'),
     (X, "if (talk) { updateTalk(t);", "if (ask) { updateAsk(t); player.shootAnim = player.charge = 0; scarfStep(player, 0, 0, frame); if (!ask) prevKeys.shoot = prevKeys.jump = true; break; }\n      if (talk) { updateTalk(t);"),
     (X, "if (talk) inUI(0.5, 0, drawTalk);", "if (talk) inUI(0.5, 0, drawTalk); if (ask) inUI(0.5, 0.5, drawAsk);"),
     (S, 'k.kind === "heart") drawBigHeart(x, y);', 'k.kind === "heart") drawBigHeart(x, y, k.kind === "seed");'), ("44-hearts.js", "function drawBigHeart(x, y) {", "function drawBigHeart(x, y, book) {"), ("44-hearts.js", 'ico("i_heartbig", x, y, 18', 'ico(book ? "i_book" : "i_heartbig", x, y, 18'),

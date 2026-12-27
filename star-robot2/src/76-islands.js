@@ -84,10 +84,6 @@ function castPulse(S) {
 function moveIslandShot(b) {
   if (b.kind !== "pulse") return moveIsleShot(b); b.r += b.on ? 5 : 3.6; if (b.r > b.R) b.dead = true; b.x = Math.max(cam.x - 30, b.cx - b.r); b.w = b.cx + b.r - b.x; b.y = Math.max(-60, b.cy - b.r); b.h = b.cy + b.r - b.y; return true;
 }
-function pulseArt(x, y, r, R, on) {
-  const k = clamp(1 - r / R, 0, 1), c = on ? "#ffd34d" : "#5cc8ff"; glow(x, y, r * 1.1, c, 0.35 * k + 0.1); for (let i = 0; i < 5; i++) { const q = r - i * 3.4; if (q < 2) break; disc(x, y, q); ctx.strokeStyle = rgba(i ? c : "#ffffff", (0.35 + k * 0.65) * (1 - i * 0.14)); ctx.lineWidth = i ? 1 : 2; ctx.stroke(); }
-  for (let i = 0; i < 8; i++) { const a = i / 8 * TAU + r * 0.012; noteG(x + Math.cos(a) * (r - 7), y + Math.sin(a) * (r - 7), on ? 5 : 4, rgba(KCOL[i % 7], 0.4 + k * 0.6), i % 2); }
-}
-const drawPulse = b => pulseArt(b.cx - cam.x, b.cy, b.r, b.R, b.on), SKDRAW = { music: (x, y, r) => { glow(x, y, r * 1.3, "#5cc8ff", 0.7); noteG(x - r * 0.1, y, r * 0.52, "#ffffff", true); } };
+const drawPulse = b => pulseArt(b.cx - cam.x, b.cy, b.r, b.R, b.on), SKDRAW = {};
 const SKDEMO = { music: (x, y, W, t) => { const r = (t % 80) * 1.1 + 4; if (r < 78) pulseArt(x - 42, y - 12, r, 78, (t / 80 | 0) % 2); } };
 SKFX.music = ["ring", 0];

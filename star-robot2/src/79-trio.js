@@ -144,14 +144,13 @@ function drawTrioHazard(h, x) {
     case "whistle": { const y = h.b.y + 6, live = t >= 50 && t < 100; if (live) { ctx.fillStyle = rgba(h.ok ? "#4fc8ff" : "#ff3a4a", 0.16); ctx.fillRect(-10, 0, VW + 20, FL); } for (let i = 0; i < 3; i++) { const r = ((t * 2.4 + i * 26) % 78); if (t < 60) { disc(x, y, r); ctx.strokeStyle = rgba("#ffe14a", 1 - r / 78); ctx.lineWidth = 2; ctx.stroke(); } } inUI(0.5, 0, () => T(t < 50 ? "삑! 멈춰요!" : t < 100 ? (h.ok ? "얼음!" : "앗!") : "땡!", SW / 2, 44, { size: 21, align: "center", color: t < 50 ? ((frame >> 2) % 2 ? "#ffe14a" : "#ffffff") : h.ok ? "#a8f0ff" : "#ff8a9a" })); if (t < 50) inUI(0.5, 0, () => { ctx.fillStyle = "#ffe14a"; ctx.fillRect(SW / 2 - 40, 70, 80 * (1 - t / 50), 3); }); break; }
   }
 }
-function needleArt(x, y, L, d) { ctx.fillStyle = INK; const X = Math.min(x, x + d * L); ctx.fillRect(X - 1, y - 3.6, L, 7.2); ctx.fillStyle = cel(["#ffffff", "#b8c4dc", "#5a6684"], 0, y - 3, 0, y + 3); ctx.fillRect(X, y - 2.6, Math.max(0, L - 2), 5.2); poly([[x + d * (L - 4), y - 4], [x + d * (L + 13), y], [x + d * (L - 4), y + 4]]); paint("#eef4ff", 1.2); }
 function drawTrioShot(b, x, y, r, t) {
   const c = PCOL[(b.c || 0) % 5];
   switch (b.kind) {
     case "cake": at(x, y, t * 0.16, () => { glow(0, 0, 15, "#ffb04a", 0.5); disc(0, 0, r * 1.25, r * 0.8); paint(cel(["#ffe9a8", "#e8a848", "#a05a1a"], 0, -r, 0, r), 1.5); disc(0, -1, r * 0.8, r * 0.44); ctx.fillStyle = "#c87a2a"; ctx.fill(); rrect(-2, -2.6, 4, 3, 0.6); ctx.fillStyle = "#fff3a8"; ctx.fill(); }); break;
     case "bigbtn": glow(x, y, r * 2, c, 0.5); at(x, y, b.x * 0.11, () => { disc(0, 0, r * 1.1); paint(cel([lite(c, 0.5), c, dark(c, 0.35)], 0, -r, 0, r), 1.7); disc(0, 0, r * 0.76); ctx.strokeStyle = dark(c, 0.3); ctx.lineWidth = 1.2; ctx.stroke(); for (const [a, q] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { disc(a * r * 0.28, q * r * 0.28, 1.5); ctx.fillStyle = INK; ctx.fill(); } }); break;
     case "brushb": glow(x, y, 14, c, 0.7); at(x, y, Math.atan2(b.vy, b.vx), () => { rrect(-12, -1.6, 9, 3.2, 1.2); paint("#e8a860", 1); ctx.fillStyle = "#e8ecf8"; ctx.fillRect(-4, -2.2, 3, 4.4); blob([[-1, -3, 1], [4, -3.2], [9, 0, 1], [4, 3.2], [-1, 3, 1]]); paint(c, 1.2); }); break;
-    case "hoop": glow(x, y, r * 2, "#ff9a3a", 0.5); at(x, y, t * 0.14, () => { disc(0, 0, r * 1.1); paint(cel(["#ffc07a", "#f07a1f", "#a83f0a"], 0, -r, 0, r), 1.6); ctx.strokeStyle = "#4a1f0a"; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(-r, 0); ctx.lineTo(r, 0); ctx.moveTo(0, -r); ctx.lineTo(0, r); ctx.stroke(); for (const d of [-1, 1]) { ctx.beginPath(); ctx.arc(d * r * 1.3, 0, r * 0.95, d > 0 ? 2.2 : -0.94, d > 0 ? 4.08 : 0.94); ctx.stroke(); } }); break;
+    case "hoop": glow(x, y, r * 2, "#ff9a3a", 0.5); at(x, y, t * 0.14, () => kx("ball", 0, 0, r * 2.3)); break;
     case "hurd": glow(x, y, 16, "#ff6a4a", 0.4); for (const d of [-7, 5]) { ctx.fillStyle = INK; ctx.fillRect(x + d - 0.8, y - 6, 3.6, 15.6); ctx.fillStyle = "#dfe6f4"; ctx.fillRect(x + d, y - 6, 2, 15); } rrect(x - 9, y - 8.4, 18, 6.6, 1.6); paint("#ffffff", 1.4); ctx.fillStyle = "#ff5a3a"; for (const d of [-7, -1, 5]) ctx.fillRect(x + d, y - 7.6, 3, 5); break;
   }
 }
@@ -173,16 +172,6 @@ function moveTrioShot(b) {
   if (b.kind === "bball") { b.vy = Math.min(b.vy + 0.24, 5.4); b.x += b.vx; if (solidAt(Math.floor((b.vx > 0 ? b.x + 18 : b.x) / T), Math.floor((b.y + 8) / T)) || (cam.lock && (b.x < roomL() || b.x + 18 > roomR()))) { b.x -= b.vx; b.vx = -b.vx; b.hits = new Set(); sfx.kick(); } b.y += b.vy; const ty = Math.floor((b.y + 18) / T), tx = Math.floor((b.x + 9) / T); if (b.vy > 0 && (solidAt(tx, ty) || "=".includes(tileAt(tx, ty) || "?"))) { b.y = ty * T - 18; b.vy = -4.3; b.hits = new Set(); sfx.kick(); dust(b.x + 9, ty * T, 1); dust(b.x + 9, ty * T, -1); } return true; }
   return false;
 }
-function drawTrioSkill(b, x, y, d, t) {
-  if (b.kind === "bigneed") { const f = b.back ? -b.f : b.f, px = player.x + 6 - cam.x, py = player.y + 10; ctx.strokeStyle = "#ff6a5a"; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.moveTo(px, py); ctx.quadraticCurveTo((px + x) / 2, (py + y) / 2 + Math.sin(t * 0.4) * 9, x - b.f * 16, y); ctx.stroke(); glow(x, y, 24, "#ffd08a", 0.6); needleArt(x - b.f * 18, y, 30, b.f); }
-  else if (b.kind === "splatb") { const c = PCOL[b.c]; if (b.pool) { const k = Math.min(1, b.life / 14), Y = b.y + 12; glow(x, Y - 4, 26, c, 0.5 * k); blob([[x - 21 * k, Y + 1, 1], [x - 13 * k, Y - 6 * k], [x - 3, Y - 9 * k + Math.sin(t * 0.2)], [x + 10 * k, Y - 6 * k], [x + 21 * k, Y + 1, 1]]); paint(cel([lite(c, 0.45), c, dark(c, 0.25)], 0, Y - 9, 0, Y), 1.4); for (let i = 0; i < 3; i++) { const q = (t * 0.6 + i * 9) % 24; disc(x - 10 + i * 10, Y - 6 - q * 0.5, 1.8 * (1 - q / 24)); ctx.fillStyle = lite(c, 0.4); ctx.fill(); } } else { glow(x, y, 18, c, 0.7); at(x, y, t * 0.2, () => { blob([[-7, 0], [-4, -6], [3, -7], [7, -1], [5, 6], [-3, 7]]); paint(cel([lite(c, 0.5), c, dark(c, 0.25)], 0, -7, 0, 7), 1.4); disc(-2, -3, 1.8); ctx.fillStyle = "rgba(255,255,255,0.8)"; ctx.fill(); }); } }
-  else drawTrioShot({ kind: "hoop" }, x, y, 8.4, t);
-}
-Object.assign(SKDRAW, {
-  prac: (x, y, r) => { at(x, y, -0.7, () => needleArt(-r * 0.75, 0, r * 0.95, 1)); },
-  art: (x, y, r) => { [[-0.35, 0.2, 0], [0.35, 0.1, 2], [0, -0.4, 3]].forEach(([a, b, c]) => { disc(x + a * r, y + b * r, r * 0.36); ctx.fillStyle = PCOL[c]; ctx.fill(); }); },
-  pe: (x, y, r) => { drawTrioShot({ kind: "hoop" }, x, y, r * 0.6, 0); },
-});
 Object.assign(SKDEMO, {
   prac: (x, y, W, t) => { const q = t % 80, X = q < 40 ? q * W / 40 : W - (q - 40) * W / 40; ctx.strokeStyle = "#ff6a5a"; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.moveTo(x, y); ctx.quadraticCurveTo(x + X / 2, y + 8, x + X - 14, y - 6); ctx.stroke(); needleArt(x + X - 14, y - 6, 26, 1); },
   art: (x, y, W, t) => { const q = t % 80; for (let i = 0; i < 3; i++) { const L = W * (0.3 + i * 0.3); if (q < 28) drawTrioSkill({ kind: "splatb", c: i * 2 % 5 }, x + L * q / 28, y - 6 - Math.sin(q / 28 * Math.PI) * 22 + q * 0.6, 1, t); else drawTrioSkill({ kind: "splatb", pool: 1, c: i * 2 % 5, life: 80 - q, y: y + 2 }, x + L, y, 1, t); } },

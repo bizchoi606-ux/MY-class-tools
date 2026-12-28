@@ -11,7 +11,7 @@ function think(f, lv) {
     a.t = P0.re * rnd(0.7, 1.4) | 0; const r = Math.random();
     if (e.state === "down" || e.inv > 10) a.m = r < 0.5 ? "wait" : "back";
     else if (f.sp >= 100 && r < P0.sk) { press(f, "ult"); a.m = "wait"; a.t = 30; }
-    else if (r < P0.sk) { const o = f.id === "yi" ? (dx > 2.6 ? ["s1", "s2", "s3"] : ["s3", "s2"]) : (dx > 2.8 ? ["s1", "s2"] : ["s3", "s2"]), k = o.find(k => f.cd[+k[1] - 1] <= 0); if (k) { press(f, k); a.m = "wait"; a.t = 24; } else a.m = "go"; }
+    else if (r < P0.sk) { const S = SKILL[f.id], o = ["s1", "s2", "s3"].filter((k, i) => S[i].any ? f.hp < 82 || f.pow <= 0 && dx > 2 : dx > 2.7 ? S[i].far : S[i].near).sort(() => Math.random() - 0.5), k = o.find(k => f.cd[+k[1] - 1] <= 0); if (k) { press(f, k); a.m = "wait"; a.t = 24; } else a.m = "go"; }
     else a.m = dx < 1.7 ? (Math.random() < P0.ag ? "hit" : pick(["guard", "back", "wait"])) : Math.random() < P0.ag ? "go" : pick(["wait", "back", "hop"]);
     if (a.m === "go" && dx > 3.4 && lv > 1 && Math.random() < 0.4) tapDir(f, to === "r" ? 1 : -1), tapDir(f, to === "r" ? 1 : -1);
   }

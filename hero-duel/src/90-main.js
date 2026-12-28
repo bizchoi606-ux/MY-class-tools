@@ -1,10 +1,10 @@
 /* ============ 진행 ============ */
 function newFighters(a, b) { G.f = [makeFighter(a, 0, 0), makeFighter(b, 1, a === b ? 1 : 0)]; }
-function demo() { newFighters("yi", "se"); G.phase = "demo"; G.ult = null; fx = []; stage.dimTo = 0; stage.sea = 0; post.ink = 0; G.f[0].x = -2.1; G.f[1].x = 2.1; }
-function startMatch() { const w = [IDS[G.pick[0]], IDS[G.pick[1]]]; newFighters(...w); G.train = G.mode === "solo" && G.lv === 0; G.round = 1; hudStart(); keyHints(); startRound(); show("play"); }
+function demo() { { const [a, b] = shuffle([...IDS]); newFighters(a, b); } G.phase = "demo"; G.quiz = null; stage.tint = [1, 1, 1]; G.ult = null; fx = []; stage.dimTo = 0; stage.sea = 0; post.ink = 0; G.f[0].x = -2.1; G.f[1].x = 2.1; }
+function startMatch() { const w = [IDS[G.pick[0]], IDS[G.pick[1]]]; newFighters(...w); G.train = G.mode === "solo" && G.lv === 0; G.round = 1; G.asked = []; hudStart(); keyHints(); startRound(); show("play"); }
 function startRound() {
   for (const f of G.f) { const k = makeFighter(f.id, f.side, f.alt); Object.assign(f, k, { wins: f.wins, used: f.used, sp: G.round > 1 ? f.sp : G.train ? 100 : 0, pix: f.pix }); f.x = f.side ? 5.2 : -5.2; f.hold = null; }
-  G.time = 80; G.phase = "intro"; G.pt = 0; G.ult = null; G.stop = 0; G.slow = 0; fx = []; pn = 0; stage.dimTo = stage.sea = 0; post.ink = post.grey = 0; shards = null; cam.x = 0; cam.d = 13; letGo(); $("fact").classList.remove("show");
+  G.time = 80; G.phase = "intro"; G.pt = 0; G.ult = null; G.stop = 0; G.slow = 0; fx = []; pn = 0; stage.dim = stage.dimTo = stage.sea = 0; stage.tint = [1, 1, 1]; post.ink = post.grey = 0; shards = null; cam.x = 0; cam.d = 13; letGo(); $("fact").classList.remove("show");
 }
 function phases() {
   const [a, b] = G.f; G.pt++;
@@ -13,18 +13,18 @@ function phases() {
     if (G.pt === 1) { sfx.gong(); big(G.train ? "마음껏 연습!" : `${G.round}번째 대결`, "round"); } if (G.pt === 92) { big("시작!", "begin"); sfx.drum(); G.phase = "fight"; }
   } else if (G.phase === "fight" && !G.ult) {
     if (G.train) { b.sp = Math.min(b.sp, 0); a.sp = Math.min(100, a.sp + 0.25); if (b.hurtT <= 0 && b.hp < 100) b.hp = Math.min(100, b.hp + 0.8); return; }
-    G.time -= 1 / 60; const dead = a.hp <= 0 || b.hp <= 0; if (dead || G.time <= 0) { G.time = Math.max(0, G.time); G.phase = "over"; G.pt = 0; const d = a.hp - b.hp; G.win = Math.abs(d) < 0.01 ? -1 : d > 0 ? 0 : 1; if (G.win >= 0) G.f[G.win].wins++; if (dead) { G.slow = 70; const l = G.f[1 - G.win]; if (l.state !== "down") { l.vy = 0.17; l.y = 0.02; l.vx = -l.face * 0.09; setSt(l, "down"); } l.at = l.sk = null; look(l.x, 7.6, 80, 0.14); post.flash = 0.7; post.fc = WHITE; sfx.boom(1); sfx.gong(); } big(dead ? "승부 났다!" : "시간 끝!", "ko"); }
+    G.time -= 1 / 60; const dead = a.hp <= 0 || b.hp <= 0; if (dead || G.time <= 0) { G.time = Math.max(0, G.time); G.phase = "over"; G.pt = 0; const d = a.hp - b.hp; G.win = Math.abs(d) < 0.01 ? -1 : d > 0 ? 0 : 1; if (G.win >= 0) G.f[G.win].wins++; if (dead) { G.slow = 70; const L = G.win < 0 ? G.f : [G.f[1 - G.win]]; /* 둘이 함께 쓰러지면 비겨요 */ for (const l of L) { if (l.state !== "down") { l.vy = 0.17; l.y = 0.02; l.vx = -l.face * 0.09; setSt(l, "down"); } l.at = l.sk = null; } look(L[0].x, 7.6, 80, 0.14); post.flash = 0.7; post.fc = WHITE; sfx.boom(1); sfx.gong(); } big(dead ? "승부 났다!" : "시간 끝!", "ko"); }
   } else if (G.phase === "over") {
-    const l = G.win >= 0 ? G.f[1 - G.win] : null, w = G.win >= 0 ? G.f[G.win] : null; if (G.pt === 90) { stage.dimTo = 0; if (l) { l.hp = Math.max(l.hp, 0.01); setSt(l, "idle"); } for (const f of G.f) { f.at = f.sk = null; f.frozen = 0; if (grounded(f)) setSt(f, "idle"); f.face = foe(f).x >= f.x ? 1 : -1; } if (w) { w.hold = "win"; big(G.mode === "duo" ? `${w.side + 1}번 승리!` : `${HERO[w.id].name} 승리!`, "round"); sfx.gong(); } else big("비겼어요!", "round"); }
+    const l = G.win >= 0 ? G.f[1 - G.win] : null, w = G.win >= 0 ? G.f[G.win] : null; if (G.pt === 90) { stage.dimTo = 0; for (const q of G.f) if (q.hp <= 0) { q.hp = 0.01; setSt(q, "idle"); } for (const f of G.f) { f.at = f.sk = null; f.frozen = 0; if (grounded(f)) setSt(f, "idle"); f.face = foe(f).x >= f.x ? 1 : -1; } if (w) { w.hold = "win"; big(G.mode === "duo" ? `${w.side + 1}번 승리!` : `${HERO[w.id].name} 승리!`, "round"); sfx.gong(); } else big("비겼어요!", "round"); }
     if (G.pt > 90 && G.pt < 150 && w && G.pt % 9 === 0) { const x = w.x + rnd(-2, 2), y = rnd(2.4, 3.8); burst(x, y, 46, 0.12, [WHITE, pick([GOLD, SEA, RED, hex("#7af0b0")])], GOLD, { life: 50, size: 0.08, g: 0.0025 }); sfx.pluck(G.pt / 9); }
-    if (G.pt === 165) for (const f of G.f) f.hold = "bow"; if (G.pt === 215) { if (Math.max(a.wins, b.wins) >= 2) { G.phase = "demo"; result(); } else { G.round++; startRound(); } }
+    if (G.pt === 165) for (const f of G.f) f.hold = "bow"; if (G.pt === 215) { if (Math.max(a.wins, b.wins) >= 2) { G.phase = "demo"; result(); } else openQuiz(); }
   }
 }
 function update() {
   G.t++; tickStage(); tickShards(); post.flash *= 0.86; post.shake *= 0.86; if (post.shake < 0.02) post.shake = 0; post.ca *= 0.88; post.grey *= 0.97; if (!G.ult) post.bars = lerp(post.bars, 0, 0.12);
   const [a, b] = G.f; if (G.stop > 0) { G.stop--; tickPops(); for (const f of G.f) if (f.flash > 3) f.flash--; return; }
   if (G.slow > 0) { G.slow--; if (G.slow % 3) return; }
-  if (G.screen === "play") { phases(); for (const f of G.f) if (f.side === 0 || G.mode === "duo") { const h = held[f.side] || {}; for (const k of ["l", "r", "u", "d"]) f.in[k] = h[k] > 0 ? 1 : 0; } if (G.mode === "solo" && G.phase === "fight" && !G.ult) think(b, G.lv); }
+  if (G.screen === "play" && G.phase !== "quiz") { phases(); for (const f of G.f) if (f.side === 0 || G.mode === "duo") { const h = held[f.side] || {}; for (const k of ["l", "r", "u", "d"]) f.in[k] = h[k] > 0 ? 1 : 0; } if (G.mode === "solo" && G.phase === "fight" && !G.ult) think(b, G.lv); }
   if (G.ult) tickUlt(); else { tickFighter(a); if (!G.ult) tickFighter(b); }
   tickFx(); tickParts(); tickPops(); tickCall(); if (G.screen !== "play" && G.screen !== "pause") { look(Math.sin(G.t * 0.004) * 1.2, 8.8, 2, 0.04); } tickCam(a, b); if (G.t % 6 === 0) tickMusic(); if (G.t % 5 === 0 && G.screen !== "play") paintPics();
 }

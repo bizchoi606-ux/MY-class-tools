@@ -1,9 +1,10 @@
 /* ============ 화면 글자와 메뉴 ============ */
-const G = { screen: "title", phase: "idle", mode: "solo", lv: store.get("lv", 1), pick: [0, 1], f: null, t: 0, stop: 0, slow: 0, time: 80, round: 1, ult: null, train: false, over: false };
-const IDS = ["yi", "se"], seen = { };
+const G = { screen: "title", phase: "idle", mode: "solo", lv: store.get("lv", 1), pick: [IDS.indexOf("yi"), IDS.indexOf("se")], side: 0, who: "gw", f: null, t: 0, stop: 0, slow: 0, time: 80, round: 1, ult: null, train: false, over: false };
+const seen = { };
 function set(el, k, v) { const m = seen[el] || (seen[el] = {}); if (m[k] === v) return; m[k] = v; const e = $(el); if (k === "text") e.textContent = v; else if (k[0] === "-") e.style.setProperty(k, v); else e.classList.toggle(k, v); }
-function buildHud() { for (const s of [0, 1]) $("h" + s).innerHTML = `<div class="who"><canvas id="pf${s}" width="26" height="26"></canvas><div><b id="nm${s}"></b><span class="dots"><i id="w${s}0"></i><i id="w${s}1"></i></span></div></div><div class="hp" id="hp${s}"><u></u><i></i></div><div class="gd" id="gd${s}"><i></i></div><div class="sp" id="sp${s}"><i></i><em>필살기 준비!</em></div><div class="cb" id="cb${s}"></div>`; }
-function portrait(cvs, id, alt) { const b = new Pix(26, 26), P0 = pals[id][alt]; b.map(HEAD[id], P0, 1, id === "yi" ? 1 : -1); eyes(b, 1, id === "yi" ? 1 : -1, "open", P0); const g = cvs.getContext("2d"); g.putImageData(b.img, 0, 0); }
+function buildHud() { for (const s of [0, 1]) $("h" + s).innerHTML = `<div class="who"><canvas id="pf${s}" width="32" height="32"></canvas><div><b id="nm${s}"></b><span class="dots"><i id="w${s}0"></i><i id="w${s}1"></i></span></div></div><div class="hp" id="hp${s}"><u></u><i></i></div><div class="gd" id="gd${s}"><i></i></div><div class="sp" id="sp${s}"><i></i><em>필살기 준비!</em></div><div class="cb" id="cb${s}"></div>`; }
+const FACEP = { t: 0, flow: 0.2, lift: 0, eye: "open" };
+function portrait(cvs, id, alt) { const b = new Pix(32, 32); drawHead(b, 3, 5, pals[id][alt], LOOK[id], FACEP); b.outline(OUT); cvs.getContext("2d").putImageData(b.img, 0, 0); }
 function hudStart() { for (const s of [0, 1]) { const f = G.f[s]; portrait($("pf" + s), f.id, f.alt); set("nm" + s, "text", HERO[f.id].name + (G.mode === "duo" ? ` · ${s + 1}번` : s ? ` · ${LEVELS[G.lv].n}` : "")); } labelPads(); }
 function drawHud() {
   for (const s of [0, 1]) { const f = G.f[s]; f.show = lerp(f.show, f.hp, f.hurtT > 0 ? (f.hurtT--, 0.01) : 0.1); set("hp" + s, "--v", (f.hp / 100).toFixed(3)); set("hp" + s, "--w", (f.show / 100).toFixed(3)); set("hp" + s, "low", f.hp < 25); set("gd" + s, "--v", (f.guard / 100).toFixed(2)); set("sp" + s, "--v", (f.sp / 100).toFixed(2)); set("sp" + s, "full", f.sp >= 100); set("w" + s + "0", "on", f.wins > 0); set("w" + s + "1", "on", f.wins > 1); set("cb" + s, "text", f.combo > 1 ? f.combo + "번 연속!" : ""); set("cb" + s, "on", f.combo > 1);
@@ -19,28 +20,56 @@ let coT = 0; function callout(f, d, n) { const e = $("fact"); e.className = "sho
 function tickCall() { if (coT > 0 && --coT === 0) $("fact").classList.remove("show"); const U = G.ult; $("ultname").classList.toggle("show", !!U && U.t > 10 && U.t < 50); $("hud").classList.toggle("cine", !!U); document.body.classList.toggle("ultnow", !!U); }
 function big(s, cls = "") { const e = $("big"); e.className = ""; e.textContent = s; void e.offsetWidth; e.className = "show " + cls; }
 /* ---- 메뉴 화면 ---- */
-function show(n) { G.screen = n; for (const s of document.querySelectorAll(".scr")) s.hidden = s.id !== "s-" + n; $("hud").hidden = n !== "play" && n !== "pause"; padShow(); letGo(); const b = document.querySelector("#s-" + n + " [data-first]"); if (b && !touchy) b.focus({ preventScroll: true }); setMusic(n === "play" || n === "pause" ? "fight" : "calm"); }
-function heroCard(id, s) { const H = HERO[id]; return `<button class="hero ${id}" data-hero="${id}" data-side="${s}" aria-pressed="${IDS[G.pick[s]] === id}"><canvas width="${CW}" height="${CH}" data-pic="${id}" data-alt="${s && IDS[G.pick[0]] === id && IDS[G.pick[1]] === id ? 1 : 0}"></canvas><b>${H.name}</b><small>${H.title}</small></button>`; }
+function show(n) { G.screen = n; if (n !== "play") $("big").className = ""; for (const s of document.querySelectorAll(".scr")) s.hidden = s.id !== "s-" + n; $("hud").hidden = n !== "play" && n !== "pause"; padShow(); letGo(); const b = document.querySelector("#s-" + n + " [data-first]"); if (b && !touchy) b.focus({ preventScroll: true }); setMusic(n === "play" || n === "pause" ? "fight" : "calm"); }
+const stars = () => store.get("stars", []);
+function roster(act, on) { const st = stars(); return ERAS.map(([n, L]) => `<div class="era" style="--n:${L.length}"><h4>${n}</h4><div>${L.map(id => `<button class="face" data-${act}="${id}" style="--c:${HERO[id].c}" aria-pressed="${on.includes(id)}" ${on[0] === id ? 'data-a' : ""} ${on[1] === id ? 'data-b' : ""}><canvas width="32" height="32" data-face="${id}"></canvas><span>${HERO[id].name}</span>${act === "who" && st.includes(id) ? "<i>★</i>" : ""}</button>`).join("")}</div></div>`).join(""); }
+const paintFaces = () => document.querySelectorAll("[data-face]").forEach(c => portrait(c, c.dataset.face, 0));
 function drawPick() {
-  const duo = G.mode === "duo"; $("s-pick").querySelector("h2").textContent = duo ? "두 사람의 위인을 골라요" : "위인을 골라요";
-  for (const s of [0, 1]) { const id = IDS[G.pick[s]]; $("p" + s).innerHTML = `<h3>${duo ? (s + 1) + "번 선수" : s ? "컴퓨터" : "나"}</h3><div class="heroes">${IDS.map(i => heroCard(i, s)).join("")}</div><ul>${SKILL[id].map((d, n) => `<li class="${n === 3 ? "u" : ""}"><b>${d.name}</b><span>${d.tip}</span></li>`).join("")}</ul>`; }
+  const duo = G.mode === "duo"; $("p-title").textContent = duo ? `${G.side + 1}번 선수의 위인을 골라요` : G.side ? "맞설 상대를 골라요" : "나의 위인을 골라요"; const ids = G.pick.map(i => IDS[i]);
+  for (const s of [0, 1]) { const id = ids[s], H = HERO[id]; $("p" + s).className = "me" + (G.side === s ? " on" : ""); $("p" + s).style.setProperty("--c", H.c); $("p" + s).innerHTML = `<button class="big" data-side="${s}" aria-pressed="${G.side === s}"><em>${duo ? (s + 1) + "번 선수" : s ? "상대" : "나"}</em><canvas width="${CW}" height="${CH}" data-pic="${id}" data-alt="${s && ids[0] === ids[1] ? 1 : 0}" ${s ? 'class="mir"' : ""}></canvas><b>${H.name}</b><small>${eraOf(id)} · ${H.title}</small></button><ul>${SKILL[id].map((d, n) => `<li class="${n === 3 ? "u" : ""}"><b>${d.name}</b><span>${d.tip}</span></li>`).join("")}</ul>`; }
+  const had = document.activeElement?.dataset?.hero; $("roster").innerHTML = roster("hero", ids) + `<button id="dice" data-dice>아무나</button>`; paintFaces(); if (had) document.querySelector(`#roster [data-hero=${had}]`)?.focus({ preventScroll: true });
   $("levels").hidden = duo; $("levels").innerHTML = LEVELS.map((l, i) => `<button data-lv="${i}" aria-pressed="${G.lv === i}"><b>${l.n}</b><small>${l.d}</small></button>`).join(""); paintPics();
 }
+/* ---- 위인 도감 ---- */
+function drawBook() {
+  const id = G.who, H = HERO[id], st = stars(); $("b-roster").innerHTML = roster("who", [id]); paintFaces(); $("b-count").textContent = `퀴즈로 모은 별 ${st.length} / ${IDS.length}`; $("b-page").style.setProperty("--c", H.c);
+  $("b-page").innerHTML = `<div class="top2"><canvas width="${CW}" height="${CH}" data-pic="${id}" data-pose="idle"></canvas><div><small>${eraOf(id)} · ${H.years}</small><h3>${H.name}</h3><p class="t">${H.title}</p><p>${H.bio}</p></div></div><ul>${SKILL[id].map((d, n) => `<li class="${n === 3 ? "u" : ""}"><b>${d.name}</b><p>${d.fact}</p></li>`).join("")}</ul><p class="note"><b>함께 생각하기</b>${H.note}</p>`; $("b-page").scrollTop = 0; paintPics();
+}
+/* ---- 라운드 사이 역사 퀴즈: 맞히면 필살기 힘을 받고 시작해요 ---- */
+const shuffle = a => { for (let i = a.length; i-- > 1;) { const j = Math.random() * (i + 1) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; };
+function openQuiz() {
+  const pool = G.f.flatMap(f => HERO[f.id].quiz.map(q => ({ id: f.id, q }))).filter(o => !G.asked.includes(o.q[0])), o = pick(pool); if (!o) { nextRound(); return; } G.asked.push(o.q[0]); G.phase = "quiz"; const duo = G.mode === "duo";
+  G.quiz = { id: o.id, q: o.q[0], a: shuffle(o.q[1].map((t, i) => ({ t, ok: i === 0 }))), got: duo ? [-1, -1] : [-1], done: false }; drawQuiz(); show("quiz");
+}
+function drawQuiz() {
+  const Q = G.quiz, H = HERO[Q.id], duo = Q.got.length > 1; $("q-face").dataset.face = Q.id; portrait($("q-face"), Q.id, 0); $("q-from").textContent = `${eraOf(Q.id)} · ${H.name}`; $("q-text").textContent = Q.q;
+  $("q-side").className = duo ? "duo" : ""; $("q-side").innerHTML = Q.got.map((g, s) => `<section>${duo ? `<h3>${s + 1}번 선수${!Q.done && g >= 0 ? " · 골랐어요" : ""}</h3>` : ""}${Q.a.map((c, i) => `<button data-ans="${s}${i}" class="${Q.done ? c.ok ? "ok" : g === i ? "no" : "" : ""}" aria-pressed="${g === i && (Q.done || !duo)}" ${Q.done || g >= 0 ? "disabled" : ""}><kbd>${duo ? KN[s][i] : i + 1}</kbd>${c.t}</button>`).join("")}</section>`).join("");
+  const win = Q.got.map(g => g >= 0 && Q.a[g].ok), ans = Q.a.find(c => c.ok).t; $("q-out").textContent = !Q.done ? "맞히면 다음 라운드를 필살기 힘과 함께 시작해요." : duo ? (win[0] && win[1] ? "둘 다 맞혔어요!" : win[0] ? "1번 선수가 맞혔어요!" : win[1] ? "2번 선수가 맞혔어요!" : "아쉬워요.") + ` 정답은 ‘${ans}’이에요.` : win[0] ? "정답이에요! 필살기 힘을 받았어요." : `아쉬워요. 정답은 ‘${ans}’이에요.`; $("q-next").textContent = Q.done ? "다음 라운드" : "건너뛰기"; $("q-next").classList.toggle("go", Q.done);
+}
+function answer(s, i) {
+  const Q = G.quiz; if (!Q || Q.done || Q.got[s] === undefined || Q.got[s] >= 0 || !Q.a[i]) return; Q.got[s] = i; if (Q.got.every(g => g >= 0)) { Q.done = true; const win = Q.got.map(g => Q.a[g].ok); win.forEach((w, k) => { if (w) G.f[k].sp = Math.min(100, G.f[k].sp + 45); }); if (win.some(Boolean)) { sfx.gong(); [5, 7, 9].forEach((n, k) => gaya(PENTA[n], 0.3, k * 0.1)); const st = stars(); if (!st.includes(Q.id)) store.set("stars", [...st, Q.id]); } else sfx.no(); } else sfx.ui(); drawQuiz(); if (Q.done && !touchy) $("q-next").focus({ preventScroll: true });
+}
+function nextRound() { G.quiz = null; G.round++; startRound(); show("play"); }
 const picF = {}; function paintPics() { for (const c of document.querySelectorAll("[data-pic]")) { if (!c.offsetParent) continue; const id = c.dataset.pic, alt = +c.dataset.alt || 0, f = picF[id + alt] || (picF[id + alt] = { id, alt, t: 0, pose: newPose(), flow: 0.45, lift: 0.1, eye: "open", calm: true, pix: new Pix(CW, CH) }); f.t = G.t; const on = c.closest("[aria-pressed=true]"); f.eye = (G.t % 190) < 6 ? "shut" : "open"; easePose(f.pose, c.dataset.pose ? POSE[c.dataset.pose] : POSE.idle, 1); drawHero(f.pix, f); c.getContext("2d").putImageData(f.pix.img, 0, 0); c.classList.toggle("dim", !!c.closest("[aria-pressed=false]") && !on); } }
 function result() {
   const w = G.f[0].wins > G.f[1].wins ? 0 : 1, f = G.f[w]; $("r-title").textContent = G.mode === "duo" ? `${w + 1}번 ${HERO[f.id].name} 승리!` : w === 0 ? `${HERO[f.id].name} 승리!` : "아쉬워요, 다시 도전!"; $("r-pic").dataset.pic = f.id; $("r-pic").dataset.alt = f.alt;
-  const used = [...new Set([...G.f[0].used, ...G.f[1].used])].sort(); $("r-facts").innerHTML = used.map(u => { const id = u.slice(0, 2), d = SKILL[id][+u[2]]; return `<li style="--c:${HERO[id].c}"><b>${d.name}</b><span>${HERO[id].name}</span><p>${d.fact}</p></li>`; }).join("") || "<li><p>기술을 쓰면 여기에 실제 이야기가 모여요.</p></li>"; show("result"); paintPics();
+  const used = [...new Set([...G.f[0].used, ...G.f[1].used])].sort(); $("r-facts").innerHTML = used.map(u => { const id = u.slice(0, 2), d = SKILL[id][+u[2]]; return `<li style="--c:${HERO[id].c}"><b>${d.name}</b><span>${eraOf(id)} · ${HERO[id].name}</span><p>${d.fact}</p></li>`; }).join("") || "<li><p>기술을 쓰면 여기에 실제 이야기가 모여요.</p></li>"; show("result"); paintPics();
 }
 document.addEventListener("click", e => {
-  const b = e.target.closest("[data-go],[data-hero],[data-lv]"); if (!b) return; audioOn(); sfx.ui();
-  if (b.dataset.hero) { G.pick[+b.dataset.side] = IDS.indexOf(b.dataset.hero); drawPick(); return; } if (b.dataset.lv) { G.lv = +b.dataset.lv; store.set("lv", G.lv); drawPick(); return; } go(b.dataset.go);
+  const b = e.target.closest("[data-go],[data-hero],[data-lv],[data-side],[data-who],[data-dice],[data-ans]"); if (!b) return; audioOn(); const D = b.dataset; if (D.ans) { answer(+D.ans[0], +D.ans[1]); return; } sfx.ui();
+  if (D.who) { G.who = D.who; drawBook(); return; } if (D.side) { G.side = +D.side; drawPick(); return; }
+  if (D.hero || "dice" in D) { G.pick[G.side] = D.hero ? IDS.indexOf(D.hero) : Math.random() * IDS.length | 0; G.side = 1 - G.side; drawPick(); return; } if (b.dataset.lv) { G.lv = +b.dataset.lv; store.set("lv", G.lv); drawPick(); return; } go(b.dataset.go);
 });
 function go(k) {
-  if (k === "solo" || k === "duo") { G.mode = k; drawPick(); show("pick"); } else if (k === "start" || k === "again") startMatch(); else if (k === "title") { demo(); show("title"); } else if (k === "how") show("how"); else if (k === "pick") { demo(); drawPick(); show("pick"); }
+  if (k === "solo" || k === "duo") { G.mode = k; G.side = 0; show("pick"); drawPick(); } else if (k === "book") { if (G.screen === "result") G.who = G.f[0].id; show("book"); drawBook(); } else if (k === "next") nextRound(); else if (k === "start" || k === "again") startMatch(); else if (k === "title") { demo(); show("title"); } else if (k === "how") show("how"); else if (k === "pick") { demo(); G.side = 0; show("pick"); drawPick(); }
   else if (k === "pause") pause(true); else if (k === "resume") pause(false); else if (k === "mute") setMute(!muted); else if (k === "full") { const d = document, r = d.documentElement; if (d.fullscreenElement || d.webkitFullscreenElement) (d.exitFullscreen || d.webkitExitFullscreen).call(d); else { const q = r.requestFullscreen || r.webkitRequestFullscreen; if (q) { const p = q.call(r); p && p.catch && p.catch(() => { }); } } }
 }
 function pause(on) { if (on && G.screen !== "play") return; show(on ? "pause" : "play"); }
 function menuKey(c, e) {
-  if (G.screen === "pause" && (c === "Escape" || c === "KeyP")) { e.preventDefault(); pause(false); return; } if (c === "Escape" && (G.screen === "pick" || G.screen === "how")) { go("title"); return; }
-  const L = [...document.querySelectorAll(`#s-${G.screen} button`)].filter(b => b.offsetParent), i = L.indexOf(document.activeElement), st = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[c]; if (st && L.length) { e.preventDefault(); L[(i + st + L.length) % L.length].focus(); } else if ((c === "Enter" || c === "Space") && i < 0) { const f = document.querySelector(`#s-${G.screen} [data-first]`); if (f) { e.preventDefault(); f.click(); } }
+  if (G.screen === "pause" && (c === "Escape" || c === "KeyP")) { e.preventDefault(); pause(false); return; } if (c === "Escape" && ["pick", "how", "book"].includes(G.screen)) { go("title"); return; }
+  if (G.screen === "quiz" && G.quiz && !G.quiz.done) { const n = { Digit1: 0, Digit2: 1, Digit3: 2, Numpad1: 0, Numpad2: 1, Numpad3: 2 }[c]; if (G.mode === "duo") { const p = { KeyG: "00", KeyH: "01", KeyT: "02", KeyK: "10", KeyJ: "11", KeyI: "12" }[c]; if (p) { answer(+p[0], +p[1]); return; } } else if (n !== undefined) { answer(0, n); return; } }
+  /* 방향키는 그쪽에서 가장 가까운 버튼으로 옮겨 가요 */
+  const L = [...document.querySelectorAll(`#s-${G.screen} button:not(:disabled)`)].filter(b => b.offsetParent), cur = L.includes(document.activeElement) ? document.activeElement : null, v = { ArrowRight: [1, 0], ArrowLeft: [-1, 0], ArrowDown: [0, 1], ArrowUp: [0, -1] }[c];
+  if (v && L.length) { e.preventDefault(); if (!cur) { L[0].focus(); return; } const r = cur.getBoundingClientRect(), mid = q => [(q.left + q.right) / 2, (q.top + q.bottom) / 2], [x, y] = mid(r); let best = null, bd = 1e9; for (const b of L) { if (b === cur) continue; const [X, Y] = mid(b.getBoundingClientRect()), a = (X - x) * v[0] + (Y - y) * v[1], o = Math.abs((X - x) * v[1]) + Math.abs((Y - y) * v[0]); if (a < 6) continue; const d = a + o * 2.2; if (d < bd) { bd = d; best = b; } } if (best) best.focus(); }
+  else if ((c === "Enter" || c === "Space") && !cur) { const f = document.querySelector(`#s-${G.screen} [data-first]`); if (f) { e.preventDefault(); f.click(); } }
 }

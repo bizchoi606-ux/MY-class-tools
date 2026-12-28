@@ -1,5 +1,5 @@
 /* ============ 배경과 기술 그림 ============ */
-const AN = new Atlas(1024, 0), AL = new Atlas(2048, 1), R = {};
+const AN = new Atlas(2048, 0), AL = new Atlas(2048, 1), R = {};
 /* 스물여덟 글자: 1443년에 만든 모양 그대로 선(l)·동그라미(o)·점(d)으로 적었어요 */
 const GL = (() => {
   const T = [.2, .2, .8, .2], L = [.2, .2, .2, .8], Bt = [.2, .8, .8, .8], Rt = [.8, .2, .8, .8], M = [.2, .5, .8, .5], A = [.5, .22, .2, .8], B = [.5, .22, .8, .8], C = [.5, .55, .27], H = [.15, .5, .85, .5], I = [.5, .12, .5, .88], tk = [.5, .02, .5, .1];
@@ -80,4 +80,5 @@ function buildArt() {
   L("cloud", 256, 96, (g) => { for (let i = 0; i < 26; i++) { const x = rnd(40, 216), y = rnd(40, 62), r = rnd(14, 34), q = g.createRadialGradient(x, y, 0, x, y, r); q.addColorStop(0, "rgba(255,255,255,.35)"); q.addColorStop(1, "rgba(255,255,255,0)"); g.fillStyle = q; g.fillRect(0, 0, 256, 96); } });
   L("shadow", 64, 64, (g, w, h) => rad(g, w, h, [[0, "rgba(255,255,255,1)"], [0.5, "rgba(255,255,255,.7)"], [1, "rgba(255,255,255,0)"]]));
   L("soft", 8, 8, g => { g.fillStyle = "#fff"; g.fillRect(0, 0, 8, 8); });
+  buildProps();
 }

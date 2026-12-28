@@ -33,4 +33,3 @@ function buildPads() {
   document.addEventListener("pointerup", up); document.addEventListener("pointercancel", up); document.addEventListener("contextmenu", e => e.preventDefault()); for (const s of [0, 1]) { $("pad" + s).addEventListener("touchstart", e => e.preventDefault(), { passive: false }); }
 }
 function labelPads() { for (const s of [0, 1]) { const f = G.f[s]; for (const [k, n] of [["s1", 0], ["s2", 1], ["s3", 2], ["ult", 3]]) $("pad" + s).querySelector(`[data-k=${k}] span`).textContent = SHORT[f.id][n]; $("pad" + s).querySelector("[data-k=a] span").textContent = "공격"; } }
-const SHORT = { yi: ["총통", "거북선", "울돌목", "학익진"], se: ["글자", "측우기", "해시계", "훈민\n정음"] };

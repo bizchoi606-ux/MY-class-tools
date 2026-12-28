@@ -1,13 +1,13 @@
 /* ============ 무대: 달밤의 궁궐 마당 / 한산도 앞바다 ============ */
-const stage = { dim: 0, dimTo: 0, sea: 0, t: 0, tint: [1, 1, 1] };
+const stage = { dim: 0, dimTo: 0, sea: 0, t: 0, tint: [1, 1, 1], now: [1, 1, 1] };
 const LAMPS = [-10.5, -7, -3.5, 3.5, 7, 10.5], petals = [];
 function ndc(Rg, x0, y0, x1, y1, c, a, add = 0, sk = 0) { if (nq >= MAXQ) return; const o = nq++ * 4 * VF, A = a * (1 - add), P4 = [[x0, y1, Rg.u0, Rg.v0], [x1, y1, Rg.u1, Rg.v0], [x1, y0, Rg.u1, Rg.v1], [x0, y0, Rg.u0, Rg.v1]]; P4.forEach((p, i) => { const q = o + i * VF; vb[q] = p[0]; vb[q + 1] = p[1] + p[0] * sk; vb[q + 2] = 0; vb[q + 3] = 1; vb[q + 4] = p[2]; vb[q + 5] = p[3]; vb[q + 6] = c[0] * a; vb[q + 7] = c[1] * a; vb[q + 8] = c[2] * a; vb[q + 9] = A; vb[q + 10] = Rg.m; }); }
 function tickStage() {
-  stage.t++; stage.dim = lerp(stage.dim, stage.dimTo, 0.12);
+  stage.t++; for (const i of [0, 1, 2]) stage.now[i] = lerp(stage.now[i], stage.tint[i], 0.14); stage.dim = lerp(stage.dim, stage.dimTo, 0.12);
   if (stage.t % 5 === 0 && !stage.sea) { const p = Math.random() < 0.7; part(rnd(-9, 9) + cam.x, rnd(2.5, 5), rnd(-1.5, 4), rnd(-0.018, -0.004), -0.008, 0, 260, p ? 0.06 : 0.04, p ? hex("#ff9cc4") : hex("#ffe9a0"), p ? hex("#d85088") : hex("#ffb040"), { dr: 1, g: 0.00003, add: p ? 0.2 : 0.9 }); }
 }
 function drawStage() {
-  const k = (1 - stage.dim * 0.88) * 0.8, c = [k, k, k], sea = stage.sea > 0.5, t = stage.t, mul = (r, g, b) => [r * k, g * k, b * k];
+  const T = stage.now, k = (1 - stage.dim * 0.88) * 0.8, c = [k * T[0], k * T[1], k * T[2]], sea = stage.sea > 0.5, t = stage.t, mul = (r, g, b) => [r * k * T[0], g * k * T[1], b * k * T[2]];
   const hz = cam.up + 0.04, px = cam.x * 0.012; const ink = post.ink > 0.5; ndc(ink ? R.soft : sea ? R.sky2 : R.sky, -1.15 - px, hz - 0.12, 1.15 - px, 1.25, ink ? [0.6, 0.6, 0.6] : c, 1);
   if (sea) {
     spr(R.moon, 3.2 + cam.x * 0.8, 5.2, 34, 15, 15, mul(1, 0.72, 0.42), 1, 0.35); spr(R.hill3, -11 + cam.x * 0.4, 1.7, 32, 34, 5, c); spr(R.hill3, 19 + cam.x * 0.4, 1.2, 28, 30, 4.2, mul(0.8, 0.75, 0.9), 1, 0, 0, true);

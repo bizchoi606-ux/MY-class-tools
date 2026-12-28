@@ -1,5 +1,6 @@
 /* 글꼴 Galmuri11: SIL Open Font License 1.1, (c) Lee Minseo. galmuri-license.txt 참고 */
 @font-face{font-family:Gal;src:url(galmuri11-bold.woff2) format("woff2");font-display:swap}
+@font-face{font-family:Batang2;src:url(gowunbatang-part.woff2) format("woff2");font-display:swap}
 /* 낮 바다 한 가지 세계. 메뉴는 아래로 갈수록 바다가 깊어진다. */
 :root{color-scheme:light;--ink:#2a1b2e;--paper:#fff8e7;--sky:#9be7ea;--nut:#ffc55c;--coral:#ff5a4e}
 *{box-sizing:border-box;min-width:0}
@@ -342,3 +343,79 @@ button.nm:hover{background:#fff}
 .low .wr .hint button{min-height:36px;font-size:15px}
 .low .wr #ta{min-height:74px;padding:6px 10px;line-height:1.5}
 .low .stp button{min-height:38px}
+/* 받아쓰기 학년과 직접 낸 문제 */
+.lt .bk.gr{grid-template-columns:repeat(auto-fill,minmax(min(100%,200px),1fr));gap:10px}
+.sets{display:grid;gap:10px}
+.sets:empty{display:none}
+.sets section{border:3px solid var(--ink);border-left:14px solid #7cc4d6;background:#fff;padding:10px 12px;display:grid;gap:6px}
+.sets h3{margin:0;overflow-wrap:anywhere}
+#sen,.cd{width:100%;border:3px solid var(--ink);border-radius:0;background:#fff;color:var(--ink);padding:10px 12px;resize:vertical;font:500 17px/1.6 "Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",sans-serif}
+#sen{height:210px}
+.cd{height:130px;font-size:16px;word-break:break-all}
+@media(max-width:480px){.lt .bk.gr{grid-template-columns:repeat(2,minmax(0,1fr))}.lt .bk.gr button{padding:9px 10px;font-size:14px}}
+.low #sen,.low .cd{height:96px}
+/* 펜으로 쓰고 그리기 */
+.sheetbox{flex:1 1 0;min-height:120px;display:grid;place-items:center;overflow:hidden}
+.pad{display:block;border:0;outline:3px solid var(--ink);outline-offset:-3px;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;cursor:crosshair}
+.tools{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.inks,.nibs,.stamps{display:flex;flex-wrap:wrap;gap:4px}
+.inks button{width:34px;height:34px;border:3px solid var(--ink);background:var(--c);padding:0}
+.inks [aria-pressed=true]{outline:3px solid #2f7de1;outline-offset:1px}
+.nibs button{width:38px;height:38px;border:3px solid var(--ink);background:#fff;display:grid;place-items:center;padding:0}
+.nibs i{border-radius:50%;background:var(--ink)}
+.nibs [aria-pressed=true],.stamps [aria-pressed=true],.tools .btn[aria-pressed=true]{background:#ffd23f}
+.stamps{flex-basis:100%;flex-wrap:nowrap;overflow-x:auto}
+.stamps button{flex:none;width:41px;height:41px;border:3px solid var(--ink);background:#fff;padding:3px}
+.stamps canvas{width:100%;height:100%;display:block;image-rendering:pixelated}
+.tools [hidden],.stamps[hidden]{display:none}
+.tools .btn.sm{min-height:38px;padding:0 10px}
+.shot{display:block;margin:0 auto;max-width:100%;max-height:62vh;border:3px solid var(--ink);-webkit-touch-callout:default}
+/* 필사 */
+.tday{width:100%;display:grid;gap:5px;text-align:left;border:3px solid var(--ink);background:#ffd23f;padding:12px 14px;line-height:1.5}
+.tday b{font:400 17px Gal,"Malgun Gothic",sans-serif;color:#8c2a1c}
+.tday span{font:400 21px/1.5 Batang2,serif}
+.tday em,.qs em{font-style:normal;font-size:14px;color:#5d4a62}
+.tday em{color:#4a3510}
+.qs{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:8px}
+.qs button{display:grid;gap:4px;align-content:start;text-align:left;border:3px solid var(--ink);border-left:12px solid var(--c);background:#fff;padding:9px 12px;line-height:1.5}
+.qs b{font:400 18px/1.5 Batang2,serif}
+.qs .ok{background:#e4f7d9}
+.qh{display:grid;gap:2px}
+.qt{font:400 22px/1.45 Batang2,serif}
+.paper.qw{max-width:1240px}
+.paper.qw{position:relative}
+.note{position:absolute;z-index:2;right:14px;top:10px;max-width:calc(100% - 28px);pointer-events:none;border:3px solid var(--ink);background:#ffd23f;padding:5px 12px;font-weight:700}
+.note:empty{display:none}
+/* 그림책 */
+.way{list-style:none;counter-reset:r;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}
+.way li{counter-increment:r;border:3px solid var(--ink);background:#e9defc;padding:9px 11px;display:grid;gap:3px;align-content:start;font-size:15px;line-height:1.45}
+.way b{font:400 18px Gal,"Malgun Gothic",sans-serif}
+.way b:before{content:counter(r) ". "}
+.case{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.case section{border:3px solid var(--ink);background:#fff;padding:8px;display:grid;gap:6px;align-content:start}
+.case section>button:first-child{border:3px solid var(--ink);padding:0;background:#fff}
+.case canvas{display:block;width:100%}
+.case h3{margin:0;font-size:17px;overflow-wrap:anywhere}
+.case p{font-size:14px}
+.reels.rb button{background:var(--nut);border:3px solid var(--ink);padding:10px 8px;text-align:center;display:grid;gap:4px;align-content:start}
+.reels.rb p{font-size:21px;min-height:3.6em}
+.reels em{font-style:normal;font-size:14px;color:#5d4a62;text-decoration:underline}
+.paper.bookp{max-width:1360px;gap:8px}
+.stp.five{grid-template-columns:repeat(5,minmax(0,1fr))}
+.two{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:14px}
+.wrt,.drw{display:flex;flex-direction:column;gap:8px;min-height:0}
+.wrt{overflow:auto;padding:7px;margin:-7px}
+.wrt #ta{flex:1 0 110px}
+.wrt .cnt{flex:none;font-size:14px}
+.ask{margin:0;padding:8px 12px 8px 28px;border:3px solid var(--ink);background:#fff3c4;line-height:1.5}
+.hint .exb{background:#fff}
+.exs{background:#e9defc;border:3px solid var(--ink);padding:9px 12px;line-height:1.55;font-size:15px}
+.sw{display:none}
+.leaf{max-height:56vh}
+.leaf~.foot .cnt{flex:none;min-width:58px;text-align:center}
+@media(max-width:759px){.sw{display:grid;grid-template-columns:1fr 1fr}.two{grid-template-columns:minmax(0,1fr)}[data-side=w] .drw,[data-side=d] .wrt{display:none}.inks button{width:32px;height:32px}.stp.five button{font-size:12px}.qt{font-size:18px}.reels.rb p{font-size:15px}.tools .btn.sm{padding:0 8px;font-size:14px}}
+.low .bookp .ask,.low .bookp .stp{display:none}
+.low .bookp{gap:5px;padding:8px}
+.low .wrt #ta{flex:1 0 70px}
+@media(max-height:500px) and (max-width:599px){.sheetbox{flex:none;height:200px}.two{flex:none}.paper.qw,.paper.bookp{overflow:auto;-webkit-overflow-scrolling:touch}.qw>*,.bookp>*{flex-shrink:0}}
+@media(max-height:500px) and (min-width:600px){.paper.qw,.drw{display:grid;grid-template-columns:minmax(0,1fr) 196px;grid-template-rows:auto minmax(0,1fr) auto;gap:5px 10px}.qh{grid-column:1/-1}.qw .sheetbox{grid-row:2/4}.qw .tools,.drw .tools{grid-column:2;grid-row:2;overflow:auto;align-content:start}.drw .sheetbox{grid-row:1/4;grid-column:1}.drw .say{grid-column:2;grid-row:1;font-size:13px}.qw .foot{grid-column:2}.sheetbox{min-height:0}.stamps{max-width:180px}}

@@ -13,22 +13,6 @@ function paper(A, head, holder, foot) {
   A.ui.innerHTML = `<div class="paper">${head}<textarea id="ta" aria-label="글 쓰는 곳" placeholder="${holder}" spellcheck="false" autocomplete="off"></textarea><div class="foot"><span id="cnt" class="cnt" aria-live="off"></span>${foot}</div></div>`; return $("#ta");
 }
 
-game({id: "story", kind: 4, write: true, name: "이야기 뽑기", how: "누가, 어디서, 무슨 일이 나오는지 뽑고 이어질 이야기를 써요. 시간제한은 없어요.", keys: "글자를 쳐서 써요", fmt: v => v + "자",
-  icon(c) { box(c, 0, 0, 96, 56, "#9a72e0"); box(c, 8, 10, 80, 36, "#ff5a4e", 2.5); [["octo", 22], ["box", 48], ["star", 74]].forEach(([n, x]) => { box(c, x - 11, 16, 22, 24, PAPER, 2); spr(c, n, x, 28, 17); }); },
-  start(A) {
-    const P = [["졸린 문어 선장", "투명해진 전학생", "말하는 급식 로봇", "겁 많은 상어", "하루만 어른이 된 아이", "땅콩을 잃어버린 탐정", "백 살 먹은 거북", "거짓말을 못 하는 마술사", "우리 반 햄스터", "길을 잃은 우주인"], ["문 닫은 놀이공원에서", "학교 옥상에서", "바닷속 도서관에서", "멈춘 엘리베이터에서", "구름 위 분식집에서", "아무도 없는 교실에서", "달의 뒷면에서", "할머니 댁 다락방에서", "보물섬 동굴에서", "한밤의 박물관에서"], ["이상한 편지를 받았다", "똑같이 생긴 사람을 만났다", "시간을 되돌리는 단추를 찾았다", "절대 열면 안 되는 상자를 열었다", "웃음을 멈출 수 없게 되었다", "비밀 친구를 사귀었다", "세상에서 가장 큰 땅콩을 발견했다", "동물의 말을 알아듣게 되었다", "자기 이름을 잊어버렸다", "갑자기 몸이 콩알만 해졌다"]];
-    const ta = paper(A, `<div class="reels">${["누가", "어디서", "무슨 일"].map((s, i) => `<div><b>${s}</b><p id="r${i}"></p></div>`).join("")}</div>`, "첫 문장을 써 볼까요?", '<button class="btn sm" id="again" type="button">다시 뽑기</button><button class="btn sm go" id="fin" type="button">다 썼어요</button>');
-    let t = 0, tick = 0, got = P.map(pick), stop = 0, T = 0, done = false; const put = i => $("#r" + i).textContent = got[i], line = () => `${got[0]}${(got[0].charCodeAt(got[0].length - 1) - 44032) % 28 ? "이" : "가"} ${got[1]} ${got[2]}.`;
-    const spin = () => { t = 0; stop = 0; sfx.go(); }, count = () => { const n = letters(ta.value); $("#cnt").textContent = n + "자"; A.hud(n + "자"); $("#fin").disabled = n < 10; if (ta.value) DRAFT.set("story", line() + "\n\n" + ta.value); }; count(); spin();
-    ta.oninput = () => { sfx.key(); count(); }; $("#again").onclick = () => { if (!done) { spin(); ta.focus(); } };
-    $("#fin").onclick = () => { if (done) return; if (stop < 3) { got.forEach((_, i) => put(i)); stop = 3; } done = true; ta.readOnly = true; const s = line() + "\n\n" + ta.value.trim(), n = letters(ta.value); DRAFT.set("story", s); sfx.great(); A.end(n, "멋진 이야기가 나왔어요.", s); };
-    return {
-      focus() { ta.focus({preventScroll: true}); },
-      update(dt) { T += dt; t += dt; if (stop < 3 && (tick -= dt) < 0) { tick = .07; sfx.spin(); for (let i = stop; i < 3; i++) { got[i] = pick(P[i].filter(s => s !== got[i])); put(i); } if (t > .7 + stop * .45) { stop++; sfx.stop(); if (stop === 3) count(); } } },
-      draw(c) { box(c, 0, 0, A.W, A.H, "#cbb5f5"); disc(c, A.W - 46, 30, 15, "#ffe27a"); cloud(c, A.W * .55 + Math.sin(T * .3) * 10, 16, 1.2); cloud(c, 20, 26, .9); sea(c, A.W, A.H, 88, T, 12); const m = A.W / 2, up = stop < 3 ? Math.sin(T * 20) * 3 : 0; [["octo", -64], ["box", 0], ["star", 64]].forEach(([n, x], i) => spr(c, n, m + x, 66 + (i >= stop ? up * (i % 2 ? 1 : -1) : Math.sin(T * 2 + i) * 2), 46)); }
-    };
-  }});
-
 const NOUNS = "우산 고양이 라면 자전거 번개 할머니 풍선 도서관 양말 거북 냉장고 비밀 지우개 바다 로봇 숙제 떡볶이 외계인 거울 달리기 선풍기 편지 감자 피아노 지하철 눈사람 안경 축구공 비누 도깨비 젤리 운동화 달력 무지개 모기 열쇠 김밥 그림자 북극곰 청소기 별똥별 방귀 베개 급식 이불 땅콩 문어 상어 보물 나침반".split(" ");
 game({id: "trio", kind: 4, write: true, name: "세 낱말 한 문장", how: "낱말 세 개를 모두 넣어 한 문장을 지어요. 3분 동안 몇 문장을 지을 수 있을까요?", keys: "글자를 쳐서 쓰고 엔터", fmt: v => v + "문장",
   icon(c) { box(c, 0, 0, 96, 56, "#6fcf9a"); [["우산", 8, 8, "#ffd23f"], ["상어", 48, 8, "#ff9ec1"], ["라면", 28, 31, PAPER]].forEach(([s, x, y, k]) => { box(c, x, y, 40, 19, k, 2); txt(c, s, x + 20, y + 10.5, 12); }); },

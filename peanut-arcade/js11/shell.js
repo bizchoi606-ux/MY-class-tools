@@ -33,7 +33,7 @@
 
   /* 게임 화면 */
   /* 글쓰기 게임은 위쪽 띠에만 그림을 그린다 */
-  const band = () => def.typing ? Math.max(80, stage.clientHeight - 76) : stage.clientHeight < 430 ? 56 : clamp(stage.clientHeight * .24, 56, 170); // typing: 타자 게임은 글 쓰는 줄만 빼고 다 그림
+  const band = () => def.typing ? Math.max(80, stage.clientHeight - 76) : stage.clientHeight < 430 ? 56 : def.slim ? clamp(stage.clientHeight * .11, 56, 96) : clamp(stage.clientHeight * .24, 56, 170); // typing: 타자 게임은 글 쓰는 줄만 빼고 다 그림
   const strip = () => { const w = stage.clientWidth || 360, h = band(); if (def.typing) { const W = clamp(w, 340, 620); return [W, Math.round(W / w * h)]; } return [Math.max(200, Math.round(w / h * 120)), 120]; };
   function fit() { if (!A) return; stage.classList.toggle("low", stage.clientHeight < 430); /* 글자판이 올라와 좁을 때 */ if (def.write) [A.W, A.H] = strip(); const w = stage.clientWidth, h = def.write ? band() : stage.clientHeight, s = Math.min(w / A.W, h / A.H), d = Math.min(3, devicePixelRatio || 1); cv.style.width = A.W * s + "px"; cv.style.height = A.H * s + "px"; cv.width = Math.round(A.W * s * d); cv.height = Math.round(A.H * s * d); K = cv.width / A.W; }
   const hud = (l = "", r = "") => { if ($("#hudL").textContent !== l) $("#hudL").textContent = l; if ($("#hudR").textContent !== r) $("#hudR").textContent = r, hurry(r); };
@@ -89,7 +89,7 @@
   stage.addEventListener("pointerdown", e => { if (state !== "run" || def.write || over.contains(e.target)) return; e.preventDefault(); try { stage.setPointerCapture(e.pointerId); } catch (x) {} g.down && g.down(...pt(e), e.pointerId, e); });
   stage.addEventListener("pointermove", e => { if (state === "run" && g.move) g.move(...pt(e), e.pointerId); });
   for (const n of ["pointerup", "pointercancel"]) stage.addEventListener(n, e => { if (state === "run" && g.up) g.up(e.pointerId); });
-  stage.addEventListener("contextmenu", e => e.preventDefault());
+  stage.addEventListener("contextmenu", e => { if (e.target.tagName !== "IMG") e.preventDefault(); });
   addEventListener("keydown", e => {
     if (e.ctrlKey || e.metaKey || e.altKey) return; if (e.code === "Escape" && !/^(menu|report|cup)$/.test(state)) { state === "run" ? pause() : state === "pause" ? resume() : 0; return; }
     if (state !== "run" || def.write || e.target.closest && e.target.closest(".bar")) return; if (/^(Arrow|Space)/.test(e.code)) e.preventDefault(); if (e.repeat) return; held.add(e.code); g.key && g.key(e.code, e);
@@ -98,7 +98,7 @@
   over.addEventListener("click", e => { const b = e.target.closest("[data-a]"); if (!b) return; const a = b.dataset.a; if (a === "next") location.hash = ""; else if (/^cup/.test(a)) { if (a !== "cup") CUP.win(+a[3]); location.hash = "cup"; } else if (a === "resume") resume(); else if (a === "copy") copy(b); else if (a === "draft") { card(`<h2>지난 글</h2>${MINE}<div class="row">${btns()}${COPY}</div>`); mine(DRAFT.get(def.id)); } else begin(a === "bot" ? "bot" : "friend"); });
   $("#btnPause").onclick = () => state === "pause" ? resume() : pause(); $("#btnAny").onclick = random;
   $("#btnBack").onclick = e => { e.preventDefault(); location.hash = def && CUP.on(def.id) ? "cup" : ""; };
-  let sure = 0; document.addEventListener("click", e => { const b = e.target.closest(".reset"); if (!b) return; if (Date.now() - sure < 4000) { DB.best = {}; DB.log = []; save(); DRAFT.clear(); LIFE.clear(); SHELF.clear(); try { localStorage.removeItem(SDK); } catch (x) {} b.textContent = "모두 지웠어요"; sure = 0; if (state === "report") { renderReport(); scrollTo(0, 0); } else shelves(); } else { sure = Date.now(); b.textContent = "한 번 더 누르면 방과 바다 친구까지 지워져요"; } setTimeout(() => { if (!sure || Date.now() - sure >= 4000) { sure = 0; b.textContent = "내 기록 모두 지우기"; } }, 4100); });
+  let sure = 0; document.addEventListener("click", e => { const b = e.target.closest(".reset"); if (!b) return; if (Date.now() - sure < 4000) { DB.best = {}; DB.log = []; save(); DRAFT.clear(); LIFE.clear(); SHELF.clear(); DSET.forget(); try { localStorage.removeItem(SDK); } catch (x) {} b.textContent = "모두 지웠어요"; sure = 0; if (state === "report") { renderReport(); scrollTo(0, 0); } else shelves(); } else { sure = Date.now(); b.textContent = "한 번 더 누르면 방과 바다 친구까지 지워져요"; } setTimeout(() => { if (!sure || Date.now() - sure >= 4000) { sure = 0; b.textContent = "내 기록 모두 지우기"; } }, 4100); });
   /* 음악·효과음 켜고 끄기 */
   const ICON = {bgm: "M5 2h9v9h-4V6H8v7H3V9h2z", sfx: "M2 6h3l4-4v12l-4-4H2zM11 5h2v6h-2z"}, NAME = {bgm: "음악", sfx: "효과음"};
   document.querySelectorAll(".snds").forEach(d => { d.innerHTML = ["bgm", "sfx"].map(k => `<button class="btn sm snd" type="button" data-s="${k}" aria-label="${NAME[k]}"><svg viewBox="0 0 16 16" width="22" height="22" shape-rendering="crispEdges" aria-hidden="true"><path d="${ICON[k]}" fill="currentColor"/><path class="x" d="M1 1h2v2h2v2h2v2h2v2h2v2h2v2h2v2h-2v-2h-2v-2H9V9H7V7H5V5H3V3H1z" fill="#c2323a"/></svg><span>${NAME[k]}</span></button>`).join(""); });

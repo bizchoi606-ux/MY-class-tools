@@ -15,6 +15,6 @@ function think(f, lv) {
     else a.m = dx < 1.7 ? (Math.random() < P0.ag ? "hit" : pick(["guard", "back", "wait"])) : Math.random() < P0.ag ? "go" : pick(["wait", "back", "hop"]);
     if (a.m === "go" && dx > 3.4 && lv > 1 && Math.random() < 0.4) tapDir(f, to === "r" ? 1 : -1), tapDir(f, to === "r" ? 1 : -1);
   }
-  if (a.m === "go") { i[to] = 1; if (dx < 1.4) { a.m = "hit"; a.t = P0.re; } } else if (a.m === "back") i[away] = 1; else if (a.m === "guard") i.d = 1; else if (a.m === "jump" || a.m === "hop") { i.u = grounded(f) ? 1 : 0; if (a.m === "hop") i[to] = 1; if (!grounded(f) && f.vy < 0.02 && dx < 1.8) press(f, "a"); }
-  else if (a.m === "hit") { if (dx > 1.6) i[to] = 1; if (f.state !== "atk") press(f, "a"); else if (f.at.hit && f.st === f.at.m.s + 3 && Math.random() < P0.cb) press(f, "a"); }
+  if (a.m === "go") { i[to] = 1; if (dx < 1.4) { a.m = "hit"; a.t = P0.re; } } else if (a.m === "back") i[away] = 1; else if (a.m === "guard") i.d = 1; else if (a.m === "jump" || a.m === "hop") { i.u = grounded(f) ? 1 : 0; if (a.m === "hop") i[to] = 1; if (!grounded(f) && f.vy < 0.02 && dx < 1.8) press(f, pick(["lp", "hp", "lk", "hk"]), 1); }
+  else if (a.m === "hit") { if (dx > 1.5) i[to] = 1; if (f.state !== "atk") { if (!f.buf) press(f, Math.random() < 0.68 ? pick(["lp", "lp", "lk"]) : pick(["hp", "hk", "sw"]), 1); } else if (f.at.hit && f.st === f.at.m.s + 3 && Math.random() < P0.cb) press(f, f.at.n < 1 ? pick(["lp", "lk"]) : pick(["hp", "hp", "hk", "sw"]), 1); }
 }

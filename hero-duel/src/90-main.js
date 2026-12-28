@@ -1,7 +1,7 @@
 /* ============ 진행 ============ */
 function newFighters(a, b) { G.f = [makeFighter(a, 0, 0), makeFighter(b, 1, a === b ? 1 : 0)]; }
 function demo() { { const [a, b] = shuffle([...IDS]); newFighters(a, b); } G.phase = "demo"; G.quiz = null; stage.tint = [1, 1, 1]; G.ult = null; fx = []; stage.dimTo = 0; stage.sea = 0; post.ink = 0; G.f[0].x = -2.1; G.f[1].x = 2.1; }
-function startMatch() { const w = [IDS[G.pick[0]], IDS[G.pick[1]]]; newFighters(...w); G.train = G.mode === "solo" && G.lv === 0; G.round = 1; G.asked = []; hudStart(); keyHints(); startRound(); show("play"); }
+function startMatch() { const w = [IDS[G.pick[0]], IDS[G.pick[1]]]; newFighters(...w); G.train = G.mode === "solo" && G.lv === 0; G.round = 1; G.asked = []; hudStart(); startRound(); show("play"); }
 function startRound() {
   for (const f of G.f) { const k = makeFighter(f.id, f.side, f.alt); Object.assign(f, k, { wins: f.wins, used: f.used, sp: G.round > 1 ? f.sp : G.train ? 100 : 0, pix: f.pix }); f.x = f.side ? 5.2 : -5.2; f.hold = null; }
   G.time = 80; G.phase = "intro"; G.pt = 0; G.ult = null; G.stop = 0; G.slow = 0; fx = []; pn = 0; stage.dim = stage.dimTo = stage.sea = 0; stage.tint = [1, 1, 1]; post.ink = post.grey = 0; shards = null; cam.x = 0; cam.d = 13; letGo(); $("fact").classList.remove("show");
@@ -37,7 +37,7 @@ function render() {
 let last = 0, acc = 0, slowN = 0, qual = 1, failed = false; const QS = [0.62, 0.8, 1];
 function setQual(q) { qual = clamp(q, 0, 2); QP = [0.4, 0.7, 1][qual]; resize(QS[qual]); }
 function loop(now) {
-  requestAnimationFrame(loop); if (failed || document.hidden) { last = now; return; } const dt = Math.min(100, now - last); last = now; if (G.screen === "pause") { return; } acc += dt; let n = 0; while (acc >= 16.6 && n < 4) { update(); acc -= 16.667; n++; } if (n === 4) acc = 0; if (n) render();
+  requestAnimationFrame(loop); if (failed || document.hidden) { last = now; return; } const dt = Math.min(100, now - last); last = now; if (G.paused) return; acc += dt; let n = 0; while (acc >= 16.6 && n < 4) { update(); acc -= 16.667; n++; } if (n === 4) acc = 0; if (n) render();
   if (dt > 24) slowN++; else slowN = Math.max(0, slowN - 0.5); if (slowN > 50 && qual > 0) { setQual(qual - 1); slowN = 0; }
 }
 function boot() {

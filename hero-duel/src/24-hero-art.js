@@ -61,10 +61,17 @@ const POSE = {
   hurt:  { af: 150, ae: 100, wf: 130, bf: 160, be: 120, ln: -8, cr: 3, l1: [8, 0], l2: [-4, 0], hd: -2 },
   down:  { af: 160, ae: 170, wf: 175, bf: 200, be: 190, ln: -3, cr: 0, l1: [4, -2], l2: [-3, 0] },
   bow:   { af: 80, ae: 70, wf: 150, bf: 60, be: 20, ln: 9, cr: 2, l1: [4, 0], l2: [-4, 0], hd: 4 },
+  /* 발차기: kk 발을 뻗은 정도, kf 차는 발의 자리 */
+  kwind: { af: 60, ae: -30, wf: 200, bf: 40, be: -40, ln: -3, cr: 1, l1: [-1, 0], l2: [-4, 0], kk: 1, kf: [8, -8] },
+  kick1: { af: 100, ae: 60, wf: 190, bf: 150, be: 120, ln: -5, cr: 0, l1: [-2, 0], l2: [-5, 0], kk: 1, kf: [21, -12] },
+  kick2: { af: 130, ae: 150, wf: 215, bf: 170, be: 190, ln: -9, cr: -1, l1: [-2, 0], l2: [-5, 0], kk: 1, kf: [21, -25] },
+  sweep: { af: 110, ae: 90, wf: 200, bf: 150, be: 170, ln: -6, cr: 6, l1: [-3, 0], l2: [-8, 0], kk: 1, kf: [23, -1] },
+  airk:  { af: 120, ae: 100, wf: 205, bf: 160, be: 180, ln: -5, cr: 0, l1: [-1, -8], l2: [-4, -6], kk: 1, kf: [20, -8] },
   win:   { af: 210, ae: 262, wf: 280, bf: 60, be: 130, ln: 0, cr: 0, l1: [6, 0], l2: [-6, 0] },
 };
-const newPose = () => JSON.parse(JSON.stringify({ ...POSE.idle, hd: 0 }));
-function easePose(p, q, k) { for (const n of ["af", "ae", "wf", "bf", "be", "ln", "cr", "hd"]) p[n] = lerp(p[n], q[n] || 0, k); for (const n of ["l1", "l2"]) for (const i of [0, 1]) p[n][i] = lerp(p[n][i], q[n][i], k); }
+const KREST = [5, -1];
+const newPose = () => JSON.parse(JSON.stringify({ ...POSE.idle, hd: 0, kk: 0, kf: [5, -1] }));
+function easePose(p, q, k) { for (const n of ["af", "ae", "wf", "bf", "be", "ln", "cr", "hd", "kk"]) p[n] = lerp(p[n], q[n] || 0, k); for (const n of ["l1", "l2"]) for (const i of [0, 1]) p[n][i] = lerp(p[n][i], q[n][i], k); for (const i of [0, 1]) p.kf[i] = lerp(p.kf[i], (q.kf || KREST)[i], k); }
 /* 같은 인물끼리 붙으면 두 번째는 옷 색을 돌려요 */
 const spin3 = h => { const c = hex(h), mx = Math.max(...c), mn = Math.min(...c); const o = mx - mn < 0.12 ? [c[0] * 0.62, c[1] * 0.86, c[2] * 0.96] : [c[1] * 0.7 + c[2] * 0.3, c[2] * 0.4 + c[0] * 0.6, c[0]]; return "#" + o.map(v => Math.round(clamp(v, 0, 1) * 255).toString(16).padStart(2, "0")).join(""); };
 const pals = {}; for (const id in LOOK) { const L = LOOK[id]; pals[id] = [0, 1].map(alt => { const q = a => a && ramp(...(alt ? a.map(spin3) : a)), r = Object.fromEntries(Object.entries(FACE).map(([a, b]) => [a, px32(b)])), h = L.h || IRON, H = alt ? h.map(spin3) : h, T = L.tas || CRIM; return Object.assign(r, { coat: q(L.coat), trim: q(L.trim), cape: q(L.cape), helm: ramp(...H), h: px32(H[0]), H: px32(H[1]), D: px32(H[2]), R: px32(T[0]), r: px32(T[2]), B: px32(L.hc || "#2a1d22"), b: px32(L.hc ? spinDark(L.hc) : "#57424a"), hair: L.hc ? ramp(L.hc, spinDarkHex(L.hc, 0.84), spinDarkHex(L.hc, 0.62)) : ramp("#5a4a58", "#33262e", "#1c141a") }); }); }
@@ -177,6 +184,9 @@ function drawHero(b, f) {
     const ex = Math.round(sh[0]) + 2, ey = Math.round(sh[1]) + 6; if (L.emblem === 1) { b.ell(ex, ey, 4, 4, GLD); b.ell(ex, ey, 2.6, 2.6, C[2]); b.set(ex - 1, ey, GLD[0]); b.set(ex, ey - 1, GLD[0]); b.set(ex + 1, ey, GLD[0]); b.set(ex, ey + 1, GLD[0]); } if (L.emblem === 2) { b.rect(ex - 4, ey - 4, 8, 8, GLD[1]); b.rect(ex - 3, ey - 3, 6, 6, C[2]); b.rect(ex - 2, ey - 1, 4, 2, ORNR[0]); b.set(ex + 1, ey - 2, ORNR[0]); b.set(ex - 2, ey + 1, ORNR[0]); b.set(ex + 1, ey + 1, ORNR[0]); }
     drawHead(b, hx, hy, P, L, f);
     if (f.armed !== false) { const a = dir(p.af), e = dir(p.ae); WPN[L.wpn](b, [o1[0] + a[0] * 5 + e[0] * 10, o1[1] + a[1] * 5 + e[1] * 10], wdir(L, p), P, f); } const h1 = sl(o1, p.af, p.ae, true); b.ell(...h1, 2, 2, SKIN);
+  }
+  if (p.kk > 0.25) { // 차는 다리는 맨 앞에 그려요
+    const c = by === "armor" ? BOOT : by === "suit" ? C : WHT, x = hip[0] + 2, y = hip[1] + 1, X = CX + p.kf[0], Y = BASE - 2 + p.kf[1], D = Math.hypot(X - x, Y - y), bend = Math.max(0, 15 - D) * 0.55, mx = (x + X) / 2 + bend * 0.7, my = (y + Y) / 2 - bend, n = Math.hypot(X - mx, Y - my) || 1, ux = (X - mx) / n, uy = (Y - my) / n; b.cap(x, y, mx, my, 3.4, 3, c); b.cap(mx, my, X, Y, 3, 2.5, c); b.cap(X - ux * 4, Y - uy * 4, X, Y, 2.9, 2.9, BOOT); b.ell(X + (uy > 0.5 ? 1.6 : 0.4), Y - (uy > 0.5 ? 0 : 1.6), uy > 0.5 ? 3.6 : 2.6, uy > 0.5 ? 2.2 : 3.6, BOOT); if (by === "armor") b.rect(mx - 2, my - 2, 4, 3, T[1]);
   }
   b.outline(OUT);
 }

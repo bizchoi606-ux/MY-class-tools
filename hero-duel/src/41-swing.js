@@ -15,3 +15,10 @@ const SWING = {
 const WSND = { brush: "brush", fan: "gust2", flag: "gust2", scepter: "chime", cane: "wood", hammer: "slash", rifle: "wood" };
 /* 맞은 자리에 튀는 것 */
 const HITFX = { brush: (x, y) => burst(x, y, 18, 0.16, hex("#2b2638"), hex("#5a5470"), { size: 0.15, add: 0, g: 0.005, life: 30 }), fan: (x, y, f) => fling(f, R.peony, 4, 0.26, 0.17), hammer: (x, y) => burst(x, y, 20, 0.24, FC, FIRE, { size: 0.06, g: 0.008 }), scepter: (x, y) => burst(x, y, 16, 0.18, hex("#c0ffe0"), hex("#1f7a5a"), {}), flag: (x, y) => burst(x, y, 16, 0.18, [hex("#ff5a5a"), hex("#4a8aff"), WHITE], WHITE, {}), big: x => dust(x, 6, 1) };
+/* 발차기: 발끝이 바람을 가르는 모양 */
+function kickSwing(f, m) {
+  slash(f, { ...m.arc, ox: 0.6, c: hex("#ffe2b0") }); m.big ? sfx.gust2() : sfx.dash(); const x = f.x + f.face * 1.2; if (m.air) return;
+  if (m.low) { for (let i = 0; i < 4; i++) dust(f.x + f.face * (0.5 + i * 0.4), 4); act({ life: 16, layer: "floor", draw: (o, t) => flat(R.ring2, f.x, 0, 4 * eOut(t), 2.2 * eOut(t), hex("#ffe2b0"), 1 - t, 0.8) }); }
+  else { dust(f.x - f.face * 0.2, m.big ? 6 : 2); if (m.big) thrust(f, 1.5, 0.35, hex("#ffd08a")); }
+}
+function kickHit(x, y, b) { act({ life: 14, draw: (o, t) => { const s = (b ? 2.6 : 1.5) * eOut(t); spr(R.ring, x, y, -0.15, s, s, hex("#ffd08a"), 1 - t, 1); } }); burst(x, y, b ? 22 : 10, b ? 0.2 : 0.13, [WHITE, hex("#ffd08a")], hex("#c86a2a"), { life: 20, size: 0.09 }); }

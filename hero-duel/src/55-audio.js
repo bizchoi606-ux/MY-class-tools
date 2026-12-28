@@ -55,7 +55,7 @@ function playStep(q, i, at, len, hot) {
 let mt = 0, mi = 0, mk = "title";
 function tickMusic() {
   if (!ac || ac.state !== "running" || muted || document.hidden) { mt = 0; return; } const now = ac.currentTime, q = TUNES[mk], play = G.screen === "play", hot = play && G.phase === "fight" && !G.train && (G.time < 15 || G.f.some(f => f.hp < 25)); // 승부가 가까우면 빨라져요
-  music.gain.setTargetAtTime(G.screen === "pause" ? 0.1 : G.ult ? 0.14 : 0.32, now, 0.12); if (mt < now) mt = now + 0.05; const len = 60 / q.bpm / q.div / (hot ? 1.14 : 1); while (mt < now + 0.3) { playStep(q, mi++, mt - now, len, hot); mt += len; }
+  music.gain.setTargetAtTime(G.paused ? 0.1 : G.ult ? 0.14 : 0.32, now, 0.12); if (mt < now) mt = now + 0.05; const len = 60 / q.bpm / q.div / (hot ? 1.14 : 1); while (mt < now + 0.3) { playStep(q, mi++, mt - now, len, hot); mt += len; }
 }
 setInterval(tickMusic, 70);
 const setMusic = k => { if (mk !== k) { mk = k; mi = 0; } };

@@ -13,7 +13,7 @@ function phases() {
   const [a, b] = G.f; G.pt++;
   if (G.phase === "intro") { // 걸어 나와 서로 인사하고 시작
     for (const f of G.f) { if (G.pt < 42) { f.x += f.face * 0.062; f.vx = 0; } f.hold = G.pt > 44 && G.pt < 82 && !G.quest ? "bow" : null; }
-    if (G.pt === 1) { sfx.gong(); big(G.train ? "마음껏 연습!" : G.quest && G.round === 1 ? G.quest.st === QUEST - 1 ? "마지막 상대!" : `${G.quest.st + 1}번째 상대` : `${G.round}번째 대결`, "round"); if (G.quest && G.round === 1) questSay(); } if (G.pt === 92) { big("시작!", "begin"); sfx.drum(); G.phase = "fight"; }
+    if (G.pt === 1) { sfx.gong(); big(G.train ? "마음껏 연습!" : G.quest && G.round === 1 ? G.quest.st === QUEST - 1 ? "마지막 상대!" : isRival(a.id, b.id) ? "숙적 대결!" : `${G.quest.st + 1}번째 상대` : `${G.round}번째 대결`, "round"); if (G.quest && G.round === 1) questSay(); } if (G.pt === 92) { big("시작!", "begin"); sfx.drum(); G.phase = "fight"; }
   } else if (G.phase === "fight" && !G.ult) {
     if (G.train) { b.sp = Math.min(b.sp, 0); a.sp = Math.min(100, a.sp + 0.25); if (b.hurtT <= 0 && b.hp < 100) b.hp = Math.min(100, b.hp + 0.8); return; }
     G.time -= 1 / 60; const dead = a.hp <= 0 || b.hp <= 0; if (dead || G.time <= 0) { G.time = Math.max(0, G.time); G.phase = "over"; G.pt = 0; const d = a.hp - b.hp; G.win = Math.abs(d) < 0.01 ? -1 : d > 0 ? 0 : 1; if (G.win >= 0) G.f[G.win].wins++; if (dead) { G.slow = 70; const L = G.win < 0 ? G.f : [G.f[1 - G.win]]; /* 둘이 함께 쓰러지면 비겨요 */ for (const l of L) { if (l.state !== "down") { l.vy = 0.17; l.y = 0.02; l.vx = -l.face * 0.09; setSt(l, "down"); } l.at = l.sk = null; } look(L[0].x, 7.6, 80, 0.14); post.flash = 0.7; post.fc = WHITE; sfx.boom(1); sfx.gong(); } big(dead ? "승부 났다!" : "시간 끝!", "ko"); }

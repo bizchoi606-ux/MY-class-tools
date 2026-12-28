@@ -1,7 +1,8 @@
-/* ============ 퀘스트 모드: 대진표를 따라 여덟 상대를 차례로 이겨요 ============
+/* ============ 퀘스트 모드: 대진표를 따라 열한 상대를 차례로 이겨요 ============
    G.quest = { id 내 위인, lv 어려움, st 몇 번째 상대, lose 이 상대에게 진 횟수 }. 상대를 이길 때마다 저장돼요 */
-const QUEST = VIL.length, crowns = () => store.get("crown", {}), saveQuest = () => store.set("quest", G.quest);
-function loadQuest() { const q = store.get("quest", null); return q && IDS.includes(q.id) && q.st >= 0 && q.st < QUEST && [1, 2, 3].includes(q.lv) ? { id: q.id, lv: q.lv, st: q.st | 0, lose: q.lose | 0 } : null; }
+const QUEST = VIL.length, crowns = () => store.get("crown", {}), saveQuest = () => store.set("quest", { ...G.quest, v: 2 });
+const saveOld = ["sy", "ck", "hd", "it", "iw", "ht", "tj", "ag"]; // 상대가 여덟이던 때의 순서
+function loadQuest() { const q = store.get("quest", null); if (q && !q.v && saveOld[q.st]) q.st = VIL.indexOf(saveOld[q.st]); return q && IDS.includes(q.id) && q.st >= 0 && q.st < QUEST && [1, 2, 3].includes(q.lv) ? { id: q.id, lv: q.lv, st: q.st | 0, lose: q.lose | 0 } : null; }
 const josa = (w, a, b) => { const c = w.charCodeAt(w.length - 1) - 0xAC00; return w + (c >= 0 && c < 11172 && c % 28 ? a : b); };
 /* 뒤로 갈수록 상대가 똑똑하고 세져요. 같은 상대에게 거듭 지면 조금씩 쉬워져요 */
 const WEAK = { re: 44, gd: 0.05, ag: 0.36, sk: 0.16, cb: 0.2 };
@@ -25,11 +26,11 @@ function questSay() { const Q = G.quest, H = HERO[VIL[Q.st]], e = $("fact"); e.c
 /* ---- 대진표 ---- */
 function drawQuest(how) {
   const Q = G.quest, st = Math.min(Q.st, QUEST - 1), me = HERO[Q.id], id = VIL[st], H = HERO[id], P = st ? HERO[VIL[st - 1]] : null;
-  $("lad-t").textContent = how === "win" ? `${josa(P.name, "을", "를")} 이겼어요!` : how === "lose" ? "아쉬워요. 다시 일어나요!" : st === QUEST - 1 ? "마지막 상대가 기다려요" : "대진표"; $("s-quest").dataset.how = how || "";
-  $("lad").innerHTML = VIL.map((v, i) => `<li class="${i < Q.st ? "won" : i === Q.st ? "now" : ""}${i === QUEST - 1 ? " boss" : ""}" style="--c:${HERO[v].c}"><canvas width="32" height="32" data-face="${v}"></canvas><b>${HERO[v].name}</b><small>${i < Q.st ? "이겼어요" : i === Q.st ? "이번 상대" : i === QUEST - 1 ? "끝판왕" : `${i + 1}번째`}</small></li>`).join("");
+  $("lad-t").textContent = how === "win" ? `${josa(P.name, "을", "를")} 이겼어요!` : how === "lose" ? "아쉬워요. 다시 일어나요!" : st === QUEST - 1 ? "마지막 상대가 기다려요" : "우리나라를 지켜라"; $("s-quest").dataset.how = how || "";
+  $("lad").innerHTML = VIL.map((v, i) => `<li class="${i < Q.st ? "won" : i === Q.st ? "now" : ""}${i === QUEST - 1 ? " boss" : ""}" style="--c:${HERO[v].c}"><canvas width="32" height="32" data-face="${v}"></canvas><b>${nick(v)}</b><small>${HERO[v].when}</small></li>`).join("");
   $("lad-m").innerHTML = how === "win" ? `<b>기억할 한 줄</b> ${P.need}` : how === "lose" ? (Q.lose > 1 ? "이번에는 상대가 조금 약해져요. " : "") + "뒤쪽 화살표를 누르고 있으면 공격을 막을 수 있어요." : id === "ag" ? "AGI는 같은 공격을 외워요. 여러 가지 공격을 섞어서 써 봐요." : "";
   $("lad-a").style.setProperty("--c", me.c); $("lad-a").innerHTML = `<canvas width="${CW}" height="${CH}" data-pic="${Q.id}" data-alt="0" ${how === "win" ? 'data-pose="win"' : ""}></canvas><div><em>${LEVELS[Q.lv].n}</em><h3>${me.name}</h3><ul>${SKILL[Q.id].map((d, n) => `<li class="${n === 3 ? "u" : ""}">${d.name}<i>${CMDT[n]}</i></li>`).join("")}</ul></div>`;
-  $("lad-b").style.setProperty("--c", H.c); $("lad-b").innerHTML = `<canvas width="${CW}" height="${CH}" data-pic="${id}" data-alt="0" class="mir"></canvas><div><em>${H.era} · ${H.years}</em><h3>${H.name}</h3><p class="t">${H.title}</p><q>${H.say}</q><p>${H.bio}</p></div>`;
+  $("lad-b").style.setProperty("--c", H.c); $("lad-b").innerHTML = `<canvas width="${CW}" height="${CH}" data-pic="${id}" data-alt="0" class="mir"></canvas><div><em>${H.era} · ${H.years}</em><h3>${H.name}${isRival(Q.id, id) ? "<mark>숙적</mark>" : ""}</h3><p class="t">${H.title}</p><q>${H.say}</q><p>${H.bio}</p></div>`;
   $("lad-go").textContent = how === "lose" ? "다시 도전" : st === QUEST - 1 ? "끝판왕에게 도전" : "대결하러 가기"; show("quest"); paintFaces(); paintPics(); const c = document.querySelector("#lad .now"); if (c) $("lad").scrollLeft = c.offsetLeft - $("lad").clientWidth / 2 + 40;
 }
 function questStart() { G.quest = { id: IDS[G.pick[0]], lv: Math.max(1, G.lv), st: 0, lose: 0 }; saveQuest(); demo(true); drawQuest(); }

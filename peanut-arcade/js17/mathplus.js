@@ -1,6 +1,6 @@
 "use strict";
 /* ───── 수학: 변화와 관계 · 도형과 측정 · 자료와 가능성 ───── 문제는 그때그때 새로 만든다. 단계는 학년 */
-const MC = ["#ff8a6b", "#5bc4f0", "#ffd23f", "#8fd45a", "#c9a7f5", "#ff9ec1"], line2 = (c, L, w = 3, col = INK) => { c.strokeStyle = col; c.lineWidth = w; c.lineCap = "round"; c.beginPath(); c.moveTo(L[0], L[1]); c.lineTo(L[2], L[3]); c.stroke(); };
+const MC = ["#ff8a6b", "#5bc4f0", "#ffd23f", "#8fd45a", "#c9a7f5", "#ff9ec1"], line2 = (c, L, w = 3, col = INK) => { c.strokeStyle = col; c.lineWidth = w; c.lineCap = "round"; c.beginPath(); c.moveTo(L[0], L[1]); for (let i = 2; i < L.length; i += 2) c.lineTo(L[i], L[i + 1]); c.stroke(); };
 const path2 = (c, P, col, w = 3.5) => { c.beginPath(); P.forEach(([x, y], i) => i ? c.lineTo(x, y) : c.moveTo(x, y)); c.closePath(); if (col) { c.fillStyle = col; c.fill(); } if (w) { c.strokeStyle = INK; c.lineWidth = w; c.lineJoin = "round"; c.stroke(); } };
 const ngon = (n, x, y, r, a = -Math.PI / 2) => Array.from({length: n}, (_, i) => [x + Math.cos(a + i / n * Math.PI * 2) * r, y + Math.sin(a + i / n * Math.PI * 2) * r]);
 const NG = ["", "", "", "삼각형", "사각형", "오각형", "육각형", "칠각형", "팔각형"], uro = n => n + (/[036]$/.test(String(n)) ? "으로" : "로"), batchim = s => (s.charCodeAt(s.length - 1) - 44032) % 28 > 0;

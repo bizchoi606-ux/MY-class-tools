@@ -100,7 +100,7 @@ const cropStart = id => A => { const L = CROP[id][A.lv], D = BOX.deck(id + A.lv,
   g.update = dt => { T += dt; up(dt); }; return g; };
 const cropIcon = (bg, n) => c => { box(c, 0, 0, 96, 56, bg); disc(c, 48, 28, 25, "#eaf6ff", 3); c.save(); c.beginPath(); c.arc(48, 28, 23, 0, 7); c.clip(); picAt(c, n, 44, 34, .85); c.restore(); txt(c, "?", 84, 18, 20); };
 game({id: "crop", kind: 12, name: "조각 그림 맞히기", how: "그림의 작은 조각만 보이다가 조금씩 넓어져요. 빨리 맞힐수록 많이 풀 수 있어요. 75초예요.", keys: "1 2 3 4", levels: ["3·4학년 동물과 식물", "5·6학년 실험 도구"], fmt: v => v + "개", size: quizSize, icon: cropIcon("#8fd45a", "무당벌레"), start: cropStart("crop")});
-game({id: "cropk", kind: 11, name: "조각 유산 맞히기", how: "국가유산이나 이름난 곳의 작은 조각만 보이다가 조금씩 넓어져요. 빨리 맞힐수록 많이 풀 수 있어요. 75초예요.", keys: "1 2 3 4", levels: ["3·4학년 우리 국가유산", "5·6학년 세계의 이름난 곳"], fmt: v => v + "개", size: quizSize, icon: cropIcon("#ffc55c", "첨성대"), start: cropStart("cropk")});
+game({id: "cropk", kind: 11, name: "조각 유산 맞히기", how: "국가유산이나 이름난 곳의 작은 조각만 보이다가 조금씩 넓어져요. 빨리 맞힐수록 많이 풀 수 있어요. 75초예요.", keys: "1 2 3 4", levels: ["4학년 우리 국가유산", "6학년 세계의 이름난 곳"], fmt: v => v + "개", size: quizSize, icon: cropIcon("#ffc55c", "첨성대"), start: cropStart("cropk")});
 
 /* ───── 두 그림 한 낱말 ───── 낱말|그림|그림|뜻 */
 const DUO = ["눈사람|눈|사람|눈을 뭉쳐 사람처럼 만든 것\n꽃병|꽃|병|꽃을 꽂아 두는 병\n김밥|김|밥|김으로 밥을 말아 만든 음식\n비옷|비|옷|비가 올 때 입는 옷\n물개|물|개|바다에서 헤엄치는 동물\n벌집|벌|집|벌이 모여 사는 곳\n새집|새|집|새가 사는 집\n불꽃|불|꽃|불이 타며 피어오르는 것\n물병|물|병|물을 담는 병\n꽃게|꽃|게|바다에 사는 게\n꽃집|꽃|집|꽃을 파는 가게\n눈꽃|눈|꽃|나뭇가지에 꽃처럼 쌓인 눈",

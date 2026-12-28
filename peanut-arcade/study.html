@@ -1,13 +1,13 @@
 <!DOCTYPE html>
 <html lang="ko" data-site="study"><head><meta charset="utf-8">
 <title>땅콩 공부방</title>
-<meta name="claude:search" content="초등학교 1~6학년이 한 판씩 하며 배우는 도트 그래픽 학습 게임 80개 모음입니다. 첫 화면에서 학년을 고르면 모든 게임이 그 학년 문제로 바뀝니다. 과목은 교육과정 영역으로 나뉩니다. 국어(어휘, 문법, 듣기·읽기, 쓰기, 문학), 수학(수와 연산, 변화와 관계, 도형과 측정, 자료와 가능성), 사회(지리, 역사, 일반사회), 과학(운동과 에너지, 물질, 생명, 지구와 우주), 영어, 한자. 받아쓰기, 띄어쓰기, 시계 읽기, 그래프, 지도, 생물 카드가 있습니다. 1·2학년은 국어, 수학, 한자가 나옵니다. 틀린 문제는 다시 나오고 영역별 별을 보여 주는 보고서가 있습니다.">
+<meta name="claude:search" content="초등학교 1~6학년이 한 판씩 하며 배우는 도트 그래픽 학습 게임 121개 모음입니다. 첫 화면에서 학년을 고르면 모든 게임이 그 학년 문제로 바뀝니다. 과목은 교육과정 영역으로 나뉩니다. 국어(어휘, 문법, 듣기·읽기, 쓰기, 문학), 수학(수와 연산, 변화와 관계, 도형과 측정, 자료와 가능성), 사회(3~6학년 교과서 단원별 22개 단원), 과학(운동과 에너지, 물질, 생명, 지구와 우주), 영어, 한자. 받아쓰기, 띄어쓰기, 시계 읽기, 그래프, 지도, 생물 카드가 있습니다. 1·2학년은 국어, 수학, 한자가 나옵니다. 틀린 문제는 다시 나오고 영역별 별을 보여 주는 보고서가 있습니다.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="description" content="학년을 고르고 한 판씩 하며 배우는 학습 게임 80개. 국어, 수학, 사회, 과학, 영어, 한자. 틀린 문제는 다시 나와요.">
+<meta name="description" content="학년을 고르고 한 판씩 하며 배우는 학습 게임 121개. 국어, 수학, 사회, 과학, 영어, 한자. 틀린 문제는 다시 나와요.">
 <meta name="theme-color" content="#2a1b2e">
 <meta property="og:type" content="website">
 <meta property="og:title" content="땅콩 공부방">
-<meta property="og:description" content="한 판씩 하며 배우는 과목별 게임 80개가 있어요.">
+<meta property="og:description" content="한 판씩 하며 배우는 과목별 게임 121개가 있어요.">
 <link rel="icon" href="study-192.png">
 <link rel="apple-touch-icon" href="study-192.png">
 <link rel="manifest" href="manifest-study.json">
@@ -20,7 +20,7 @@
     <div class="hero-in">
       <div class="snds"></div>
       <h1>땅콩 공부방</h1>
-      <p>한 판씩 하다 보면 실력이 쑥쑥. 게임 80개가 있어요.</p>
+      <p>한 판씩 하다 보면 실력이 쑥쑥. 게임 121개가 있어요.</p>
       <div class="row">
         <button id="btnAny" class="btn main" type="button">아무거나 한 판</button>
         <a class="btn" href="#report">내 기록</a>
@@ -61,48 +61,54 @@
 </div>
 
 <!-- 게임을 더 넣을 때: js 폴더의 파일 안에서 game({...})을 하나 더 쓰면 목록에 저절로 나타납니다. -->
-<!-- 코드를 고쳐 올릴 때는 js16 폴더(또는 style11.css) 이름의 숫자를 하나 올린다. 기기에 남은 옛 파일과 새 파일이 섞이면 새 곡이 안 나오는 식으로 고장 난다 -->
-<script src="js16/core.js"></script>
-<script src="js16/sound.js"></script>
-<script src="js16/focus.js"></script>
-<script src="js16/brain.js"></script>
-<script src="js16/study.js"></script>
-<script src="js16/saybank.js"></script>
-<script src="js16/words.js"></script>
-<script src="js16/chain.js"></script>
-<script src="js16/write.js"></script>
-<script src="js16/pen.js"></script>
-<script src="js16/storybook.js"></script>
-<script src="js16/quotes.js"></script>
-<script src="js16/quote.js"></script>
-<script src="js16/letters.js"></script>
-<script src="js16/letter.js"></script>
-<script src="js16/dictbank.js"></script>
-<script src="js16/dictset.js"></script>
-<script src="js16/dictcoach.js"></script>
-<script src="js16/dictation.js"></script>
-<script src="js16/books.js"></script>
-<script src="js16/copy.js"></script>
-<script src="js16/reading.js"></script>
-<script src="js16/englishbank.js"></script>
-<script src="js16/english.js"></script>
-<script src="js16/hanjabank.js"></script>
-<script src="js16/hanjastroke.js"></script>
-<script src="js16/hanja.js"></script>
-<script src="js16/saying.js"></script>
-<script src="js16/mathgame.js"></script>
-<script src="js16/mathplus.js"></script>
-<script src="js16/lab.js"></script>
-<script src="js16/mathnum.js"></script>
-<script src="js16/mathspace.js"></script>
-<script src="js16/pics.js"></script>
-<script src="js16/englab.js"></script>
-<script src="js16/korea.js"></script>
-<script src="js16/social.js"></script>
-<script src="js16/socialplus.js"></script>
-<script src="js16/science.js"></script>
-<script src="js16/scienceplus.js"></script>
-<script src="js16/report.js"></script>
+<!-- 코드를 고쳐 올릴 때는 js17 폴더(또는 style11.css) 이름의 숫자를 하나 올린다. 기기에 남은 옛 파일과 새 파일이 섞이면 새 곡이 안 나오는 식으로 고장 난다 -->
+<script src="js17/core.js"></script>
+<script src="js17/sound.js"></script>
+<script src="js17/focus.js"></script>
+<script src="js17/brain.js"></script>
+<script src="js17/study.js"></script>
+<script src="js17/saybank.js"></script>
+<script src="js17/words.js"></script>
+<script src="js17/chain.js"></script>
+<script src="js17/write.js"></script>
+<script src="js17/pen.js"></script>
+<script src="js17/storybook.js"></script>
+<script src="js17/quotes.js"></script>
+<script src="js17/quote.js"></script>
+<script src="js17/letters.js"></script>
+<script src="js17/letter.js"></script>
+<script src="js17/dictbank.js"></script>
+<script src="js17/dictset.js"></script>
+<script src="js17/dictcoach.js"></script>
+<script src="js17/dictation.js"></script>
+<script src="js17/books.js"></script>
+<script src="js17/copy.js"></script>
+<script src="js17/reading.js"></script>
+<script src="js17/englishbank.js"></script>
+<script src="js17/english.js"></script>
+<script src="js17/hanjabank.js"></script>
+<script src="js17/hanjastroke.js"></script>
+<script src="js17/hanja.js"></script>
+<script src="js17/saying.js"></script>
+<script src="js17/mathgame.js"></script>
+<script src="js17/mathplus.js"></script>
+<script src="js17/lab.js"></script>
+<script src="js17/mathnum.js"></script>
+<script src="js17/mathspace.js"></script>
+<script src="js17/pics.js"></script>
+<script src="js17/mathmore.js"></script>
+<script src="js17/englab.js"></script>
+<script src="js17/korea.js"></script>
+<script src="js17/social.js"></script>
+<script src="js17/socialplus.js"></script>
+<script src="js17/worldmap.js"></script>
+<script src="js17/soc.js"></script>
+<script src="js17/soc34.js"></script>
+<script src="js17/soc5.js"></script>
+<script src="js17/soc6.js"></script>
+<script src="js17/science.js"></script>
+<script src="js17/scienceplus.js"></script>
+<script src="js17/report.js"></script>
 <script>const CUP = {on: () => null, leave() {}, open() {}, win() {}}; /* 토너먼트는 오락실에만 있다 */</script>
-<script src="js16/shell.js"></script>
+<script src="js17/shell.js"></script>
 </body></html>

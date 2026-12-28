@@ -24,6 +24,10 @@ const GOAL = {
   worm: [65, 80, 92], tower: [5, 9, 14], juice: [5, 9, 14], turn: [5, 10, 16], gate: [15, 28, 40], range: [15, 28, 40], mirror: [2, 4, 7], net: [6, 11, 16], cube: [4, 7, 11], wheel: [65, 80, 92],
   crop: [6, 11, 16], cropk: [6, 11, 16], duo: [5, 9, 14], abcdoku: [10, 22, 36], phonics: [9, 17, 26],
   sorter: [15, 28, 40], steps: [3, 6, 9], sciox: [6, 11, 16],
+  town: [7, 13, 19], dig: [6, 11, 16], timeword: [3, 6, 9], change: [12, 20, 28], culture: [24, 17, 13], beacon: [5, 9, 13], season: [12, 20, 28], climb: [6, 11, 17], museum: [12, 20, 28], choice: [5, 9, 14], truck: [4, 7, 11], talk: [6, 10, 14], solve: [3, 5, 8], land: [7, 13, 19],
+  terrain: [8, 15, 22], dokdo: [6, 11, 16], weather: [7, 13, 19], hundred: [60, 80, 92], rescue: [6, 11, 16], prehist: [12, 20, 28], flag: [7, 13, 19], joseon: [12, 20, 28], hanyang: [7, 13, 19], indep: [5, 9, 14],
+  train: [2, 4, 7], factory: [11, 18, 26], elect: [6, 10, 15], media: [5, 9, 13], world: [7, 13, 19], zone: [6, 11, 16], landform: [11, 18, 26], market: [65, 82, 95], trade: [7, 13, 19], earth: [35, 50, 65],
+  compare: [10, 18, 27], tidy: [4, 7, 11], cal: [8, 15, 23], share: [5, 9, 14], rail: [9, 16, 24], fence: [4, 7, 11], gift: [3, 5, 8],
   shop: [12000, 25000, 42000], kart: [65, 56, 49], sky: [500, 2000, 5000], dash: [1500, 3000, 4500]
 };
 const isNum = v => typeof v === "number" && isFinite(v);
@@ -51,7 +55,7 @@ function analyze() {
   });
   R.stars = R.games.reduce((a, o) => a + o.stars, 0); R.max = solo.length * 3;
   R.kinds = KINDS.map(([name], k) => { const l = R.games.filter(o => o.d.kind === k), did = l.filter(o => o.best !== null); return {name, k, l, did: did.length, stars: l.reduce((a, o) => a + o.stars, 0), max: l.length * 3, avg: did.length ? avg(did.map(o => o.stars)) : 0}; }).filter(x => x.l.length); if (STUDY) R.kinds.sort((a, b) => SHOW.indexOf(a.k) - SHOW.indexOf(b.k));
-  if (STUDY) R.kinds.forEach(x => x.areas = AREAS[x.k].map((name, i) => { const l = x.l.filter(o => SPOT[o.d.id][0] === i); return {name, l, stars: l.reduce((a, o) => a + o.stars, 0), max: l.length * 3}; }).filter(a => a.l.length));
+  if (STUDY) R.kinds.forEach(x => x.areas = areasOf(x.k, x.l.map(o => o.d)).map(r => { const name = r.a, l = x.l.filter(o => r.l.some(e => e[0] === o.d)); return {name, l, stars: l.reduce((a, o) => a + o.stars, 0), max: l.length * 3}; }).filter(a => a.l.length));
   /* 강한 영역: 두 게임 이상 해 보고, 한 게임에 별이 평균 1개는 넘은 곳 */
   const can = R.kinds.filter(x => x.did >= 2 && x.avg >= 1).sort((a, b) => b.avg - a.avg); R.strong = can.filter(x => x.avg === can[0].avg).slice(0, 2);
   R.grow = R.games.filter(o => o.up >= 5).sort((a, b) => b.up - a.up).slice(0, 3); R.fresh = R.kinds.filter(x => !x.did); R.weak = R.kinds.filter(x => x.did >= 2 && !R.strong.includes(x)).sort((a, b) => a.avg - b.avg)[0];

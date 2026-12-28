@@ -20,6 +20,9 @@ const GOAL = {
   kmap: [120000, 75000, 45000], history: [3, 6, 9], capital: [8, 14, 20],
   read: [5, 9, 13], spacing: [4, 8, 13], etalk: [6, 12, 18], shape: [6, 12, 18], clock: [6, 11, 16], angle: [70, 85, 95], pattern: [6, 11, 17], magicbox: [4, 8, 13], graph: [6, 11, 16], luckybag: [6, 11, 16],
   mapread: [6, 12, 18], relic: [24, 17, 13], civic: [5, 9, 13], ssort: [15, 28, 40], slab: [5, 9, 13], bio: [24, 17, 13], skynet: [10, 18, 27], power: [6, 12, 18],
+  shell: [6, 11, 17], line: [3, 6, 10], shop3: [4, 7, 11], pack: [4, 7, 11], brick: [4, 8, 13], order: [4, 8, 12], hunt: [2, 4, 7], point: [7, 13, 19], flipdiv: [4, 8, 12], ratio: [4, 7, 11], mean: [4, 7, 11],
+  worm: [65, 80, 92], tower: [5, 9, 14], juice: [5, 9, 14], turn: [5, 10, 16], gate: [15, 28, 40], range: [15, 28, 40], mirror: [2, 4, 7], net: [6, 11, 16], cube: [4, 7, 11], wheel: [65, 80, 92],
+  crop: [6, 11, 16], cropk: [6, 11, 16], duo: [5, 9, 14], abcdoku: [10, 22, 36], phonics: [9, 17, 26],
   sorter: [15, 28, 40], steps: [3, 6, 9], sciox: [6, 11, 16],
   shop: [12000, 25000, 42000], kart: [65, 56, 49], sky: [500, 2000, 5000], dash: [1500, 3000, 4500]
 };
@@ -28,7 +31,6 @@ const starsOf = (d, v) => isNum(v) && GOAL[d.id] ? GOAL[d.id].filter(x => d.low 
 const nextGoal = (d, v) => (GOAL[d.id] || [])[starsOf(d, v)];
 const starRow = n => `<span class="stars" role="img" aria-label="별 ${n}개">${[0, 1, 2].map(i => `<i class="${i < n ? "on" : ""}"></i>`).join("")}</span>`;
 /* 받침에 맞는 조사: josa("18층", "으로", "로") */
-const josa = (s, a, b) => { const k = (s.charCodeAt(s.length - 1) - 44032) % 28; return s + (k > 0 && !(a === "으로" && k === 8) ? a : b); };
 const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 { /* 별 그림을 CSS에서 쓰게 한다 */ document.documentElement.style.setProperty("--star", `url(${SPR.star.toDataURL()})`); }
 

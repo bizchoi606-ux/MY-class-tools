@@ -1,6 +1,6 @@
 "use strict";
 /* ───── 한자 ───── 자료는 hanjabank.js, 획은 hanjastroke.js */
-const HGRADE = ["첫걸음 50자", "기초 100자", "도약 150자"], hj = lv => HJ[clamp(lv, 0, 2)];
+const HGRADE = ["9급 50자", "8급 100자", "7급 150자", "6급 150자", "5급 150자"], hj = lv => HJ[clamp(lv, 0, 4)];
 
 game({id: "hcatch", kind: 9, name: "한자 낚시", how: "뜻과 소리를 보고 알맞은 한자를 단 물고기를 잡아요. 틀린 한자는 다음에 다시 나와요. 60초예요.", keys: "1 2 3 4 5", levels: HGRADE, fmt: v => v + "개", size: catchSize,
   icon(c) { sea(c, 96, 56, 14, 2, 10); [["水", 32, 24, "#8fd0ff"], ["山", 64, 40, "#7ed67e"]].forEach(([s, x, y, k]) => { c.fillStyle = k; c.beginPath(); c.moveTo(x - 14, y); c.lineTo(x - 25, y - 9); c.lineTo(x - 25, y + 9); c.fill(); box(c, x - 17, y - 11, 34, 22, k, 2); fitTxt(c, s, x, y + 1, 30, 17, INK, HANF); }); },
@@ -11,7 +11,7 @@ game({id: "hpair", kind: 9, name: "한자 짝 카드", how: "한자 카드와 �
   start: A => flips(A, {list: hj(A.lv), title: "한자와 뜻을 짝지어요", bg: "#b48ae8", back: "#ffd23f", big: 42, font: HANF})});
 
 /* 획순 쓰기: 손으로 그은 획을 가운데 선과 견준다 */
-game({id: "hwrite", kind: 9, name: "획순대로 한자 쓰기", how: "손가락이나 펜으로 획을 차례대로 그어요. 한 글자를 보고 한 번, 외워서 한 번 써요. 다섯 글자예요.", keys: "마우스로 그어요", music: "cozy", levels: HGRADE.slice(0, 2), fmt: v => v + "점", size: (w, h) => wide(w, h) ? [620, 420] : [360, 520],
+game({id: "hwrite", kind: 9, name: "획순대로 한자 쓰기", how: "손가락이나 펜으로 획을 차례대로 그어요. 한 글자를 보고 한 번, 외워서 한 번 써요. 다섯 글자예요.", keys: "마우스로 그어요", music: "cozy", levels: HGRADE.slice(0, 3).map(s => s.slice(0, 2)), fmt: v => v + "점", size: (w, h) => wide(w, h) ? [620, 420] : [360, 520],
   icon(c) { box(c, 0, 0, 96, 56, "#ffe59a"); box(c, 26, 6, 44, 44, PAPER, 2); c.strokeStyle = "#f2b8a8"; c.lineWidth = 1; c.beginPath(); c.moveTo(48, 8); c.lineTo(48, 48); c.moveTo(28, 28); c.lineTo(68, 28); c.stroke(); fitTxt(c, "人", 48, 30, 40, 34, INK, HANF); disc(c, 38, 14, 5, CORAL); txt(c, "1", 38, 14.5, 7, "#fff"); },
   start(A) {
     const own = hj(A.lv).map(q => q[0]), L = STROKES.filter(q => own.includes(q[0])), D = BOX.deck("hw" + A.lv, L, q => q[0]), NQ = 5, seen = new Set(), Q = []; while (Q.length < NQ) { const q = D.next(); if (!seen.has(q[0])) { seen.add(q[0]); Q.push(q); } }
@@ -38,6 +38,6 @@ game({id: "hwrite", kind: 9, name: "획순대로 한자 쓰기", how: "손가락
   }});
 
 /* 뜻을 보고 한자를 이어 낱말 만들기 */
-game({id: "hbuild", kind: 9, name: "한자로 낱말 만들기", how: "뜻을 읽고 한자 카드를 차례대로 골라 교과서 낱말을 만들어요. 틀리면 3초가 줄어요. 90초예요.", keys: "1부터 6까지", levels: ["쉬운 낱말", "교과서 낱말"], fmt: v => v + "개", size: () => [360, 500],
+game({id: "hbuild", kind: 9, name: "한자로 낱말 만들기", how: "뜻을 읽고 한자 카드를 차례대로 골라 교과서 낱말을 만들어요. 틀리면 3초가 줄어요. 90초예요.", keys: "1부터 6까지", levels: ["9·8급", "7·6급", "5급", "교과서 낱말"], fmt: v => v + "개", size: () => [360, 500],
   icon(c) { box(c, 0, 0, 96, 56, "#7ee0d5"); [["水", "물 수"], ["中", "가운데 중"]].forEach(([s, m], i) => { box(c, 10 + i * 40, 6, 36, 44, i ? "#ffd23f" : PAPER, 2); fitTxt(c, s, 28 + i * 40, 24, 30, 24, INK, HANF); fitTxt(c, m, 28 + i * 40, 42, 32, 8); }); },
   start: A => builder(A, {name: "hb", list: HW[A.lv], time: 90, bg: ["#7ee0d5", "#c4f3ec"], sound: s => HN[s]})});

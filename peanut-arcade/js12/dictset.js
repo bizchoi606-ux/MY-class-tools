@@ -1,16 +1,17 @@
 "use strict";
 /* ───── 직접 낸 받아쓰기 문제 ─────
-   이 기기에만 저장된다: {b: {학년이나 문제 열쇠: 최고 점수}, s: [{id, t 제목, q [[문장, 도움말]], in 코드로 받은 것이면 1}], d 쓰던 문제 [제목, 글, 고치던 id]}
+   이 기기에만 저장된다: {b: {학년이나 문제 열쇠: 최고 점수}, s: [{id, t 제목, q [[문장, 도움말]], in 코드로 받은 것이면 1}], d 쓰던 문제 [제목, 글, 고치던 id],
+   k {갈래: 최근 맞고 틀림 "1011"}, w 틀린 문장 [[문장, 눈여겨볼 말, 도움말, 갈래]], o {n 문장 수, pen 펜으로 쓰면 1, g 마지막 학년}}
    다른 기기로는 문제 코드를 붙여 넣어 옮긴다 */
-const DSK = "peanut-arcade:dict", DMAX = 20, DLEN = 60;
+const DSK = "peanut-arcade:dict", DMAX = 50, DLEN = 60;
 const DSET = {
-  b: {}, s: [], d: null,
+  b: {}, s: [], d: null, k: {}, w: [], o: {n: 20, pen: 0, g: 0},
   tidy(o, id) { if (!o || typeof o.t !== "string" || !Array.isArray(o.q)) return null; const q = o.q.filter(r => Array.isArray(r) && typeof r[0] === "string" && plain(r[0])).slice(0, DMAX).map(r => [r[0].slice(0, DLEN), typeof r[1] === "string" ? r[1].slice(0, 80) : ""]); return q.length ? {id: id || String(o.id), t: o.t.slice(0, 20) || "받아쓰기", q, in: o.in ? 1 : 0} : null; },
-  load() { this.b = {}; this.s = []; this.d = null; try { const d = JSON.parse(localStorage.getItem(DSK)) || {}; for (const k in d.b || {}) if (isNum(d.b[k])) this.b[k] = clamp(d.b[k], 0, 100); if (Array.isArray(d.s)) this.s = d.s.map(o => this.tidy(o)).filter(Boolean).slice(0, 40); if (Array.isArray(d.d) && typeof d.d[0] === "string" && typeof d.d[1] === "string") this.d = d.d.slice(0, 3); } catch (e) {} },
-  save() { try { localStorage.setItem(DSK, JSON.stringify({b: this.b, s: this.s, d: this.d})); return true; } catch (e) { return false; } },
+  load() { this.b = {}; this.s = []; this.d = null; this.k = {}; this.w = []; this.o = {n: 20, pen: 0, g: 0}; try { const d = JSON.parse(localStorage.getItem(DSK)) || {}; for (const k in d.b || {}) if (isNum(d.b[k])) this.b[k] = clamp(d.b[k], 0, 100); if (Array.isArray(d.s)) this.s = d.s.map(o => this.tidy(o)).filter(Boolean).slice(0, 40); if (Array.isArray(d.d) && typeof d.d[0] === "string" && typeof d.d[1] === "string") this.d = d.d.slice(0, 3); for (const k in d.k || {}) if (typeof d.k[k] === "string" && /^[01]{1,20}$/.test(d.k[k])) this.k[k] = d.k[k]; if (Array.isArray(d.w)) this.w = d.w.filter(r => Array.isArray(r) && r.length === 4 && r.every(x => typeof x === "string") && plain(r[0])).slice(0, 40); const o = d.o || {}; if ([10, 20, 30].includes(o.n)) this.o.n = o.n; this.o.pen = o.pen ? 1 : 0; if (isNum(o.g)) this.o.g = clamp(Math.floor(o.g), 0, 5); } catch (e) {} },
+  save() { try { localStorage.setItem(DSK, JSON.stringify({b: this.b, s: this.s, d: this.d, k: this.k, w: this.w, o: this.o})); return true; } catch (e) { return false; } },
   best(k, v) { if (!(this.b[k] >= v)) { this.b[k] = v; this.save(); } },
   /* 기록만 지운다. 낸 문제는 남긴다 */
-  forget() { this.b = {}; this.save(); },
+  forget() { this.b = {}; this.k = {}; this.w = []; this.save(); },
   put(o) { const i = this.s.findIndex(x => x.id === o.id); if (i < 0) this.s.unshift(o); else { this.s[i] = o; delete this.b[o.id]; } return this.save(); },
   drop(id) { this.s = this.s.filter(x => x.id !== id); delete this.b[id]; this.save(); },
   /* 여러 줄 글을 문제로. 앞 번호는 떼고, / 뒤는 도움말로 본다 */

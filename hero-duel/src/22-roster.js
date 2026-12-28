@@ -57,7 +57,7 @@ const HERO = {
   lm: { name: "이승만", years: "1875~1965년", title: "대한민국 첫 대통령", line: "글과 외교로 싸우는 원거리형", c: "#8fb4e8", bio: "미국에서 외교로 독립운동을 했고, 1948년에 대한민국의 첫 대통령이 되었어요.", note: "정부를 세우고 농지 개혁을 했지만, 헌법을 고쳐 오래 집권했고 1960년 부정 선거로 4·19 혁명이 일어나 물러났어요. 공과 잘못을 함께 살펴봐요.",
     quiz: [["1948년 5월 10일에 우리나라에서 처음 치른 것은 무엇일까요?", ["국회의원을 뽑는 총선거", "서울 올림픽", "과거 시험"]], ["1960년에 부정 선거에 맞서 학생과 시민이 일으킨 것은 무엇일까요?", ["4·19 혁명", "3·1 운동", "동학 농민 운동"]]] },
 };
-const IDS = ERAS.flatMap(e => e[1]), eraOf = id => ERAS.find(e => e[1].includes(id))[0], TINT = Object.fromEntries(IDS.map(i => [i, hex(HERO[i].c)]));
+const IDS = ERAS.flatMap(e => e[1]), eraOf = id => (ERAS.find(e => e[1].includes(id)) || [HERO[id].era])[0], TINT = Object.fromEntries(IDS.map(i => [i, hex(HERO[i].c)]));
 /* 화면 버튼에 쓰는 짧은 이름 */
 const SHORT = {
   ej: ["거짓\n후퇴", "시", "적진", "살수\n대첩"], gg: ["흥화진", "낙성", "나성", "귀주\n대첩"], jy: ["활자", "혼천의", "관노", "자격루"], ss: ["초충도", "닭", "대관령", "포도"], aj: ["의병", "학교", "맹세", "하얼빈"],

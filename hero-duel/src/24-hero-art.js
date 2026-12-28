@@ -91,6 +91,7 @@ function drawFace(b, x, y, P, L) {
   [[7, 20], [6, 20], [6, 20], [6, 20], [6, 20], [6, 20], [6, 20], [6, 19], [7, 18], [8, 17], [10, 15]].forEach(([a, c], i) => R0(a, c, 14 + i, i ? P.S : P.s)); R0(9, 16, 23, P.S); b.set(x + 6, y + 19, P.s); b.set(x + 14, y + 20, P.s); b.set(x + 8, y + 20, P.P); b.set(x + 19, y + 20, P.P);
   if (!L.lady) { R0(8, 11, 16, B); R0(16, 19, 16, B); } else { R0(9, 11, 15, P.b); R0(16, 18, 15, P.b); }
   b.rect(x + 6, y + 14, 2, bd === "none" ? 2 : 4, B); b.rect(x + 13, y + 23, 2, 1, P.m); if (L.lady) { b.rect(x + 12, y + 22, 3, 1, P.m); b.rect(x + 13, y + 23, 2, 1, P.s); }
+  if (bd === "tooth") { b.rect(x + 13, y + 20, 3, 2, B); b.rect(x + 13, y + 22, 3, 1, P.S); b.rect(x + 12, y + 23, 4, 1, P.m); }
   if (bd === "goatee" || bd === "must") { R0(10, 17, 22, B); b.set(x + 13, y + 22, P.b); if (bd === "goatee") { R0(11, 16, 24, B); R0(12, 15, 25, B); R0(13, 14, 26, B); } else { b.set(x + 9, y + 23, B); b.set(x + 18, y + 23, B); } }
   if (bd === "full" || bd === "long" || bd === "white") { b.rect(x + 6, y + 18, 1, 4, B); R0(6, 7, 22, B); R0(10, 16, 22, B); R0(6, 10, 23, B); R0(16, 19, 23, B); R0(7, 18, 24, B); R0(8, 17, 25, B); R0(10, 15, 26, B); R0(11, 14, 27, B); for (let i = 0; i < 3; i++) b.set(x + 10 + i * 2, y + 25, P.b); if (bd !== "full") { R0(11, 14, 28, B); R0(12, 14, 29, B); R0(12, 13, 30, P.b); if (bd === "long") { R0(12, 13, 31, B); b.set(x + 13, y + 32, B); } } }
   if (bd === "big") { b.rect(x + 5, y + 17, 2, 6, B); R0(9, 17, 21, B); R0(6, 11, 22, B); R0(15, 19, 22, B); R0(5, 11, 23, B); R0(16, 20, 23, B); R0(5, 20, 24, B); R0(6, 19, 25, B); R0(7, 18, 26, B); R0(9, 16, 27, B); b.set(x + 10, y + 28, B); b.set(x + 13, y + 28, B); b.set(x + 15, y + 28, B); for (let i = 0; i < 5; i++) b.set(x + 7 + i * 3, y + 25, P.b); R0(8, 11, 16, B); R0(8, 11, 15, B); R0(16, 19, 15, B); }
@@ -123,7 +124,8 @@ const GEAR = {
   fedora(b, x, y, P) { const F = ramp("#a08a78", "#6c5a50", "#3e322e"); b.rect(x + 4, y + 12, 4, 7, P.hair[0]); b.rect(x + 4, y + 13, 1, 6, P.hair[2]); b.rect(x + 20, y + 13, 1, 3, P.hair[0]); b.poly([[x + 7, y + 1], [x + 12, y + 3], [x + 18, y + 1], [x + 20, y + 11], [x + 5, y + 11]], F); b.rect(x + 5, y + 8, 16, 3, INKC[1]); b.ell(x + 13, y + 12, 13, 2, F); },
 };
 function drawHead(b, x, y, P, L, f) {
-  if (L.gear === "girl" || L.gear === "jjok" || L.gear === "crew" || L.gear === "silla") GEAR[L.gear](b, x, y, P, L, f); drawFace(b, x, y, P, L); if (L.gear === "girl" || L.gear === "jjok") { b.rect(x + 6, y + 14, 6, 1, P.hair[1]); b.rect(x + 6, y + 15, 3, 1, P.hair[1]); b.rect(x + 16, y + 14, 5, 1, P.hair[1]); b.rect(x + 19, y + 15, 2, 2, P.hair[1]); } else if (L.gear === "crew") b.rect(x + 7, y + 14, 13, 1, P.S); else if (L.gear === "silla") { b.rect(x + 4, y + 9, 18, 1, GLD[0]); b.rect(x + 5, y + 14, 3, 7, P.hair[1]); b.set(x + 5, y + 21, JADE); } else GEAR[L.gear](b, x, y, P, L, f);
+  if (L.gear === "core") { drawCore(b, x, y, P, f); return; }
+  if (L.gear === "girl" || L.gear === "jjok" || L.gear === "crew" || L.gear === "silla" || L.gear === "parted" || L.gear === "sidepart") GEAR[L.gear](b, x, y, P, L, f); drawFace(b, x, y, P, L); if (L.gear === "girl" || L.gear === "jjok") { b.rect(x + 6, y + 14, 6, 1, P.hair[1]); b.rect(x + 6, y + 15, 3, 1, P.hair[1]); b.rect(x + 16, y + 14, 5, 1, P.hair[1]); b.rect(x + 19, y + 15, 2, 2, P.hair[1]); } else if (L.gear === "crew" || L.gear === "parted" || L.gear === "sidepart") b.rect(x + 7, y + 14, 13, 1, P.S); else if (L.gear === "silla") { b.rect(x + 4, y + 9, 18, 1, GLD[0]); b.rect(x + 5, y + 14, 3, 7, P.hair[1]); b.set(x + 5, y + 21, JADE); } else GEAR[L.gear](b, x, y, P, L, f);
   eyes(b, x, y, f.eye, P, L);
 }
 function flowTail(b, x, y, n, step, w0, w1, r, f, ph) { // 바람에 날리는 천: 마디를 이어 넓은 띠로 칠하고 주름과 톱니 끝을 넣어요
@@ -150,16 +152,19 @@ const WPN = { // h 손 자리, d 무기 방향
 };
 const CRIMR = ramp("#ff7a5a", "#d8322e", "#8a1626");
 function drawHero(b, f) {
-  const L = LOOK[f.id], P = pals[f.id][f.alt], p = f.pose, bob = f.calm ? Math.round(Math.sin(f.t * 0.07) * 0.8) : 0, cr = p.cr + bob * 0.5, by = L.body, C = P.coat, T = P.trim;
+  const L = LOOK[f.id], P = pals[f.id][f.alt], p = f.pose, bob = f.calm ? Math.round(Math.sin(f.t * 0.07) * 0.8) : 0, cr = p.cr + bob * 0.5, by = L.body, C = P.coat, T = P.trim, bot = by === "robot", SK = bot ? P.coat : SKIN;
   const hip = [CX, BASE - 12 + cr], sh = [CX + p.ln * 0.7, BASE - 25 + cr + bob * 0.4], hx = Math.round(CX - 12 + p.ln + p.hd), hy = Math.round(sh[1] - 25 + bob * 0.4 + Math.max(0, p.hd));
   const F1 = [CX + p.l1[0], BASE - 2 + p.l1[1]], F2 = [CX + p.l2[0], BASE - 2 + p.l2[1]]; b.clear();
   const arm = (o, a, e, u, l, r0, r1, col) => { const d1 = dir(a), d2 = dir(e), m = [o[0] + d1[0] * u, o[1] + d1[1] * u], h = [m[0] + d2[0] * l, m[1] + d2[1] * l]; b.cap(...o, ...m, r0, r0, col); b.cap(...m, ...h, r0, r1, col); return h; };
   const o1 = [sh[0] - 4, sh[1] + 2], o2 = [sh[0] + 5, sh[1] + 2], legs = c => { for (const F of [F2, F1]) { b.cap(hip[0] + (F === F1 ? 2 : -2), hip[1], F[0], F[1] - 1, 3, 2.4, c); b.ell(F[0] + 1.4, F[1], 3.6, 2, BOOT); } };
   if (P.cape) flowTail(b, sh[0] - 2, sh[1], 7, 3.7, 3.5, by === "armor" ? 8 : 6.4, P.cape, f, 0);
-  if (by === "armor" || by === "suit") {
-    const h2 = arm(o2, p.bf, p.be, 5, 5, 2.4, 2, C); b.ell(...h2, 1.8, 1.8, SKIN); legs(by === "suit" ? C : BOOT);
-    const w = (F1[0] - F2[0]) * 0.18, lo = by === "suit" ? 1 : 6; b.poly([[sh[0] - 6, sh[1] - 1], [sh[0] + 6, sh[1] - 1], [hip[0] + 7 + w * (lo > 2), hip[1] + lo], [hip[0] - 7 - w * (lo > 2), hip[1] + lo]], C);
-    if (by === "suit") { b.poly([[sh[0], sh[1] - 1], [sh[0] + 6, sh[1] - 1], [sh[0] + 3.5, sh[1] + 7]], WHT[0]); b.cap(sh[0] + 3, sh[1] + 1, sh[0] + 3.5, sh[1] + 7, 0.6, 1, T); b.cap(sh[0] - 1, sh[1], sh[0] + 3, sh[1] + 8, 0.7, 0.7, C[2]); b.set(hip[0] + 3, hip[1] - 3, P.G); b.set(hip[0] + 3, hip[1], P.G); }
+  if (by === "armor" || by === "suit" || bot) {
+    const h2 = arm(o2, p.bf, p.be, 5, 5, 2.4, 2, bot ? C[2] : C); b.ell(...h2, 1.8, 1.8, SK); legs(by === "suit" ? C : bot ? P.cape : BOOT);
+    const w = (F1[0] - F2[0]) * 0.18, lo = by === "suit" ? (L.tunic ? 4 : 1) : bot ? 0 : 6; b.poly([[sh[0] - 6, sh[1] - 1], [sh[0] + 6, sh[1] - 1], [hip[0] + 7 + w * (lo > 2), hip[1] + lo], [hip[0] - 7 - w * (lo > 2), hip[1] + lo]], C);
+    if (bot) { // 가슴에서 빛이 뛰어요
+      const cx = Math.round(sh[0]) + 2, cy = Math.round(sh[1]) + 6, r = 3.2 + Math.sin(f.t * 0.12) * 0.6; b.poly([[hip[0] - 5, hip[1] - 4], [hip[0] + 5, hip[1] - 4], [hip[0] + 6, hip[1] + 2], [hip[0] - 6, hip[1] + 2]], P.cape); b.ell(cx, cy, 5, 5, P.cape); b.ell(cx, cy, r, r, T); b.ell(cx, cy, 1.4, 1.4, WHT[0]); b.cap(sh[0] - 5, sh[1] + 1, sh[0] - 4, hip[1] - 5, 0.5, 0.5, T[0]); for (const F of [F1, F2]) { b.rect(F[0] - 2, F[1] - 6, 5, 1, T[0]); }
+    } else if (by === "suit" && L.tunic) { b.rect(Math.round(sh[0]) - 2, sh[1] - 1, 7, 2, C[2]); b.cap(sh[0] + 2, sh[1] + 1, hip[0] + 2, hip[1] + 3, 0.4, 0.4, C[2]); for (let j = 0; j < 4; j++) b.set(lerp(sh[0], hip[0], j / 3.4) + 4, sh[1] + 3 + j * 4, P.G); b.rect(hip[0] - 7, hip[1] - 3, 14, 2, INKC[1]); b.rect(hip[0] + 1, hip[1] - 3, 3, 2, P.G); b.cap(sh[0] - 5, sh[1] - 1, sh[0] - 1, sh[1] - 1, 0.8, 0.8, T); }
+    else if (by === "suit") { b.poly([[sh[0], sh[1] - 1], [sh[0] + 6, sh[1] - 1], [sh[0] + 3.5, sh[1] + 7]], WHT[0]); b.cap(sh[0] + 3, sh[1] + 1, sh[0] + 3.5, sh[1] + 7, 0.6, 1, T); b.cap(sh[0] - 1, sh[1], sh[0] + 3, sh[1] + 8, 0.7, 0.7, C[2]); b.set(hip[0] + 3, hip[1] - 3, P.G); b.set(hip[0] + 3, hip[1], P.G); }
     else {
       b.poly([[hip[0] - 7 - w, hip[1] + 5], [hip[0] + 7 + w, hip[1] + 5], [hip[0] + 7.5 + w, hip[1] + 7], [hip[0] - 7.5 - w, hip[1] + 7]], T);
       if (L.scale) { for (let j = 0; j < 9; j++) for (let i = 0; i < 6; i++) { const X = lerp(sh[0], hip[0], j / 9) - 6 + i * 2.4 + (j % 2) * 1.2; b.set(X, sh[1] + 1 + j * 2, C[0]); b.set(X, sh[1] + 2 + j * 2, C[2]); } } else for (let j = 0; j < 4; j++) for (let i = 0; i < 3; i++) b.set(lerp(sh[0], hip[0], j / 3.4) - 3 + i * 4 - (j % 2) * 2 + 1, sh[1] + 4 + j * 4, P.G);
@@ -167,7 +172,7 @@ function drawHero(b, f) {
     }
     drawHead(b, hx, hy, P, L, f);
     if (f.armed !== false) { const a = dir(p.af), e = dir(p.ae); WPN[L.wpn](b, [o1[0] + a[0] * 5 + e[0] * 5, o1[1] + a[1] * 5 + e[1] * 5], wdir(L, p), P, f); }
-    const h1 = arm(o1, p.af, p.ae, 5, 5, 2.8, 2.2, C); if (by === "armor") { b.ell(sh[0] - 4, sh[1] + 1, 3.6, 3, T); b.set(sh[0] - 5, sh[1], P.G); b.set(sh[0] - 3, sh[1], P.G); } else b.cap(h1[0] - dir(p.ae)[0], h1[1] - dir(p.ae)[1], ...h1, 2, 2, WHT); b.ell(...h1, 2, 2, SKIN);
+    const h1 = arm(o1, p.af, p.ae, 5, 5, 2.8, 2.2, C); if (bot) { b.ell(sh[0] - 4, sh[1] + 1, 4, 3.4, C); b.set(sh[0] - 5, sh[1] + 1, T[0]); b.set(sh[0] - 4, sh[1] + 1, T[0]); } else if (by === "armor") { b.ell(sh[0] - 4, sh[1] + 1, 3.6, 3, T); b.set(sh[0] - 5, sh[1], P.G); b.set(sh[0] - 3, sh[1], P.G); } else b.cap(h1[0] - dir(p.ae)[0], h1[1] - dir(p.ae)[1], ...h1, 2, 2, L.tunic ? C : WHT); b.ell(...h1, 2, 2, SK);
   } else if (by === "girl") { // 흰 저고리와 검은 치마, 땋은 머리
     if (!L.bun) flowTail(b, hx + 5, hy + 18, 6, 3.2, 1.6, 1.2, P.hair, f, 0.6); const h2 = arm(o2, p.bf, p.be, 5, 5, 2.6, 2.8, C); b.ell(...h2, 1.8, 1.8, SKIN); for (const F of [F2, F1]) { b.cap(hip[0], hip[1], F[0], F[1], 1.8, 1.5, WHT); b.ell(F[0] + 1.2, F[1], 3, 1.8, BOOT); }
     const w = Math.abs(F1[0] - F2[0]) * 0.2, s = Math.sin(f.t * 0.1) - f.flow * 2.4; b.poly([[sh[0] - 5, sh[1] + 6], [sh[0] + 5, sh[1] + 6], [hip[0] + 9 + w + s, BASE - 5 + Math.min(0, p.l1[1])], [hip[0] - 10 - w + s, BASE - 5 + Math.min(0, p.l2[1])]], T); for (const k of [-0.45, 0, 0.45]) b.cap(sh[0] + k * 6, sh[1] + 8, hip[0] + k * 16 + s, BASE - 7, 0.3, 0.3, T[0]);
@@ -186,7 +191,7 @@ function drawHero(b, f) {
     if (f.armed !== false) { const a = dir(p.af), e = dir(p.ae); WPN[L.wpn](b, [o1[0] + a[0] * 5 + e[0] * 10, o1[1] + a[1] * 5 + e[1] * 10], wdir(L, p), P, f); } const h1 = sl(o1, p.af, p.ae, true); b.ell(...h1, 2, 2, SKIN);
   }
   if (p.kk > 0.25) { // 차는 다리는 맨 앞에 그려요
-    const c = by === "armor" ? BOOT : by === "suit" ? C : WHT, x = hip[0] + 2, y = hip[1] + 1, X = CX + p.kf[0], Y = BASE - 2 + p.kf[1], D = Math.hypot(X - x, Y - y), bend = Math.max(0, 15 - D) * 0.55, mx = (x + X) / 2 + bend * 0.7, my = (y + Y) / 2 - bend, n = Math.hypot(X - mx, Y - my) || 1, ux = (X - mx) / n, uy = (Y - my) / n; b.cap(x, y, mx, my, 3.4, 3, c); b.cap(mx, my, X, Y, 3, 2.5, c); b.cap(X - ux * 4, Y - uy * 4, X, Y, 2.9, 2.9, BOOT); b.ell(X + (uy > 0.5 ? 1.6 : 0.4), Y - (uy > 0.5 ? 0 : 1.6), uy > 0.5 ? 3.6 : 2.6, uy > 0.5 ? 2.2 : 3.6, BOOT); if (by === "armor") b.rect(mx - 2, my - 2, 4, 3, T[1]);
+    const c = bot ? P.cape : by === "armor" ? BOOT : by === "suit" ? C : WHT, x = hip[0] + 2, y = hip[1] + 1, X = CX + p.kf[0], Y = BASE - 2 + p.kf[1], D = Math.hypot(X - x, Y - y), bend = Math.max(0, 15 - D) * 0.55, mx = (x + X) / 2 + bend * 0.7, my = (y + Y) / 2 - bend, n = Math.hypot(X - mx, Y - my) || 1, ux = (X - mx) / n, uy = (Y - my) / n; b.cap(x, y, mx, my, 3.4, 3, c); b.cap(mx, my, X, Y, 3, 2.5, c); b.cap(X - ux * 4, Y - uy * 4, X, Y, 2.9, 2.9, BOOT); b.ell(X + (uy > 0.5 ? 1.6 : 0.4), Y - (uy > 0.5 ? 0 : 1.6), uy > 0.5 ? 3.6 : 2.6, uy > 0.5 ? 2.2 : 3.6, BOOT); if (by === "armor") b.rect(mx - 2, my - 2, 4, 3, T[1]);
   }
   b.outline(OUT);
 }

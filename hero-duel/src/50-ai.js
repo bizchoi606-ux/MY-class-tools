@@ -2,8 +2,9 @@
 const LEVELS = [{ n: "연습", d: "상대가 가만히 서 있어요" }, { n: "쉬움", d: "처음 해 보는 친구에게" }, { n: "보통", d: "막기를 써야 이겨요" }, { n: "어려움", d: "빈틈을 놓치지 않아요" }];
 const AIP = [null, { re: 34, gd: 0.12, ag: 0.45, sk: 0.25, cb: 0.4 }, { re: 19, gd: 0.42, ag: 0.7, sk: 0.5, cb: 0.75 }, { re: 9, gd: 0.74, ag: 0.88, sk: 0.75, cb: 1 }];
 function think(f, lv) {
-  const P0 = AIP[lv], e = foe(f), a = f.ai || (f.ai = { t: 40, m: "wait" }), i = f.in; i.l = i.r = i.u = i.d = 0; if (!P0) return;
+  const P0 = G.quest ? questAI() : AIP[lv], e = foe(f), a = f.ai || (f.ai = { t: 40, m: "wait" }), i = f.in; i.l = i.r = i.u = i.d = 0; if (!P0) return;
   const dx = Math.abs(e.x - f.x), to = e.x > f.x ? "r" : "l", away = to === "r" ? "l" : "r";
+  if (f.id === "ag" && G.quest) learnMove(f, e, a);
   if (e.at && e.st === 2 && dx < 2.3 && Math.random() < P0.gd) { a.m = "guard"; a.t = 26; }
   if (e.sk && e.sk.n === 3 && e.sk.t === 6 && Math.random() < P0.gd) { a.m = "guard"; a.t = 40; }
   if (a.m !== "guard" && fx.some(o => o.h && Math.abs(o.x - f.x) < 2.2 && Math.sign(o.vx) === Math.sign(f.x - o.x)) && a.fx !== G.t >> 5) { a.fx = G.t >> 5; if (Math.random() < P0.gd) { a.m = Math.random() < 0.6 ? "guard" : "jump"; a.t = 20; } }

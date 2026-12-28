@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ko"><head><meta charset="utf-8">
 <title>달밤의 위인 대결</title>
-<meta name="claude:search" content="A one-on-one pixel fighting game set in a moonlit Korean palace courtyard. Players pick from twenty-seven figures of Korean history, from King Gwanggaeto and Queen Seondeok to Yi Sun-sin and Yu Gwan-sun, and trade combos, skills and cinematic finishing moves based on real achievements. Includes a short history quiz between rounds and an illustrated guide to every figure. Uses four attack buttons with direction commands and remappable keys. Plays with a keyboard or on-screen buttons, alone or two on one device. Also known as a versus or arcade fighter.">
+<meta name="claude:search" content="A one-on-one pixel fighting game set in a moonlit Korean palace courtyard. Players pick from twenty-seven figures of Korean history, from King Gwanggaeto and Queen Seondeok to Yi Sun-sin and Yu Gwan-sun, and trade combos, skills and cinematic finishing moves based on real achievements. A quest mode climbs a ladder of eight opponents, from Emperor Yang of Sui to a final boss called AGI. Includes a short history quiz between rounds and an illustrated guide to every figure. Uses four attack buttons with direction commands and remappable keys. Plays with a keyboard or on-screen buttons, alone or two on one device. Also known as a versus or arcade fighter.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <style>
 /*CSS*/
@@ -16,17 +16,21 @@
 <div class="pad p0" id="pad0" hidden></div><div class="pad p1" id="pad1" hidden></div>
 
 <main class="scr" id="s-title"><h1>달밤의<br>위인 대결</h1><p>고구려부터 독립운동까지, 위인 스물일곱 명이 솜씨를 겨뤄요.</p>
-  <nav><button class="go" data-go="solo" data-first>컴퓨터와 대결</button><button class="go alt" data-go="duo">둘이서 대결</button></nav>
+  <nav><button class="go gold" data-go="quest" data-first>퀘스트 모드</button><button class="go" data-go="solo">컴퓨터와 대결</button><button class="go alt" data-go="duo">둘이서 대결</button></nav>
   <nav class="small"><button data-go="book">위인 도감</button><button data-go="how">조작 · 단축키</button><button data-go="full">전체 화면</button><button data-go="mute" id="mute">소리 끄기</button></nav></main>
 <main class="scr" id="s-pick" hidden><h2 id="p-title"></h2><div class="picks"><section id="p0"></section><div id="roster"></div><section id="p1"></section></div><div id="levels"></div>
-  <nav><button data-go="title">처음으로</button><button class="go" data-go="start" data-first>대결 시작</button></nav></main>
+  <nav><button data-go="title">처음으로</button><button class="go" id="p-go" data-go="start" data-first>대결 시작</button></nav></main>
+<main class="scr" id="s-quest" hidden><header><button data-go="title">처음으로</button><h2 id="lad-t"></h2><button data-go="newquest">위인 바꿔 새로 도전</button></header>
+  <ol id="lad"></ol><p id="lad-m" role="status"></p><div class="vs"><section id="lad-a"></section><strong aria-hidden="true">VS</strong><section id="lad-b"></section></div>
+  <nav><button class="go" id="lad-go" data-go="fight" data-first></button></nav></main>
+<main class="scr" id="s-end" hidden><div class="end"><div><canvas id="e-pic" width="112" height="88" data-pose="win" data-alt="0"></canvas><h2 id="e-t"></h2><p id="e-m"></p><nav><button class="go" data-go="newquest" data-first>다른 위인으로 도전</button><button data-go="book">위인 도감 보기</button><button data-go="title">처음 화면</button></nav></div><div><h3>여덟 상대가 남긴 한 줄</h3><ul id="e-l"></ul></div></div></main>
 <main class="scr" id="s-book" hidden><header><button data-go="title">처음으로</button><h2>위인 도감</h2><span id="b-count"></span></header><div class="book"><div id="b-roster"></div><article id="b-page"></article></div></main>
 <main class="scr" id="s-quiz" hidden><div class="ask"><canvas id="q-face" width="32" height="32"></canvas><div><small id="q-from"></small><h2 id="q-text"></h2></div></div><div id="q-side"></div><p id="q-out"></p><nav><button id="q-next" data-go="next"></button></nav></main>
 <main class="scr" id="s-how" hidden><header><button data-go="back">돌아가기</button><h2>조작 방법과 단축키</h2><button data-go="keyreset">처음 단축키로</button></header>
   <div class="how"><div class="kset"><div class="tabs"><button data-ktab="solo">혼자 할 때</button><button data-ktab="duo">둘이 할 때</button></div><p id="k-msg" role="status"></p><div id="k-list"></div></div>
-  <div class="tips"><h3>기술 쓰는 법</h3><dl><dt><kbd>앞</kbd>+<kbd>강손</kbd></dt><dd>기술 1</dd><dt><kbd>앞</kbd>+<kbd>강발</kbd></dt><dd>기술 2</dd><dt><kbd>아래</kbd>+<kbd>강손</kbd></dt><dd>기술 3</dd><dt><kbd>아래</kbd>+<kbd>강발</kbd></dt><dd>쓸어차기</dd><dt><kbd>필살기</kbd></dt><dd>노란 막대가 가득 찼을 때</dd></dl>
-  <ul><li><b>앞</b>은 상대가 있는 쪽이에요.</li><li>약한 공격은 빠르고 <b>세 번까지</b> 이어져요. 강한 공격으로 끝맺어요.</li><li>공격이 맞은 바로 뒤에 <b>기술</b>을 쓰면 이어져요.</li><li>쓸어차기는 <b>뛰어서</b> 피해요.</li><li>같은 방향을 <b>빠르게 두 번</b> 누르면 달려가요.</li><li>필살기 빛이 모일 때 <b>막으면</b> 덜 아파요.</li><li>화면을 건드리면 터치 버튼이 나오고, 키보드를 누르면 숨어요.</li></ul></div></div></main>
-<main class="scr" id="s-pause" hidden><h2>잠깐 멈춤</h2><nav class="col"><button class="go" data-go="resume" data-first>이어서 하기</button><button data-go="again">처음부터 다시</button><button data-go="how">조작 · 단축키</button><button data-go="pick">위인 다시 고르기</button><button data-go="full">전체 화면</button><button data-go="title">처음 화면</button></nav></main>
+  <div class="tips"><h3>기술 쓰는 법</h3><dl><dt><kbd>앞</kbd>+<kbd>강손</kbd></dt><dd>기술 1</dd><dt><kbd>앞</kbd>+<kbd>강발</kbd></dt><dd>기술 2</dd><dt><kbd>아래</kbd>+<kbd>강손</kbd></dt><dd>기술 3</dd><dt><kbd>아래</kbd>+<kbd>강발</kbd></dt><dd>쓸어차기</dd><dt><kbd>뒤</kbd> 또는 <kbd>아래</kbd></dt><dd>누르고 있으면 막기</dd><dt><kbd>필살기</kbd></dt><dd>노란 막대가 가득 찼을 때</dd></dl>
+  <ul><li><b>앞</b>은 상대가 있는 쪽, <b>뒤</b>는 그 반대쪽이에요.</li><li>약한 공격은 빠르고 <b>세 번까지</b> 이어져요. 강한 공격으로 끝맺어요.</li><li>공격이 맞은 바로 뒤에 <b>기술</b>을 쓰면 이어져요.</li><li>쓸어차기는 <b>뛰어서</b> 피해요.</li><li>같은 방향을 <b>빠르게 두 번</b> 누르면 달려가요.</li><li><b>뒤로 물러나며</b> 공격을 막을 수 있어요. 필살기도 막으면 훨씬 덜 아파요.</li><li>계속 막기만 하면 하늘색 막대가 줄어 <b>막기가 풀려요</b>.</li><li>화면을 건드리면 터치 버튼이 나오고, 키보드를 누르면 숨어요.</li></ul></div></div></main>
+<main class="scr" id="s-pause" hidden><h2>잠깐 멈춤</h2><nav class="col"><button class="go" data-go="resume" data-first>이어서 하기</button><button data-go="again">처음부터 다시</button><button data-go="how">조작 · 단축키</button><button id="z-pick" data-go="pick">위인 다시 고르기</button><button data-go="full">전체 화면</button><button data-go="title">처음 화면</button></nav></main>
 <main class="scr" id="s-result" hidden><div class="res"><div><canvas id="r-pic" width="112" height="88" data-pose="win"></canvas><h2 id="r-title"></h2><nav class="col"><button class="go" data-go="again" data-first>한 번 더</button><button data-go="pick">위인 바꾸기</button><button data-go="book">위인 도감 보기</button><button data-go="title">처음 화면</button></nav></div><div><h3>오늘 쓴 기술에 담긴 진짜 이야기</h3><ul id="r-facts"></ul></div></div></main>
 <div id="turn"><p>기기를 가로로 돌려 주세요</p></div>
 <div id="nogl" hidden><p>이 기기에서는 화면을 그릴 수 없어요. 크롬이나 사파리를 최신으로 바꾼 뒤 다시 열어 주세요.</p></div>

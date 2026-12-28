@@ -1,6 +1,6 @@
 /* ============ 싸우는 사람 ============ */
 /* 무기마다 빠르기·세기·닿는 거리가 달라요. s 준비, a 맞는 순간, r 마무리 */
-const WST = { sword: [6, 4, 1.7, 2.5], ring: [6, 4, 1.7, 2.5], big: [9, 5.4, 2, 3], spear: [8, 4.2, 2.3, 3.1], bow: [7, 3.4, 1.6, 2.3], brush: [7, 3.5, 1.85, 2.8], fan: [6, 3.4, 1.7, 2.7], cane: [6, 3.8, 1.75, 2.4], flag: [7, 3.6, 2, 2.9], hammer: [8, 4.6, 1.8, 2.7], rifle: [7, 3.5, 1.85, 2.4], scepter: [7, 3.8, 1.75, 2.6] };
+const WST = { sword: [6, 4, 1.7, 2.5], ring: [6, 4, 1.7, 2.5], big: [9, 5.4, 2, 3], spear: [8, 4.2, 2.3, 3.1], bow: [7, 3.4, 1.6, 2.3], brush: [7, 3.5, 1.85, 2.8], fan: [6, 3.4, 1.7, 2.7], cane: [6, 3.8, 1.75, 2.4], flag: [7, 3.6, 2, 2.9], hammer: [8, 4.6, 1.8, 2.7], rifle: [7, 3.5, 1.85, 2.4], scepter: [7, 3.8, 1.75, 2.6], mega: [7, 3.7, 1.8, 2.6], orb: [6, 3.8, 1.9, 2.8] };
 /* 네 가지 공격: lp 약손, hp 강손, lk 약발, hk 강발. sw는 아래+강발로 쓰는 쓸어차기예요.
    손 공격은 무기를 쓰고, 발차기는 누구나 같아요. */
 const KICK = {
@@ -8,7 +8,7 @@ const KICK = {
   hk: { w: "kwind", h: "kick2", s: 10, a: 5, r: 19, dmg: 7.2, rng: 1.8, kx: 0.2, ky: 0.1, kick: 1, big: 1, arc: { s: 2.8, r0: 1.2, r1: -0.9, fl: -1 } },
   sw: { w: "kwind", h: "sweep", s: 8, a: 5, r: 20, dmg: 5.4, rng: 1.95, kx: 0.05, ky: 0.11, kick: 1, low: 1, big: 1, arc: { s: 2.6, r0: 0.3, r1: -0.2, oy: 0.25, fl: 0.4 } },
 };
-const ATK = {}; for (const id of IDS) { const [s, dmg, rng, z] = WST[LOOK[id].wpn], bow = /bow|rifle/.test(LOOK[id].wpn), d = dmg * 0.9; ATK[id] = { ...KICK,
+const ATK = {}; for (const id of [...IDS, ...VIL]) { const [s, dmg, rng, z] = WST[LOOK[id].wpn], bow = /bow|rifle/.test(LOOK[id].wpn), d = dmg * 0.9; ATK[id] = { ...KICK,
   lp: { w: "wind1", h: "hit1", s, a: 4, r: 11, dmg: d, rng, kx: 0.055, arc: { s: z, r0: 1, r1: -0.6 } }, lp2: { w: "wind2", h: "hit2", s, a: 4, r: 12, dmg: d, rng, kx: 0.055, arc: { s: z + 0.2, r0: -0.9, r1: 0.8, fl: -1 } },
   hp: bow ? { w: "gather", h: "point", s: s + 5, a: 5, r: 20, dmg: 0, rng: 0, bow: 1, big: 1 } : { w: "wind3", h: "hit3", s: s + 4, a: 5, r: 20, dmg: dmg * 1.8, rng: rng + 0.3, kx: 0.13, ky: 0.13, arc: { s: z + 1, r0: 1.3, r1: -0.7 }, big: 1 } }; }
 const AIR = {
@@ -22,10 +22,15 @@ const CMD = { hp: { f: "s1", d: "s3" }, hk: { f: "s2", d: "sw" } };
 const GRAV = 0.0115, WALL = 6.6;
 const blankIn = () => ({ l: 0, r: 0, u: 0, d: 0 });
 function makeFighter(id, side, alt) {
-  return { id, side, alt, x: side ? 2.6 : -2.6, y: 0, vx: 0, vy: 0, face: side ? -1 : 1, hp: 100, show: 100, guard: 100, sp: 0, state: "idle", st: 0, t: rnd(0, 99) | 0, cd: [0, 0, 0], inv: 0, hide: 0, pow: 0, arm: 0, combo: 0, comboT: 0, flash: 0, frozen: 0, pose: newPose(), flow: 0, lift: 0, eye: "open", calm: true, in: blankIn(), buf: null, tapT: 0, tapD: 0, fw: 0, dn: 0, rot: 0, off: 0, wins: 0, pix: new Pix(CW, CH), blink: 90, at: null, sk: null, used: new Set(), ghost: [] };
+  return { id, side, alt, x: side ? 2.6 : -2.6, y: 0, gs: 0, vx: 0, vy: 0, face: side ? -1 : 1, hp: 100, show: 100, guard: 100, sp: 0, state: "idle", st: 0, t: rnd(0, 99) | 0, cd: [0, 0, 0], inv: 0, hide: 0, pow: 0, arm: 0, combo: 0, comboT: 0, flash: 0, frozen: 0, pose: newPose(), flow: 0, lift: 0, eye: "open", calm: true, in: blankIn(), buf: null, tapT: 0, tapD: 0, fw: 0, dn: 0, rot: 0, off: 0, wins: 0, pix: new Pix(CW, CH), blink: 90, at: null, sk: null, used: new Set(), ghost: [] };
 }
 const foe = f => G.f[1 - f.side], grounded = f => f.y <= 0.001;
 const setSt = (f, s) => { f.state = s; f.st = 0; };
+/* 막기: 상대 반대쪽(뒤)이나 아래를 누르고 있으면 막아요. 걷다가도, 뒤로 물러나다가도 막혀요 */
+const holdBack = f => { const i = f.in, r = foe(f).x >= f.x; return !i.u && (r ? i.l && !i.r : i.r && !i.l); };
+const blocking = f => grounded(f) && !f.frozen && (f.state === "guard" || (f.state === "idle" || f.state === "walk") && (f.in.d || holdBack(f)) || f.state === "dash" && holdBack(f));
+/* 상대가 바로 앞에서 때리거나 뭔가 날아오면, 뒤로 걷지 않고 제자리에서 막는 자세를 해요 */
+const menace = (f, e) => e.state === "atk" && !e.at.m.bow && e.st <= e.at.m.s + e.at.m.a && Math.abs(e.x - f.x) < e.at.m.rng + 0.7 || fx.some(o => o.foe === f && Math.abs(o.x - f.x) < 2 && Math.sign(o.vx) === Math.sign(f.x - o.x));
 function press(f, k, raw) { f.buf = { k, t: 9, raw }; } // raw = 방향키와 섞지 않음
 function tapDir(f, d) { if (f.tapD === d && f.tapT > 0 && (f.state === "idle" || f.state === "walk") && grounded(f)) { setSt(f, "dash"); f.dd = d; f.tapT = 0; sfx.dash(); burst(f.x, 0.1, 12, 0.08, hex("#aab8e0"), hex("#4a5a90"), { a0: 0.3, a1: 2.8, add: 0.1, life: 20 }); } else { f.tapD = d; f.tapT = 15; } }
 function startAtk(f, k, air, n = 0) { const A = ATK[f.id]; f.at = { m: air ? AIR[k] : k === "lp" && n % 2 ? A.lp2 : A[k], k, n, hit: false, q: null }; setSt(f, "atk"); if (!air && (f.in.l || f.in.r)) f.vx = f.face * 0.05; }
@@ -40,30 +45,31 @@ function control(f) {
   /* 방향키를 막 뗀 때(8칸 안)도 함께 누른 것으로 쳐 줘요 */
   f.fw = (foe(f).x >= f.x ? i.r : i.l) ? 8 : Math.max(0, f.fw - 1); f.dn = i.d ? 8 : Math.max(0, f.dn - 1);
   if (b && !b.raw) { b.raw = 1; const c = on && CMD[b.k]?.[f.dn ? "d" : f.fw ? "f" : ""]; if (c && (c === "sw" || f.cd[+c[1] - 1] <= 0)) b.k = c; }
+  if (f.gs > 0) { f.gs--; return; } // 막은 직후 잠깐은 막는 자세를 지켜요
   const cancel = f.state === "atk" && f.at.hit && !f.at.m.air && f.st > f.at.m.s + 2;
   if (b && on && (free || cancel || f.state === "dash" || f.state === "guard") && !isAtk(b.k)) { f.buf = null; f.face = foe(f).x >= f.x ? 1 : -1; if (startSkill(f, { s1: 0, s2: 1, s3: 2, ult: 3 }[b.k])) return; }
   /* 약한 공격은 세 번까지 잇고, 강한 공격으로 끝맺어요 */
   if (b && isAtk(b.k)) { if (f.state === "atk") { if (isLight(f.at.k) && !f.at.m.air && f.st > 4 && (f.at.n < 2 || !isLight(b.k))) { f.at.q = b.k; f.buf = null; } } else if ((free || f.state === "dash" || f.state === "guard") && on) { f.buf = null; startAtk(f, b.k); return; } else if (f.state === "jump") { f.buf = null; startAtk(f, b.k, true); return; } }
   if (free && on) {
-    if (i.d) { setSt(f, "guard"); f.vx = 0; return; }
+    if (i.d || holdBack(f) && menace(f, foe(f))) { setSt(f, "guard"); f.vx = 0; return; }
     const m = (i.r ? 1 : 0) - (i.l ? 1 : 0); f.vx = m * 0.078; const s = m ? "walk" : "idle"; if (s !== f.state) setSt(f, s);
     if (i.u) { f.vy = 0.215; f.y = 0.01; f.vx = m * 0.085; setSt(f, "jump"); sfx.jump(); burst(f.x, 0.05, 8, 0.05, hex("#aab8e0"), hex("#4a5a90"), { a0: 0, a1: 3.1, add: 0.1, life: 16 }); }
-  } else if (f.state === "guard" && !i.d) setSt(f, "idle");
+  } else if (f.state === "guard" && !i.d && !(holdBack(f) && menace(f, foe(f)))) setSt(f, "idle");
   else if (f.state === "jump") { const m = (i.r ? 1 : 0) - (i.l ? 1 : 0); f.vx = lerp(f.vx, m * 0.085, 0.1); }
 }
-/* 맞았을 때. h = {dmg, kx, ky, stun, stop, c, big, up(막아도 뚫음)} */
+/* 맞았을 때. h = {dmg, kx, ky, stun, stop, c, big, up(막아도 뚫음). 지금은 모든 공격이 막혀요} */
 function hit(f, e, h) {
   if (e.inv > 0 || e.hp <= 0 || G.phase !== "fight") return false; const cx = e.x - f.face * 0.2, cy = e.y + 0.95, c = h.c || TINT[f.id];
-  if (e.state === "guard" && !h.up) {
-    e.hp = Math.max(1, e.hp - h.dmg * 0.12); e.guard -= h.dmg * 2.6; e.vx = f.face * 0.07; e.sp = Math.min(100, e.sp + h.dmg * 0.5); G.stop = 3; sfx.block(); burst(cx, cy, 12, 0.14, [WHITE, hex("#9fd8ff")], hex("#4a8cff"), { life: 16 }); act({ life: 12, draw: (o, t) => spr(R.ring, e.x + e.face * 0.35, e.y + 0.9, -0.1, 1 + t, 1.7 + t, hex("#9fd8ff"), 1 - t, 1) });
-    if (e.guard <= 0) { e.guard = 60; setSt(e, "hurt"); e.stun = 66; popText(e.x, e.y + 2.2, "막기가 풀렸다!", "warn"); sfx.smash(); G.stop = 9; spark(cx, cy, SEA, true); } return "guard";
+  if (blocking(e) && !h.up) { if (e.state !== "guard") setSt(e, "guard"); if (G.t - (e.gt || -99) > 40) popText(e.x, e.y + 2.1, "막았다!", "ok"); e.gt = G.t; e.gs = 10; e.face = foe(e).x >= e.x ? 1 : -1;
+    e.hp = Math.max(1, e.hp - h.dmg * 0.12); e.guard -= h.dmg * 2; e.vx = f.face * 0.07; e.sp = Math.min(100, e.sp + h.dmg * 0.5); G.stop = 3; sfx.block(); burst(cx, cy, 12, 0.14, [WHITE, hex("#9fd8ff")], hex("#4a8cff"), { life: 16 }); act({ life: 12, draw: (o, t) => spr(R.ring, e.x + e.face * 0.35, e.y + 0.9, -0.1, 1 + t, 1.7 + t, hex("#9fd8ff"), 1 - t, 1) });
+    if (e.guard <= 0) { e.guard = 60; e.gs = 0; setSt(e, "hurt"); e.stun = 66; popText(e.x, e.y + 2.2, "막기가 풀렸다!", "warn"); sfx.smash(); G.stop = 9; spark(cx, cy, SEA, true); } return "guard";
   }
   f.combo = f.comboT > 0 ? f.combo + 1 : 1; f.comboT = 70; const dmg = h.dmg * Math.max(0.45, 1 - (f.combo - 1) * 0.07) * (f.pow > 0 ? 1.25 : 1) * (PW[f.id] || 1);
   hurt(e, dmg); f.sp = Math.min(100, f.sp + dmg * 1.9); e.sp = Math.min(100, e.sp + dmg * 1.2); e.at = e.sk = null; e.frozen = 0; e.vx = f.face * (h.kx ?? 0.05); setSt(e, "hurt"); e.stun = h.stun || 20;
   if (h.ky || !grounded(e)) { e.vy = h.ky || 0.07; e.y = Math.max(e.y, 0.02); setSt(e, "down"); e.rot = 0; }
   G.stop = h.stop ?? (h.big ? 9 : 5); post.shake = Math.max(post.shake, h.big ? 1.2 : 0.5); if (h.big) post.ca = 0.012; spark(cx, cy, c, h.big); if (f.at) f.at.m.kick ? kickHit(cx, f.at.m.low ? cy - 0.7 : cy, h.big) : HITFX[LOOK[f.id].wpn]?.(cx, cy, f); (h.big ? sfx.smash : sfx.hit)(); popText(e.x + rnd(-0.3, 0.3), e.y + 1.9, Math.max(1, Math.round(dmg)), h.big ? "big" : ""); return true;
 }
-function hurt(e, dmg) { if (G.mode === "solo" && G.lv === 1 && e.side === 0) dmg *= 0.7; /* '쉬움'에서는 덜 아파요 */ if (e.arm > 0) dmg *= 0.7; e.hp = Math.max(G.train ? 1 : 0, e.hp - dmg); e.flash = 7; e.hurtT = 40; }
+function hurt(e, dmg) { if (G.mode === "solo" && G.lv === 1 && e.side === 0) dmg *= 0.7; /* '쉬움'에서는 덜 아파요 */ if (G.quest) dmg = questHurt(e, dmg); if (e.arm > 0) dmg *= 0.7; e.hp = Math.max(G.train ? 1 : 0, e.hp - dmg); e.flash = 7; e.hurtT = 40; }
 function tickFighter(f) {
   const e = foe(f); f.t++; f.st++; if (f.inv > 0) f.inv--; if (f.hide > 0) f.hide--; if (f.pow > 0) f.pow--; if (f.arm > 0) f.arm--; if (f.flash > 0) f.flash--; if (f.comboT > 0 && --f.comboT === 0) f.combo = 0; for (let i = 0; i < 3; i++) if (f.cd[i] > 0) f.cd[i]--;
   if (f.state !== "guard" && f.guard < 100) f.guard = Math.min(100, f.guard + 0.22);
@@ -91,10 +97,10 @@ function tickFighter(f) {
 }
 const ghostOf = f => f.ghost.push({ x: f.x, y: f.y, face: f.face, t: 12 });
 /* 움직임만 부드럽게 이어 주는 함수: 필살기 장면에서 써요 */
-function animOnly(f, pose, eye = "hard", k = 0.2) { f.t++; f.calm = false; f.eye = eye; easePose(f.pose, POSE[pose], k); f.rot = lerp(f.rot, 0, 0.2); f.flow = lerp(f.flow, 0.6, 0.05); f.lift = lerp(f.lift, 0.5, 0.05); if (f.flash > 0) f.flash--; }
+function animOnly(f, pose, eye = "hard", k = 0.2) { if (G.ult && G.ult.guard && f === G.ult.e) { pose = "guard"; eye = "hard"; } /* 필살기를 막고 있으면 끝까지 막는 자세 */ f.t++; f.calm = false; f.eye = eye; easePose(f.pose, POSE[pose], k); f.rot = lerp(f.rot, 0, 0.2); f.flow = lerp(f.flow, 0.6, 0.05); f.lift = lerp(f.lift, 0.5, 0.05); if (f.flash > 0) f.flash--; }
 function uploadHero(f) { drawHero(f.pix, f); const q = f.side ? R.f1 : R.f0; gl.bindTexture(gl.TEXTURE_2D, tN); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true); gl.texSubImage2D(gl.TEXTURE_2D, 0, q.x, q.y, gl.RGBA, gl.UNSIGNED_BYTE, f.pix.img); }
 function heroQuad(f, x, y, face, c, a, add, m, mir) {
-  const q = f.side ? R.f1 : R.f0, s = f.rot * -face * -1, L = -CX * PX * face, Rr = (CW - CX) * PX * face, T = BASE * PX, B = -(CH - BASE) * PX, oy = 0.75, sn = Math.sin(s), cs = Math.cos(s), dy = f.rot > 0.05 && f.y < 0.2 ? -0.34 * clamp(f.rot / 1.5, 0, 1) : 0;
+  const q = f.side ? R.f1 : R.f0, s = f.rot * -face * -1, Z = PX * (LOOK[f.id].big || 1), L = -CX * Z * face, Rr = (CW - CX) * Z * face, T = BASE * Z, B = -(CH - BASE) * Z, oy = 0.75, sn = Math.sin(s), cs = Math.cos(s), dy = f.rot > 0.05 && f.y < 0.2 ? -0.34 * clamp(f.rot / 1.5, 0, 1) : 0;
   const pt = (X, Y) => { const v = Y - oy, rx = X * cs - v * sn, ry = X * sn + v * cs + oy + dy; return [x + rx, mir ? -(y + ry) : y + ry, 0]; }; quad(q, ...pt(L, T), ...pt(Rr, T), ...pt(Rr, B), ...pt(L, B), c, a, add, m);
 }
 function drawShadow(f) { if (stage.sea > 0.5 || f.hide > 0) return; const s = 1.5 / (1 + f.y * 0.5); flat(R.shadow, f.x, 0, s, s * 0.5, [0.02, 0.02, 0.08], 0.6 / (1 + f.y * 0.4)); heroQuad(f, f.x, f.y, f.face, [0.5, 0.6, 0.95], 0.26, 0, undefined, true); }

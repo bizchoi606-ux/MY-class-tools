@@ -1,0 +1,35 @@
+/* ============ 맞설 상대의 옷과 머리 ============ */
+const KHAKI = ["#c0ae78", "#86764a", "#4e4428"], BRONZE = ["#e8b878", "#a86f3c", "#5e3a20"], SHELL = ["#f4f8ff", "#a8b8d8", "#54648c"], RSHELL = ["#ffb0a8", "#b83848", "#54142c"];
+Object.assign(LOOK, {
+  sy: { gear: "myeon", beard: "long", hc: "#2c2028", body: "robe", emblem: 1, wpn: "ring", coat: ["#e0b040", "#9c6a1c", "#54360e"], trim: ["#e0503a", "#9c2420", "#561014"], cape: ["#5a3a7a", "#38204e", "#1e1030"] },
+  ck: { gear: "furhat", beard: "full", body: "armor", scale: 1, wpn: "bow", coat: ["#6aa0d0", "#34648e", "#1c3854"], trim: BRONZE, cape: ["#c8a888", "#8a684c", "#4e3828"] },
+  hd: { gear: "kabuto", beard: "goatee", body: "armor", wpn: "sword", coat: ["#4a4450", "#2a2630", "#16131c"], trim: GOLDR, cape: ["#e8a83c", "#b06c1c", "#64380e"], h: ["#6a6478", "#3a3648", "#1e1a28"] },
+  it: { gear: "tophat", beard: "white", hc: "#dcdee8", body: "suit", wpn: "cane", coat: ["#565a70", "#2e3144", "#181a28"], trim: ["#8a94b8", "#525c80", "#2c3450"], cape: null },
+  iw: { gear: "parted", beard: "must", body: "suit", wpn: "brush", coat: ["#6e5a80", "#44345a", "#261a36"], trim: GOLDR, cape: null },
+  ht: { gear: "sidepart", beard: "tooth", body: "suit", tunic: 1, wpn: "mega", coat: ["#a88458", "#6e5232", "#3e2c1a"], trim: BLACK, cape: null },
+  tj: { gear: "milcap", beard: "must", glasses: 1, body: "suit", tunic: 1, wpn: "sword", coat: KHAKI, trim: ["#e0503a", "#9c2420", "#561014"], cape: null },
+  ag: { gear: "core", beard: "none", body: "robot", wpn: "orb", coat: SHELL, trim: ["#5ef0ff", "#2090c8", "#104a78"], cape: ["#3a4a8a", "#1e2858", "#101632"], big: 1.2 },
+});
+{ const mk = L => { const q = a => a && ramp(...a), r = Object.fromEntries(Object.entries(FACE).map(([a, b]) => [a, px32(b)])), H = L.h || IRON, T = L.tas || CRIM; return Object.assign(r, { coat: q(L.coat), trim: q(L.trim), cape: q(L.cape), helm: ramp(...H), h: px32(H[0]), H: px32(H[1]), D: px32(H[2]), R: px32(T[0]), r: px32(T[2]), B: px32(L.hc || "#2a1d22"), b: px32(L.hc ? spinDark(L.hc) : "#57424a"), hair: L.hc ? ramp(L.hc, spinDarkHex(L.hc, 0.84), spinDarkHex(L.hc, 0.62)) : ramp("#5a4a58", "#33262e", "#1c141a") }); };
+  for (const id of VIL) pals[id] = [mk(LOOK[id]), mk(LOOK[id])];
+  pals.ag[1] = mk({ ...LOOK.ag, coat: RSHELL, trim: ["#ffd76a", "#ff6a3a", "#a02020"], cape: ["#8a2a3a", "#581424", "#2c0814"] }); } // 두 번째 모습
+Object.assign(GEAR, {
+  furhat(b, x, y, P) { const F = ramp("#d8b890", "#96704c", "#5a4028"); b.ell(x + 13, y + 6, 6.5, 7, P.trim); b.cap(x + 13, y + 1, x + 13, y - 4, 1.4, 0.6, GLD); for (let i = 0; i < 7; i++) b.ell(x + 4 + i * 3, y + 10.5, 2.8, 3.4, F); for (let j = 0; j < 4; j++) b.ell(x + 4, y + 14 + j * 2.4, 2.6 - j * 0.3, 2.4, F); b.ell(x + 21, y + 14, 1.8, 2.6, F); b.set(x + 13, y + 6, px32("#e0322e")); },
+  kabuto(b, x, y, P) { const H = P.helm; for (let i = -4; i <= 4; i++) { const a = -Math.PI / 2 + i * 0.27; b.cap(x + 13, y + 7, x + 13 + Math.cos(a) * 15, y + 7 + Math.sin(a) * 14, 1.3, 0.5, GLD); } b.ell(x + 13, y + 7, 9, 7.4, H); b.rect(x + 4, y + 13, 3, 6, H[2]); for (let i = 0; i < 4; i++) b.cap(x + 7 + i * 4, y + 11, x + 11 + i * 1.6, y + 3, 0.3, 0.3, H[2]); b.rect(x + 4, y + 11, 19, 2, GLD[1]); for (let j = 0; j < 4; j++) b.cap(x + 5, y + 14 + j * 2.4, x - 1 - j, y + 16 + j * 2.6, 1.3, 1.1, j % 2 ? P.trim[1] : H[1]); b.ell(x + 14, y + 8, 2.4, 2.4, ramp("#fff0a8", "#f0b83c", "#a86a1c")); },
+  tophat(b, x, y, P) { b.rect(x + 4, y + 12, 4, 8, P.hair[0]); b.rect(x + 4, y + 13, 1, 7, P.hair[2]); b.rect(x + 20, y + 13, 1, 3, P.hair[0]); b.poly([[x + 6, y - 7], [x + 20, y - 7], [x + 19, y + 10], [x + 7, y + 10]], INKC); b.ell(x + 13, y - 7, 7, 1.6, INKC[0]); b.rect(x + 7, y + 6, 12, 3, P.trim[2]); b.ell(x + 13, y + 11, 12, 1.9, INKC); b.rect(x + 9, y - 4, 1, 9, INKC[0]); },
+  parted(b, x, y, P) { b.ell(x + 12.5, y + 10, 8.8, 6.6, P.hair); b.rect(x + 4, y + 11, 3, 7, P.hair[1]); b.rect(x + 7, y + 13, 14, 1, P.S); b.cap(x + 9, y + 12, x + 20, y + 11, 1.6, 1.4, P.hair[1]); b.cap(x + 10, y + 5, x + 12, y + 12, 0.4, 0.4, P.s); b.cap(x + 14, y + 6, x + 19, y + 9, 0.5, 0.5, P.hair[0]); b.rect(x + 20, y + 12, 1, 4, P.hair[1]); },
+  sidepart(b, x, y, P) { b.ell(x + 12.5, y + 10, 8.8, 6.4, P.hair); b.rect(x + 4, y + 11, 3, 6, P.hair[1]); b.rect(x + 7, y + 13, 14, 1, P.S); b.poly([[x + 6, y + 8], [x + 21, y + 8], [x + 22, y + 12], [x + 20, y + 17], [x + 17, y + 15], [x + 9, y + 12]], P.hair[1]); b.cap(x + 7, y + 6, x + 6, y + 11, 0.5, 0.5, P.s); for (let i = 0; i < 3; i++) b.cap(x + 9 + i * 2, y + 6 - (i > 0), x + 17 + i * 1.6, y + 12 - i, 0.4, 0.4, P.hair[0]); },
+  milcap(b, x, y, P) { const C = P.coat; b.rect(x + 4, y + 13, 3, 5, P.hair[1]); b.rect(x + 20, y + 13, 1, 3, P.hair[1]); b.poly([[x + 3, y + 1], [x + 12, y - 1], [x + 22, y + 1], [x + 21, y + 8], [x + 4, y + 8]], C); b.rect(x + 4, y + 8, 17, 3, P.trim[1]); b.rect(x + 4, y + 8, 17, 1, P.trim[0]); b.poly([[x + 13, y + 11], [x + 25, y + 12], [x + 24, y + 14], [x + 12, y + 12]], INKC); b.rect(x + 4, y + 11, 11, 1, INKC[1]); b.ell(x + 15, y + 5, 1.6, 1.6, GLD); },
+  core() { },
+});
+/* AGI의 머리: 유리 가면 뒤에서 빛나는 눈 */
+function drawCore(b, x, y, P, f) {
+  const G1 = P.trim, D = ramp("#2a3560", "#141b3a", "#0a0e22"), k = Math.sin(f.t * 0.1); b.cap(x + 3, y + 12, x - 3, y + 4 + k, 1.2, 0.5, P.coat); b.cap(x + 12, y + 3, x + 12, y - 4 + k, 0.8, 0.5, P.coat); b.ell(x + 12, y - 5 + k, 1.8, 1.8, G1); b.set(x - 3, y + 3 + k, G1[0]);
+  b.ell(x + 12.5, y + 14, 10, 11, P.coat); b.ell(x + 15, y + 15, 7.4, 7.6, D); b.rect(x + 3, y + 12, 3, 6, P.coat[2]); b.rect(x + 4, y + 13, 1, 4, G1[0]); b.cap(x + 6, y + 6, x + 17, y + 5, 0.5, 0.5, P.coat[2]);
+  for (const [ex, ey] of [[12, 13], [18, 13]]) { const X = x + ex, Y = y + ey; if (f.eye === "shut") b.rect(X, Y + 2, 3, 1, G1[1]); else if (f.eye === "hurt") { b.rect(X, Y, 1, 1, G1[0]); b.rect(X + 1, Y + 1, 1, 1, G1[0]); b.rect(X + 2, Y + 2, 1, 1, G1[0]); b.rect(X + 2, Y, 1, 1, G1[0]); b.rect(X, Y + 2, 1, 1, G1[0]); } else { b.rect(X, Y, 3, 3, G1[0]); b.set(X + 1, Y + 1, WHT[0]); if (f.eye === "hard") b.rect(X, Y, 3, 1, G1[2]); } }
+  for (let i = 0; i < 5; i++) { const h = f.eye === "hurt" ? i % 2 : Math.max(0, Math.sin(f.t * 0.25 + i * 1.3)) * 2; b.rect(x + 12 + i * 2, y + 20 - (h | 0), 1, 1 + (h | 0), G1[1]); }
+}
+Object.assign(WPN, {
+  mega(b, h, d) { const n = [-d[1], d[0]], q = ramp("#f4f0e6", "#c8bca8", "#7e7260"), X = h[0] + d[0] * 17, Y = h[1] + d[1] * 17; b.cap(h[0] - d[0] * 3, h[1] - d[1] * 3, h[0] + d[0] * 4, h[1] + d[1] * 4, 1.4, 1.8, INKC); b.poly([[h[0] + d[0] * 3 + n[0] * 2, h[1] + d[1] * 3 + n[1] * 2], [h[0] + d[0] * 3 - n[0] * 2, h[1] + d[1] * 3 - n[1] * 2], [X - n[0] * 7, Y - n[1] * 7], [X + n[0] * 7, Y + n[1] * 7]], q); b.cap(X - n[0] * 7, Y - n[1] * 7, X + n[0] * 7, Y + n[1] * 7, 1.2, 1.2, CRIMR); },
+  orb(b, h, d, P, f) { const X = h[0] + d[0] * 9, Y = h[1] + d[1] * 9, r = 5 + Math.sin(f.t * 0.2) * 0.7; b.ell(X, Y, r + 1.6, r + 1.6, P.trim[2]); b.ell(X, Y, r, r, P.trim); b.ell(X - 1, Y - 1, 2, 2, WHT[0]); for (let i = 0; i < 3; i++) { const a = f.t * 0.12 + i * 2.1; b.ell(X + Math.cos(a) * 10, Y + Math.sin(a) * 6, 1.2, 1.2, P.trim[0]); } },
+});

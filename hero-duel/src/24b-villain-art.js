@@ -11,6 +11,10 @@ Object.assign(LOOK, {
   iw: { gear: "parted", beard: "must", body: "suit", wpn: "brush", coat: ["#6e5a80", "#44345a", "#261a36"], trim: GOLDR, cape: null },
   ht: { gear: "sidepart", beard: "tooth", body: "suit", tunic: 1, wpn: "mega", coat: ["#a88458", "#6e5232", "#3e2c1a"], trim: BLACK, cape: null },
   tj: { gear: "milcap", beard: "must", glasses: 1, body: "suit", tunic: 1, wpn: "sword", coat: KHAKI, trim: ["#e0503a", "#9c2420", "#561014"], cape: null },
+  hm: { gear: "hancrown", beard: "long", body: "robe", emblem: 1, wpn: "halberd", coat: ["#4a4450", "#2a2630", "#16131c"], trim: ["#f0604a", "#b02a24", "#601214"], cape: ["#d8443a", "#8e2020", "#4e1010"] },
+  zw: { gear: "turban", beard: "goatee", body: "robe", emblem: 1, wpn: "big", coat: ["#ffc83c", "#c88418", "#74480c"], trim: ["#e0503a", "#9c2420", "#561014"], cape: ["#c83a2c", "#801c1c", "#460c10"] },
+  ki: { gear: "norcap", beard: "none", body: "suit", tunic: 1, wpn: "cane", coat: ["#a8a07c", "#6e6848", "#3c3826"], trim: ["#f0503c", "#b02420", "#601014"], cape: null },
+  mz: { gear: "people", beard: "none", body: "suit", tunic: 1, wpn: "redbook", coat: ["#8a94a4", "#566070", "#2e3642"], trim: ["#f0503c", "#b02420", "#601014"], cape: null },
   ag: { gear: "core", beard: "none", body: "robot", wpn: "orb", coat: SHELL, trim: ["#5ef0ff", "#2090c8", "#104a78"], cape: ["#3a4a8a", "#1e2858", "#101632"], big: 1.2 },
 });
 { const mk = L => { const q = a => a && ramp(...a), r = Object.fromEntries(Object.entries(FACE).map(([a, b]) => [a, px32(b)])), H = L.h || IRON, T = L.tas || CRIM; return Object.assign(r, { coat: q(L.coat), trim: q(L.trim), cape: q(L.cape), helm: ramp(...H), h: px32(H[0]), H: px32(H[1]), D: px32(H[2]), R: px32(T[0]), r: px32(T[2]), B: px32(L.hc || "#2a1d22"), b: px32(L.hc ? spinDark(L.hc) : "#57424a"), hair: L.hc ? ramp(L.hc, spinDarkHex(L.hc, 0.84), spinDarkHex(L.hc, 0.62)) : ramp("#5a4a58", "#33262e", "#1c141a") }); };

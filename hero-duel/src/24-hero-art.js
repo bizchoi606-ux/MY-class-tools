@@ -31,6 +31,18 @@ const LOOK = {
   yk: { gear: "girl", beard: "none", lady: 1, body: "girl", wpn: "flag", coat: WHITER, trim: BLACK, cape: null },
   kg: { gear: "crew", beard: "none", glasses: 1, body: "dopo", wpn: "cane", coat: ["#6a6478", "#403c50", "#24212e"], trim: WHITER, cape: null },
   lm: { gear: "fedora", beard: "none", hc: "#d4d6e0", body: "suit", wpn: "cane", coat: ["#8a94a8", "#566078", "#303850"], trim: CRIM, cape: null },
+  gc: { gear: "helm2", plume: "wing", beard: "full", body: "armor", scale: 1, wpn: "chilji", coat: ["#4a90d8", "#2458a0", "#12305e"], trim: GOLDR, cape: ["#ffd24a", "#d8921c", "#855210"], h: ["#ffe08a", "#cf9632", "#7c5018"] },
+  mr: { gear: "gwansik", beard: "goatee", body: "robe", emblem: 0, wpn: "sword", coat: ["#8a5ac8", "#54308c", "#2e184e"], trim: GOLDR, cape: ["#e8503c", "#a82626", "#5c1218"] },
+  mm: { gear: "sillak", beard: "full", body: "robe", emblem: 0, wpn: "ring", coat: ["#4a7ae0", "#2848a4", "#14265c"], trim: ["#8af0ff", "#3aa8c8", "#1a5a74"], cape: ["#6ad8e8", "#2a88a8", "#124a60"] },
+  jb: { gear: "band", beard: "must", body: "armor", scale: 0, wpn: "sword", coat: ["#3ab8c8", "#1a7488", "#0c3e4c"], trim: ORNG, cape: ["#f4f0ff", "#c4bede", "#847ea6"] },
+  jj: { gear: "jeonrip", beard: "goatee", body: "robe", emblem: 1, wpn: "bow", coat: ["#e0503a", "#a42820", "#5a1414"], trim: GOLDR, cape: ["#4168b4", "#27448a", "#162a5c"] },
+  jn: { gear: "jeongja", beard: "full", body: "dopo", glasses: 1, wpn: "brush", coat: ["#e8f0d0", "#b8c890", "#76864e"], trim: ["#6a7a4a", "#44522c", "#262e18"], cape: null },
+  sn: { gear: "duggun", beard: "full", body: "dopo", wpn: "spear", coat: ["#ffffff", "#e0dccc", "#a49c88"], trim: BROWNR, cape: ["#ffb858", "#c8782a", "#5a3018"] },
+  kz: { gear: "docap", beard: "must", body: "suit", tunic: 1, wpn: "sword", coat: ["#6a82b0", "#40547e", "#222e4a"], trim: GOLDR, cape: ["#8a6a4a", "#5a4028", "#322214"] },
+  lc: { gear: "slick", beard: "none", body: "suit", wpn: "lantern", coat: ["#7a6a58", "#4c4034", "#2a221c"], trim: SKYR, cape: null },
+  yb: { gear: "short", beard: "none", body: "suit", wpn: "watch", coat: ["#4c5468", "#2a3040", "#161a24"], trim: CRIM, cape: null },
+  ma: { gear: "crusher", beard: "none", shades: 1, body: "suit", tunic: 1, wpn: "cane", coat: ["#d8c498", "#a08a5c", "#5e4e30"], trim: GOLDR, cape: null },
+  bs: { gear: "m1", beard: "none", body: "suit", tunic: 1, wpn: "rifle", coat: ["#8a9a5c", "#58683a", "#303a20"], trim: ["#e8e0c8", "#a89c78", "#605840"], cape: null },
 };
 const FACE = { S: "#ffdcb8", s: "#eab088", P: "#ff9d8a", W: "#ffffff", E: "#241a2c", K: "#23202e", k: "#4a4560", l: "#7a7596", m: "#c4574e", G: "#ffcf52", g: "#b9791c" };
 const HEAD = {
@@ -83,6 +95,7 @@ function eyes(b, x, y, mode, P, L) {
   for (const [ex, ey] of EYES) { const X = x + ex, Y = y + ey;
     if (mode === "shut") b.rect(X, Y + 2, 3, 1, P.E); else if (mode === "hurt") { b.set(X, Y, P.E); b.set(X + 1, Y + 1, P.E); b.set(X + 2, Y + 1, P.E); b.set(X, Y + 2, P.E); }
     else { b.rect(X, Y, 1, 3, P.W); b.rect(X + 1, Y, 2, 3, P.E); b.set(X + 2, Y, P.W); if (mode === "hard") b.rect(X, Y, 3, 1, P.E); if (L.lady) { b.rect(X, Y - 1, 3, 1, P.E); b.set(X - 1, Y, P.E); } }
+    if (L.shades) { b.rect(X - 1, Y - 1, 5, 4, P.K); b.set(X, Y, P.l); b.set(X + 1, Y - 1, P.k); if (ex < 10) b.rect(X + 4, Y - 1, 4, 1, P.K); continue; }
     if (L.glasses) { const c = P.K; b.rect(X - 1, Y - 2, 5, 1, c); b.rect(X - 1, Y + 4, 5, 1, c); b.rect(X - 2, Y - 1, 1, 5, c); b.rect(X + 4, Y - 1, 1, 5, c); if (ex < 10) b.rect(X + 5, Y, 1, 1, c); } }
 }
 /* 얼굴과 수염: x, y는 머리 그림(24칸)의 왼쪽 위 */
@@ -103,6 +116,7 @@ const GEAR = {
     const H = P.helm; if (L.plume === "feather") { for (const k of [-1, 0, 1]) b.cap(x + 12, y + 3, x + 6 + k * 3 - f.flow * 2, y - 8 + Math.abs(k) * 3, 0.9, 1.5, WHT); } if (L.plume === "tail") flowTail(b, x + 11, y + 1, 5, 2.8, 1.8, 3, ramp("#ff7a5a", "#d8322e", "#8a1626"), { ...f, flow: f.flow + 0.7 }, 0);
     b.ell(x + 13, y + 11, 8.5, 9, H); for (let i = 0; i < 5; i++) b.cap(x + 7 + i * 3, y + 12, x + 11 + i, y + 3, 0.3, 0.3, H[2]); b.rect(x + 4, y + 12, 18, 2, P.G); b.rect(x + 4, y + 13, 18, 1, P.g); b.ell(x + 13, y + 1.5, 2, 1.8, GLD); for (let j = 0; j < 9; j++) { b.rect(x + 2, y + 14 + j, 4, 1, j % 3 === 2 ? H[2] : H[1]); b.set(x + 2 + j % 3, y + 14 + j, H[0]); }
     if (L.plume === "crest") { b.cap(x + 13, y + 1, x + 13, y - 5, 0.8, 0.8, GLD); for (const s of [-1, 1]) { b.cap(x + 13, y - 2, x + 13 + s * 6, y - 5, 1.3, 1, GLD); b.cap(x + 13 + s * 6, y - 5, x + 13 + s * 7, y - 10, 1, 0.4, GLD); } b.ell(x + 13, y - 6, 2, 2.4, ramp("#ff7a5a", "#d8322e", "#8a1626")); }
+    if (L.plume === "wing") for (const [sx, d] of [[6, -1], [20, 1]]) for (let i = 0; i < 3; i++) b.cap(x + sx, y + 8 - i, x + sx + d * (4 + i), y + 2 - i * 4, 1.3, 0.5, GLD);
     if (L.plume === "horn") { for (const [sx, d] of [[8, -1], [18, 1]]) { b.cap(x + sx, y + 8, x + sx + d * 5, y + 3, 1.6, 1.2, GLD); b.cap(x + sx + d * 5, y + 3, x + sx + d * 5, y - 4, 1.2, 0.4, GLD); } b.ell(x + 14, y + 10, 2, 2, ramp("#ff9a8a", "#e0322e", "#8a1626")); }
   },
   boktu(b, x, y, P, L, f) { const w = Math.round(Math.sin(f.t * 0.12)); b.cap(x + 6, y + 8, x - 8, y + 9 + w, 1.2, 1, INKC); b.cap(x + 20, y + 8, x + 32, y + 9 - w, 1.2, 1, INKC); b.poly([[x + 7, y - 3], [x + 16, y - 3], [x + 17, y + 6], [x + 6, y + 6]], INKC); b.poly([[x + 4, y + 5], [x + 21, y + 5], [x + 21, y + 13], [x + 4, y + 13]], INKC); b.rect(x + 4, y + 5, 17, 1, INKC[0]); b.rect(x + 4, y + 11, 18, 2, P.G); b.rect(x + 4, y + 13, 17, 1, P.g); b.ell(x + 15, y + 9, 1.4, 1.4, JADER); },
@@ -123,9 +137,10 @@ const GEAR = {
   crew(b, x, y, P) { b.ell(x + 12.5, y + 12, 8.8, 6.6, P.hair); b.rect(x + 7, y + 13, 14, 3, P.S); b.rect(x + 9, y + 12, 10, 1, P.S); b.rect(x + 4, y + 13, 3, 5, P.hair[1]); b.rect(x + 6, y + 19, 1, 2, P.S); b.rect(x + 8, y + 15, 4, 1, P.B); b.rect(x + 16, y + 15, 4, 1, P.B); },
   fedora(b, x, y, P) { const F = ramp("#a08a78", "#6c5a50", "#3e322e"); b.rect(x + 4, y + 12, 4, 7, P.hair[0]); b.rect(x + 4, y + 13, 1, 6, P.hair[2]); b.rect(x + 20, y + 13, 1, 3, P.hair[0]); b.poly([[x + 7, y + 1], [x + 12, y + 3], [x + 18, y + 1], [x + 20, y + 11], [x + 5, y + 11]], F); b.rect(x + 5, y + 8, 16, 3, INKC[1]); b.ell(x + 13, y + 12, 13, 2, F); },
 };
+const HAIRY = new Set(["parted", "sidepart", "slick", "short", "people"]); // 얼굴 뒤에 먼저 그리는 짧은 머리
 function drawHead(b, x, y, P, L, f) {
   if (L.gear === "core") { drawCore(b, x, y, P, f); return; }
-  if (L.gear === "girl" || L.gear === "jjok" || L.gear === "crew" || L.gear === "silla" || L.gear === "parted" || L.gear === "sidepart") GEAR[L.gear](b, x, y, P, L, f); drawFace(b, x, y, P, L); if (L.gear === "girl" || L.gear === "jjok") { b.rect(x + 6, y + 14, 6, 1, P.hair[1]); b.rect(x + 6, y + 15, 3, 1, P.hair[1]); b.rect(x + 16, y + 14, 5, 1, P.hair[1]); b.rect(x + 19, y + 15, 2, 2, P.hair[1]); } else if (L.gear === "crew" || L.gear === "parted" || L.gear === "sidepart") b.rect(x + 7, y + 14, 13, 1, P.S); else if (L.gear === "silla") { b.rect(x + 4, y + 9, 18, 1, GLD[0]); b.rect(x + 5, y + 14, 3, 7, P.hair[1]); b.set(x + 5, y + 21, JADE); } else GEAR[L.gear](b, x, y, P, L, f);
+  if (L.gear === "girl" || L.gear === "jjok" || L.gear === "crew" || L.gear === "silla" || HAIRY.has(L.gear)) GEAR[L.gear](b, x, y, P, L, f); drawFace(b, x, y, P, L); if (L.gear === "girl" || L.gear === "jjok") { b.rect(x + 6, y + 14, 6, 1, P.hair[1]); b.rect(x + 6, y + 15, 3, 1, P.hair[1]); b.rect(x + 16, y + 14, 5, 1, P.hair[1]); b.rect(x + 19, y + 15, 2, 2, P.hair[1]); } else if (L.gear === "crew" || HAIRY.has(L.gear)) b.rect(x + 7, y + 14, 13, 1, P.S); else if (L.gear === "silla") { b.rect(x + 4, y + 9, 18, 1, GLD[0]); b.rect(x + 5, y + 14, 3, 7, P.hair[1]); b.set(x + 5, y + 21, JADE); } else GEAR[L.gear](b, x, y, P, L, f);
   eyes(b, x, y, f.eye, P, L);
 }
 function flowTail(b, x, y, n, step, w0, w1, r, f, ph) { // 바람에 날리는 천: 마디를 이어 넓은 띠로 칠하고 주름과 톱니 끝을 넣어요

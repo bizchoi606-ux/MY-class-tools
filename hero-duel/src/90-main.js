@@ -3,7 +3,7 @@ function newFighters(a, b) { G.f = [makeFighter(a, 0, 0), makeFighter(b, 1, a ==
 function demo(keep) { if (!keep) G.quest = null; { const [a, b] = shuffle([...IDS]); newFighters(a, b); } for (const p of pops.splice(0)) p.e.remove(); G.phase = "demo"; G.quiz = null; setArena(null); G.ult = null; fx = []; stage.dimTo = 0; stage.sea = 0; post.ink = 0; G.f[0].x = -2.1; G.f[1].x = 2.1; }
 /* 싸우는 곳 정하기: 퀘스트에서는 상대마다 달라요 */
 function setArena(id) { const q = id && ARENA[id]; stage.set = q || null; stage.hot = 0; stage.base = q ? q.tint : [1, 1, 1]; stage.tint = [...stage.base]; }
-function startMatch() { const Q = G.quest, w = Q ? [Q.id, VIL[Q.st]] : [IDS[G.pick[0]], IDS[G.pick[1]]]; if (Q) { G.mode = "solo"; G.lv = Q.lv; } newFighters(...w); G.train = G.mode === "solo" && G.lv === 0; G.round = 1; G.asked = []; hudStart(); startRound(); show("play"); }
+function startMatch() { const Q = G.quest, w = Q ? [Q.id, Q.foes[Q.st]] : [IDS[G.pick[0]], IDS[G.pick[1]]]; if (Q) { G.mode = "solo"; G.lv = Q.lv; } newFighters(...w); G.train = G.mode === "solo" && G.lv === 0; G.round = 1; G.asked = []; hudStart(); startRound(); show("play"); }
 function startRound() {
   for (const f of G.f) { const k = makeFighter(f.id, f.side, f.alt); Object.assign(f, k, { wins: f.wins, used: f.used, sp: G.round > 1 ? f.sp : G.train ? 100 : 0, pix: f.pix }); f.x = f.side ? 5.2 : -5.2; f.hold = null; }
   if (G.quest) Object.assign(G.f[1], { alt: 0, ph: 0, wake: 0, mem: [], know: "" });

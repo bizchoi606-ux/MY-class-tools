@@ -97,6 +97,7 @@ function buildProps() {
   N("warship", 190, 78, b => { b.poly([[2, 48], [186, 44], [170, 72], [16, 72]], GY); b.rect(12, 58, 164, 2, GY[2]); b.rect(66, 28, 56, 20, GY[1]); b.rect(66, 28, 56, 2, GY[0]); b.rect(80, 12, 18, 17, GY[1]); b.rect(86, 2, 3, 12, GY[0]); b.poly([[104, 12], [116, 12], [118, 29], [102, 29]], GY[2]); for (const [x, d] of [[42, -1], [140, 1], [158, 1]]) { b.ell(x, 43, 9, 5, GY); b.cap(x, 41, x + d * 24, 37, 1.5, 1.2, GY[0]); } for (let i = 0; i < 6; i++) b.rect(70 + i * 9, 34, 4, 4, px32("#ffd98a")); });
   N("bomb", 44, 20, b => { b.poly([[2, 2], [12, 7], [12, 12], [2, 17]], GY[2]); b.cap(10, 9.5, 30, 9.5, 4, 5.4, GY); b.ell(33, 9.5, 6, 4.6, RD); b.rect(17, 4, 2, 11, GLD[1]); });
   N("mega", 58, 56, b => { b.cap(4, 27, 14, 27, 3, 4, INKC); b.poly([[12, 22], [12, 33], [44, 49], [44, 6]], ramp("#f4f0e6", "#c8bca8", "#7e7260")); b.cap(45, 7, 45, 48, 2.6, 2.6, RD); b.ell(47, 27, 4, 15, OUT); b.cap(18, 34, 20, 48, 2.4, 2, INKC); });
+  buildProps2(N, { cav, troop, WD, WD2, ST, DS, TL, PL, IR, RD, PP, GR, DK, SKN, FL, GY, BR, TK });
 }
 /* 그림의 가로세로 비율에 맞춘 너비 */
 const wOf = (q, h) => h * q.w / q.h;

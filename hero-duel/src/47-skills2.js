@@ -1,4 +1,4 @@
-/* ============ 스물다섯 명의 기술 ============
+/* ============ 위인들의 기술 ============
    fact는 모두 실제 기록과 업적이에요. 전해지는 이야기는 ‘전해져요’라고 적었어요. */
 const C = Object.fromEntries(IDS.map(i => [i, TINT[i]])), ICE = hex("#a8e4ff"), SUN = hex("#ff9a5a"), MINT = hex("#8af0b8");
 Object.assign(SKILL, {

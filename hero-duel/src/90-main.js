@@ -26,12 +26,12 @@ function update() {
   if (G.slow > 0) { G.slow--; if (G.slow % 3) return; }
   if (G.screen === "play" && G.phase !== "quiz") { phases(); for (const f of G.f) if (f.side === 0 || G.mode === "duo") { const h = held[f.side] || {}; for (const k of ["l", "r", "u", "d"]) f.in[k] = h[k] > 0 ? 1 : 0; } if (G.mode === "solo" && G.phase === "fight" && !G.ult) think(b, G.lv); }
   if (G.ult) tickUlt(); else { tickFighter(a); if (!G.ult) tickFighter(b); }
-  tickFx(); tickParts(); tickPops(); tickCall(); if (G.screen !== "play" && G.screen !== "pause") { look(Math.sin(G.t * 0.004) * 1.2, 8.8, 2, 0.04); } tickCam(a, b); if (G.t % 6 === 0) tickMusic(); if (G.t % 5 === 0 && G.screen !== "play") paintPics();
+  tickFx(); tickParts(); tickPops(); tickCall(); if (G.screen !== "play" && G.screen !== "pause") { look(Math.sin(G.t * 0.004) * 1.2, 8.8, 2, 0.04); } tickCam(a, b); if (G.t % 5 === 0 && G.screen !== "play") paintPics();
 }
 function render() {
   const [a, b] = G.f, U = G.ult && G.ult.t >= 52 ? G.ult : null; uploadHero(a); uploadHero(b); sceneBegin(); drawStage(); drawFx("floor"); if (U && U.d.drawBack) U.d.drawBack(U, U.t); drawShadow(a); drawShadow(b); drawFx("back"); drawParts(true); drawFx("mid");
   const top = a.state === "atk" || a.state === "cast" ? [b, a] : [a, b]; if (G.ult) { G.ult.e.dark = 0; drawFighter(G.ult.e); drawFighter(G.ult.f); } else top.forEach(drawFighter);
-  drawParts(false); drawFx("front"); if (U && U.d.drawFront) U.d.drawFront(U); if (G.ult) drawCutin(G.ult); sceneEnd(G.t); drawPops(); if (G.screen === "play") drawHud();
+  drawParts(false); drawFx("front"); if (U && U.d.drawFront) U.d.drawFront(U, U.t); if (G.ult) drawCutin(G.ult); sceneEnd(G.t); drawPops(); if (G.screen === "play") drawHud();
 }
 /* 1초에 60번 계산하고, 화면이 느리면 화질과 입자를 저절로 낮춰요 */
 let last = 0, acc = 0, slowN = 0, qual = 1, failed = false; const QS = [0.62, 0.8, 1];

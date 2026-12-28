@@ -83,7 +83,7 @@ function shot(f, o) {
 function ultStart(f, e, t) {
   if (t === 0) { f.inv = 40; sfx.charge(); stage.dimTo = 0.8; ringFx(f.x, 2.4, TINT[f.id], 30, "ring2"); look((f.x * 2 + e.x) / 3, 6.6, 30, 0.12); }
   for (let i = Nq(5); i--;) { const a = rnd(0, TAU), r = rnd(1.2, 2.2); part(f.x + Math.cos(a) * r, 0.9 + Math.sin(a) * r, 0, -Math.cos(a) * r / 15, -Math.sin(a) * r / 15, 0, 15, 0.08, WHITE, TINT[f.id], { dr: 1 }); }
-  if (t === 22) { const guard = e.state === "guard"; e.at = e.sk = null; e.frozen = 0; fx = []; f.pose = newPose(); f.armed = false; G.ult = { f, e, d: f.sk.d, t: 0, guard, hp0: e.hp, mul: guard ? 0.4 : 1 }; if (guard) popText(e.x, 2.4, "잘 막았다! 피해가 줄어요", "gold"); sfx.cut(); }
+  if (t === 22) { const guard = e.state === "guard"; e.hide = 0; e.at = e.sk = null; e.frozen = 0; fx = []; f.pose = newPose(); f.armed = false; G.ult = { f, e, d: f.sk.d, t: 0, guard, hp0: e.hp, mul: guard ? 0.4 : 1 }; if (guard) popText(e.x, 2.4, "잘 막았다! 피해가 줄어요", "gold"); sfx.cut(); }
 }
 function ultHit(U, part01, sh, big) { hurt(U.e, U.d.dmg * U.mul * part01); if (!big) U.e.flash = 3; post.shake = Math.max(post.shake, sh); U.n = (U.n || 0) + 1; U.f.combo = U.n; U.f.comboT = 90; if (big) popText(U.e.x, 2.4, Math.round(U.hp0 - U.e.hp) + "!", "big"); }
 function ultEnd(U) { const { f, e } = U; G.ult = null; stage.dimTo = 0; stage.tint = [1, 1, 1]; stage.sea = 0; post.ink = 0; f.sk = null; setSt(f, "idle"); f.off = e.off = 0; f.face = e.x >= f.x ? 1 : -1; e.vy = 0.16; e.y = 0.02; e.vx = f.face * 0.09; setSt(e, "down"); e.land = 0; f.eye = "open"; }

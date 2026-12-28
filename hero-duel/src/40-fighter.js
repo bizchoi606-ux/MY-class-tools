@@ -1,13 +1,12 @@
 /* ============ 싸우는 사람 ============ */
 /* 무기마다 빠르기·세기·닿는 거리가 달라요. s 준비, a 맞는 순간, r 마무리 */
-const WST = { sword: [6, 4, 1.7, 2.5], ring: [6, 4, 1.7, 2.5], big: [9, 5.4, 2, 3], spear: [8, 4.2, 2.3, 3.1], bow: [7, 3.4, 1.6, 2.3], brush: [7, 3.5, 1.85, 2.8], fan: [6, 3.4, 1.7, 2.7], cane: [6, 3.8, 1.75, 2.4], flag: [7, 3.6, 2, 2.9], scepter: [7, 3.8, 1.75, 2.6] };
-const ATK = {}; for (const id of IDS) { const [s, dmg, rng, z] = WST[LOOK[id].wpn], bow = LOOK[id].wpn === "bow"; ATK[id] = [{ w: "wind1", h: "hit1", s, a: 4, r: 11, dmg, rng, kx: 0.055, arc: { s: z, r0: 1, r1: -0.6 } }, { w: "wind2", h: "hit2", s, a: 4, r: 12, dmg, rng, kx: 0.055, arc: { s: z + 0.2, r0: -0.9, r1: 0.8, fl: -1 } }, bow ? { w: "gather", h: "point", s: s + 5, a: 5, r: 20, dmg: 0, rng: 0, bow: 1, big: 1 } : { w: "wind3", h: "hit3", s: s + 4, a: 5, r: 20, dmg: dmg * 1.8, rng: rng + 0.3, kx: 0.13, ky: 0.13, arc: { s: z + 1, r0: 1.3, r1: -0.7 }, big: 1 }]; }
-const SOFT = new Set(["brush", "fan", "flag", "scepter", "cane"]);
+const WST = { sword: [6, 4, 1.7, 2.5], ring: [6, 4, 1.7, 2.5], big: [9, 5.4, 2, 3], spear: [8, 4.2, 2.3, 3.1], bow: [7, 3.4, 1.6, 2.3], brush: [7, 3.5, 1.85, 2.8], fan: [6, 3.4, 1.7, 2.7], cane: [6, 3.8, 1.75, 2.4], flag: [7, 3.6, 2, 2.9], hammer: [8, 4.6, 1.8, 2.7], rifle: [7, 3.5, 1.85, 2.4], scepter: [7, 3.8, 1.75, 2.6] };
+const ATK = {}; for (const id of IDS) { const [s, dmg, rng, z] = WST[LOOK[id].wpn], bow = /bow|rifle/.test(LOOK[id].wpn); ATK[id] = [{ w: "wind1", h: "hit1", s, a: 4, r: 11, dmg, rng, kx: 0.055, arc: { s: z, r0: 1, r1: -0.6 } }, { w: "wind2", h: "hit2", s, a: 4, r: 12, dmg, rng, kx: 0.055, arc: { s: z + 0.2, r0: -0.9, r1: 0.8, fl: -1 } }, bow ? { w: "gather", h: "point", s: s + 5, a: 5, r: 20, dmg: 0, rng: 0, bow: 1, big: 1 } : { w: "wind3", h: "hit3", s: s + 4, a: 5, r: 20, dmg: dmg * 1.8, rng: rng + 0.3, kx: 0.13, ky: 0.13, arc: { s: z + 1, r0: 1.3, r1: -0.7 }, big: 1 }]; }
 const AIR = { w: "wind3", h: "air", s: 5, a: 9, r: 10, dmg: 5, rng: 1.7, kx: 0.08, air: 1, arc: { s: 2.9, r0: 1, r1: -0.9 } };
 const GRAV = 0.0115, WALL = 6.6;
 const blankIn = () => ({ l: 0, r: 0, u: 0, d: 0 });
 function makeFighter(id, side, alt) {
-  return { id, side, alt, x: side ? 2.6 : -2.6, y: 0, vx: 0, vy: 0, face: side ? -1 : 1, hp: 100, show: 100, guard: 100, sp: 0, state: "idle", st: 0, t: rnd(0, 99) | 0, cd: [0, 0, 0], inv: 0, pow: 0, arm: 0, combo: 0, comboT: 0, flash: 0, frozen: 0, pose: newPose(), flow: 0, lift: 0, eye: "open", calm: true, in: blankIn(), buf: null, tapT: 0, tapD: 0, rot: 0, off: 0, wins: 0, pix: new Pix(CW, CH), blink: 90, at: null, sk: null, used: new Set(), ghost: [] };
+  return { id, side, alt, x: side ? 2.6 : -2.6, y: 0, vx: 0, vy: 0, face: side ? -1 : 1, hp: 100, show: 100, guard: 100, sp: 0, state: "idle", st: 0, t: rnd(0, 99) | 0, cd: [0, 0, 0], inv: 0, hide: 0, pow: 0, arm: 0, combo: 0, comboT: 0, flash: 0, frozen: 0, pose: newPose(), flow: 0, lift: 0, eye: "open", calm: true, in: blankIn(), buf: null, tapT: 0, tapD: 0, rot: 0, off: 0, wins: 0, pix: new Pix(CW, CH), blink: 90, at: null, sk: null, used: new Set(), ghost: [] };
 }
 const foe = f => G.f[1 - f.side], grounded = f => f.y <= 0.001;
 const setSt = (f, s) => { f.state = s; f.st = 0; };
@@ -42,11 +41,11 @@ function hit(f, e, h) {
   f.combo = f.comboT > 0 ? f.combo + 1 : 1; f.comboT = 70; const dmg = h.dmg * Math.max(0.45, 1 - (f.combo - 1) * 0.07) * (f.pow > 0 ? 1.25 : 1) * (PW[f.id] || 1);
   hurt(e, dmg); f.sp = Math.min(100, f.sp + dmg * 1.9); e.sp = Math.min(100, e.sp + dmg * 1.2); e.at = e.sk = null; e.frozen = 0; e.vx = f.face * (h.kx ?? 0.05); setSt(e, "hurt"); e.stun = h.stun || 20;
   if (h.ky || !grounded(e)) { e.vy = h.ky || 0.07; e.y = Math.max(e.y, 0.02); setSt(e, "down"); e.rot = 0; }
-  G.stop = h.stop ?? (h.big ? 9 : 5); post.shake = Math.max(post.shake, h.big ? 1.2 : 0.5); if (h.big) post.ca = 0.012; spark(cx, cy, c, h.big); (h.big ? sfx.smash : sfx.hit)(); popText(e.x + rnd(-0.3, 0.3), e.y + 1.9, Math.max(1, Math.round(dmg)), h.big ? "big" : ""); return true;
+  G.stop = h.stop ?? (h.big ? 9 : 5); post.shake = Math.max(post.shake, h.big ? 1.2 : 0.5); if (h.big) post.ca = 0.012; spark(cx, cy, c, h.big); if (f.at) HITFX[LOOK[f.id].wpn]?.(cx, cy, f); (h.big ? sfx.smash : sfx.hit)(); popText(e.x + rnd(-0.3, 0.3), e.y + 1.9, Math.max(1, Math.round(dmg)), h.big ? "big" : ""); return true;
 }
 function hurt(e, dmg) { if (G.mode === "solo" && G.lv === 1 && e.side === 0) dmg *= 0.7; /* '쉬움'에서는 덜 아파요 */ if (e.arm > 0) dmg *= 0.7; e.hp = Math.max(G.train ? 1 : 0, e.hp - dmg); e.flash = 7; e.hurtT = 40; }
 function tickFighter(f) {
-  const e = foe(f); f.t++; f.st++; if (f.inv > 0) f.inv--; if (f.pow > 0) f.pow--; if (f.arm > 0) f.arm--; if (f.flash > 0) f.flash--; if (f.comboT > 0 && --f.comboT === 0) f.combo = 0; for (let i = 0; i < 3; i++) if (f.cd[i] > 0) f.cd[i]--;
+  const e = foe(f); f.t++; f.st++; if (f.inv > 0) f.inv--; if (f.hide > 0) f.hide--; if (f.pow > 0) f.pow--; if (f.arm > 0) f.arm--; if (f.flash > 0) f.flash--; if (f.comboT > 0 && --f.comboT === 0) f.combo = 0; for (let i = 0; i < 3; i++) if (f.cd[i] > 0) f.cd[i]--;
   if (f.state !== "guard" && f.guard < 100) f.guard = Math.min(100, f.guard + 0.22);
   if (f.frozen > 0) { f.frozen--; f.vx = 0; if (f.frozen === 0) { setSt(f, "idle"); burst(f.x, f.y + 1, 26, 0.14, [GOLD, WHITE], GOLD, {}); sfx.crack(); } f.eye = "hurt"; return; }
   if (G.phase === "fight") control(f); else { f.buf = null; if (f.state === "walk" || f.state === "guard") setSt(f, "idle"); }
@@ -58,7 +57,7 @@ function tickFighter(f) {
     case "jump": want = f.vy > 0 ? POSE.jump : POSE.fall; break;
     case "guard": want = POSE.guard; k = 0.5; f.vx *= 0.82; f.eye = "hard"; break;
     case "atk": { const { m } = f.at, s = f.st; want = POSE[s < m.s ? m.w : m.h]; k = s < m.s ? 0.5 : 0.85; f.eye = "hard"; if (!m.air) f.vx = s === m.s ? f.face * 0.09 : f.vx * 0.86;
-      if (s === m.s && m.bow) { sfx.slash(1); shot(f, { x: f.x + f.face * 0.8, y: 1, vx: f.face * 0.36, R: R.arrow, s: 0.24, c: TINT[f.id], spin: 0, dir: 1, r: 0.8, life: 40, h: { dmg: 6.4, kx: 0.13, ky: 0.13, big: 1 } }); } else if (s === m.s) { slash(f, { ...m.arc, c: TINT[f.id] }); (SOFT.has(LOOK[f.id].wpn) ? sfx.brush : sfx.slash)(m.big); if (m.big) { post.shake = Math.max(post.shake, 0.3); } }
+      if (s === m.s && m.bow) { const gun = LOOK[f.id].wpn === "rifle"; if (gun) { sfx.cannon(0.45); burst(f.x + f.face * 1.3, 1, 14, 0.14, FC, FE, { a0: f.face > 0 ? -0.4 : 2.74, a1: f.face > 0 ? 0.4 : 3.54, life: 15, size: 0.11 }); } else sfx.slash(1); shot(f, { x: f.x + f.face * 0.8, y: 1, vx: f.face * (gun ? 0.44 : 0.36), R: gun ? R.ball : R.arrow, s: gun ? 0.2 : 0.24, c: TINT[f.id], spin: 0, dir: 1, r: 0.8, life: 40, h: { dmg: 6.4, kx: 0.13, ky: 0.13, big: 1 } }); } else if (s === m.s) { slash(f, { ...m.arc, c: TINT[f.id] }); { const w = LOOK[f.id].wpn; sfx[WSND[w] || "slash"](m.big); if (!m.air) SWING[w](f, m, TINT[f.id]); } if (m.big) { post.shake = Math.max(post.shake, 0.3); } }
       if (!m.bow && s >= m.s && s < m.s + m.a && !f.at.hit) { const dx = (e.x - f.x) * f.face; if (dx > -0.5 && dx < m.rng && Math.abs(e.y - f.y) < 1.5 && hit(f, e, { dmg: m.dmg, kx: m.kx, ky: m.ky, big: m.big })) f.at.hit = true; }
       if (m.air) { if (grounded(f)) setSt(f, "idle"); else if (s > m.s + m.a + m.r) setSt(f, "jump"); } else if (s > m.s + m.a && f.at.q) startAtk(f, f.at.i + 1); else if (s > m.s + m.a + m.r) setSt(f, "idle"); break; }
     case "cast": { const s = f.sk; f.eye = "hard"; f.vx *= 0.8; want = POSE[s.d.pose ? s.d.pose(s.t) : "raise"]; k = 0.35; s.d.tick(f, e, s.t++); if (f.sk && s.t > s.d.len) { f.sk = null; setSt(f, "idle"); } break; }
@@ -78,9 +77,9 @@ function heroQuad(f, x, y, face, c, a, add, m, mir) {
   const q = f.side ? R.f1 : R.f0, s = f.rot * -face * -1, L = -CX * PX * face, Rr = (CW - CX) * PX * face, T = BASE * PX, B = -(CH - BASE) * PX, oy = 0.75, sn = Math.sin(s), cs = Math.cos(s), dy = f.rot > 0.05 && f.y < 0.2 ? -0.34 * clamp(f.rot / 1.5, 0, 1) : 0;
   const pt = (X, Y) => { const v = Y - oy, rx = X * cs - v * sn, ry = X * sn + v * cs + oy + dy; return [x + rx, mir ? -(y + ry) : y + ry, 0]; }; quad(q, ...pt(L, T), ...pt(Rr, T), ...pt(Rr, B), ...pt(L, B), c, a, add, m);
 }
-function drawShadow(f) { if (stage.sea > 0.5) return; const s = 1.5 / (1 + f.y * 0.5); flat(R.shadow, f.x, 0, s, s * 0.5, [0.02, 0.02, 0.08], 0.6 / (1 + f.y * 0.4)); heroQuad(f, f.x, f.y, f.face, [0.5, 0.6, 0.95], 0.26, 0, undefined, true); }
+function drawShadow(f) { if (stage.sea > 0.5 || f.hide > 0) return; const s = 1.5 / (1 + f.y * 0.5); flat(R.shadow, f.x, 0, s, s * 0.5, [0.02, 0.02, 0.08], 0.6 / (1 + f.y * 0.4)); heroQuad(f, f.x, f.y, f.face, [0.5, 0.6, 0.95], 0.26, 0, undefined, true); }
 function drawFighter(f) {
-  const y = f.y + f.off, x = f.x + (f.flash > 3 || (f.state === "hurt" && f.st < 8) ? rnd(-0.03, 0.03) : 0); for (const g of f.ghost) heroQuad(f, g.x, g.y, g.face, TINT[f.id], g.t / 24, 0.7, 2);
+  const y = f.y + f.off, x = f.x + (f.flash > 3 || (f.state === "hurt" && f.st < 8) ? rnd(-0.03, 0.03) : 0); for (const g of f.ghost) heroQuad(f, g.x, g.y, g.face, TINT[f.id], g.t / 24, 0.7, 2); if (f.hide > 0) return;
   if (f.inv > 0 && f.state !== "down" && f.state !== "cast" && !G.ult && (f.t >> 2) % 2) return; const dk = 0.86; heroQuad(f, x, y, f.face, f.frozen ? [0.62, 0.72, 0.95] : [dk, dk, dk], 1, 0);
-  if (f.flash > 0) heroQuad(f, x, y, f.face, WHITE, f.flash / 8, 0.6, 2); if ((f.pow > 0 || f.arm > 0) && !G.ult) heroQuad(f, x, y, f.face, f.pow > 0 ? FIRE : SEA, 0.12 + Math.sin(f.t * 0.2) * 0.07, 1, 2); if (f.sp >= 100 && !G.ult) heroQuad(f, x, y, f.face, TINT[f.id], 0.07 + Math.sin(f.t * 0.15) * 0.05, 1, 2);
+  if (f.flash > 0) heroQuad(f, x, y, f.face, WHITE, f.flash / 14, 0.5, 2); if ((f.pow > 0 || f.arm > 0) && !G.ult) heroQuad(f, x, y, f.face, f.pow > 0 ? FIRE : SEA, 0.12 + Math.sin(f.t * 0.2) * 0.07, 1, 2); if (f.sp >= 100 && !G.ult) heroQuad(f, x, y, f.face, TINT[f.id], 0.07 + Math.sin(f.t * 0.15) * 0.05, 1, 2);
 }

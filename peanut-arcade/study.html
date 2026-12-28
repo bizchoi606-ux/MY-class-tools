@@ -11,7 +11,7 @@
 <link rel="icon" href="study-192.png">
 <link rel="apple-touch-icon" href="study-192.png">
 <link rel="manifest" href="manifest-study.json">
-<link rel="stylesheet" href="style11.css">
+<link rel="stylesheet" href="style12.css">
 </head><body>
 
 <div id="menu">
@@ -24,6 +24,7 @@
       <div class="row">
         <button id="btnAny" class="btn main" type="button">아무거나 한 판</button>
         <a class="btn" href="#report">내 기록</a>
+        <a class="btn gold" href="#rank" data-rank hidden>우리 반 순위</a>
       </div>
     </div>
   </header>
@@ -35,6 +36,7 @@
     <p>한자 획 자료는 Make Me a Hanzi(Arphic Public License, <a href="hanzi-license.txt">사용 허락 글</a>), 지도는 Natural Earth에서 가져와 줄였어요.</p>
     <p>학년과 영역은 2022 개정 교육과정을 참고해 나눈 것으로, 교과서마다 배우는 때가 조금 다를 수 있어요.</p>
     <p>최고 기록은 지금 쓰는 기기에만 저장돼요. 글쓰기에서 쓴 글은 창을 닫으면 사라져요.</p>
+    <p data-rank hidden>반 순위에 들어가면 번호와 별명, 게임 점수가 우리 반 순위판에도 올라가요.</p>
     <button class="link reset" type="button">내 기록 모두 지우기</button>
   </footer>
 </div>
@@ -45,6 +47,11 @@
 </div>
 
 <div id="cup" hidden></div><div id="cupWin" hidden></div>
+
+<div id="rank" hidden>
+  <header><a class="btn sm" href="#">◀ 게임 고르기</a><h1>우리 반 순위</h1><div class="snds"></div></header>
+  <main id="rkp"></main>
+</div>
 
 <div id="play" hidden>
   <div class="bar">
@@ -61,54 +68,58 @@
 </div>
 
 <!-- 게임을 더 넣을 때: js 폴더의 파일 안에서 game({...})을 하나 더 쓰면 목록에 저절로 나타납니다. -->
-<!-- 코드를 고쳐 올릴 때는 js17 폴더(또는 style11.css) 이름의 숫자를 하나 올린다. 기기에 남은 옛 파일과 새 파일이 섞이면 새 곡이 안 나오는 식으로 고장 난다 -->
-<script src="js17/core.js"></script>
-<script src="js17/sound.js"></script>
-<script src="js17/focus.js"></script>
-<script src="js17/brain.js"></script>
-<script src="js17/study.js"></script>
-<script src="js17/saybank.js"></script>
-<script src="js17/words.js"></script>
-<script src="js17/chain.js"></script>
-<script src="js17/write.js"></script>
-<script src="js17/pen.js"></script>
-<script src="js17/storybook.js"></script>
-<script src="js17/quotes.js"></script>
-<script src="js17/quote.js"></script>
-<script src="js17/letters.js"></script>
-<script src="js17/letter.js"></script>
-<script src="js17/dictbank.js"></script>
-<script src="js17/dictset.js"></script>
-<script src="js17/dictcoach.js"></script>
-<script src="js17/dictation.js"></script>
-<script src="js17/books.js"></script>
-<script src="js17/copy.js"></script>
-<script src="js17/reading.js"></script>
-<script src="js17/englishbank.js"></script>
-<script src="js17/english.js"></script>
-<script src="js17/hanjabank.js"></script>
-<script src="js17/hanjastroke.js"></script>
-<script src="js17/hanja.js"></script>
-<script src="js17/saying.js"></script>
-<script src="js17/mathgame.js"></script>
-<script src="js17/mathplus.js"></script>
-<script src="js17/lab.js"></script>
-<script src="js17/mathnum.js"></script>
-<script src="js17/mathspace.js"></script>
-<script src="js17/pics.js"></script>
-<script src="js17/mathmore.js"></script>
-<script src="js17/englab.js"></script>
-<script src="js17/korea.js"></script>
-<script src="js17/social.js"></script>
-<script src="js17/socialplus.js"></script>
-<script src="js17/worldmap.js"></script>
-<script src="js17/soc.js"></script>
-<script src="js17/soc34.js"></script>
-<script src="js17/soc5.js"></script>
-<script src="js17/soc6.js"></script>
-<script src="js17/science.js"></script>
-<script src="js17/scienceplus.js"></script>
-<script src="js17/report.js"></script>
+<!-- 코드를 고쳐 올릴 때는 js18 폴더(또는 style12.css) 이름의 숫자를 하나 올린다. 기기에 남은 옛 파일과 새 파일이 섞이면 새 곡이 안 나오는 식으로 고장 난다 -->
+<script src="js18/core.js"></script>
+<script src="js18/sound.js"></script>
+<script src="js18/focus.js"></script>
+<script src="js18/brain.js"></script>
+<script src="js18/study.js"></script>
+<script src="js18/saybank.js"></script>
+<script src="js18/words.js"></script>
+<script src="js18/chain.js"></script>
+<script src="js18/write.js"></script>
+<script src="js18/pen.js"></script>
+<script src="js18/storybook.js"></script>
+<script src="js18/quotes.js"></script>
+<script src="js18/quote.js"></script>
+<script src="js18/letters.js"></script>
+<script src="js18/letter.js"></script>
+<script src="js18/dictbank.js"></script>
+<script src="js18/dictset.js"></script>
+<script src="js18/dictcoach.js"></script>
+<script src="js18/dictation.js"></script>
+<script src="js18/books.js"></script>
+<script src="js18/copy.js"></script>
+<script src="js18/reading.js"></script>
+<script src="js18/englishbank.js"></script>
+<script src="js18/english.js"></script>
+<script src="js18/hanjabank.js"></script>
+<script src="js18/hanjastroke.js"></script>
+<script src="js18/hanja.js"></script>
+<script src="js18/saying.js"></script>
+<script src="js18/mathgame.js"></script>
+<script src="js18/mathplus.js"></script>
+<script src="js18/lab.js"></script>
+<script src="js18/mathnum.js"></script>
+<script src="js18/mathspace.js"></script>
+<script src="js18/pics.js"></script>
+<script src="js18/mathmore.js"></script>
+<script src="js18/englab.js"></script>
+<script src="js18/korea.js"></script>
+<script src="js18/social.js"></script>
+<script src="js18/socialplus.js"></script>
+<script src="js18/worldmap.js"></script>
+<script src="js18/soc.js"></script>
+<script src="js18/soc34.js"></script>
+<script src="js18/soc5.js"></script>
+<script src="js18/soc6.js"></script>
+<script src="js18/science.js"></script>
+<script src="js18/scienceplus.js"></script>
+<script src="js18/report.js"></script>
+<script src="js18/rankconf.js"></script>
+<script src="js18/catalog.js"></script>
+<script src="js18/rankdb.js"></script>
+<script src="js18/rank.js"></script>
 <script>const CUP = {on: () => null, leave() {}, open() {}, win() {}}; /* 토너먼트는 오락실에만 있다 */</script>
-<script src="js17/shell.js"></script>
+<script src="js18/shell.js"></script>
 </body></html>

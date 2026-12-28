@@ -13,7 +13,7 @@
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
 <link rel="manifest" href="manifest.json">
-<link rel="stylesheet" href="style11.css">
+<link rel="stylesheet" href="style12.css">
 </head><body>
 
 <div id="menu">
@@ -26,6 +26,7 @@
       <div class="row">
         <button id="btnAny" class="btn main" type="button">아무거나 한 판</button>
         <a class="btn" href="#report">내 기록</a>
+        <a class="btn gold" href="#rank" data-rank hidden>우리 반 순위</a>
         <a class="btn" href="#cup">토너먼트</a>
       </div>
     </div>
@@ -35,6 +36,7 @@
   <template id="moved"><h2>공부 게임은 땅콩 공부방으로 이사했어요</h2><p class="mv">국어, 영어, 한자, 수학, 사회, 과학 게임이 모여 있어요.</p><p><a class="btn main" href="https://claude.ai/artifact/M8gU4kvJtoz9artnFSjChi">땅콩 공부방 가기</a></p></template>
   <footer>
     <p>최고 기록은 지금 쓰는 기기에만 저장돼요. 글쓰기에서 쓴 글은 창을 닫으면 사라져요.</p>
+    <p data-rank hidden>반 순위에 들어가면 번호와 별명, 게임 점수가 우리 반 순위판에도 올라가요.</p>
     <button class="link reset" type="button">내 기록 모두 지우기</button>
   </footer>
 </div>
@@ -48,6 +50,11 @@
   <header><a class="btn sm" href="#">◀ 게임 고르기</a><h1>토너먼트</h1><div class="tools"><button class="btn sm" type="button" data-c="full">전체 화면</button><div class="snds"></div></div></header>
   <main id="cupBox"></main>
   <div id="cupWin" hidden></div>
+</div>
+
+<div id="rank" hidden>
+  <header><a class="btn sm" href="#">◀ 게임 고르기</a><h1>우리 반 순위</h1><div class="snds"></div></header>
+  <main id="rkp"></main>
 </div>
 
 <div id="play" hidden>
@@ -65,50 +72,54 @@
 </div>
 
 <!-- 게임을 더 넣을 때: js 폴더의 파일 안에서 game({...})을 하나 더 쓰면 목록에 저절로 나타납니다. -->
-<!-- 코드를 고쳐 올릴 때는 js17 폴더(또는 style11.css) 이름의 숫자를 하나 올린다. 기기에 남은 옛 파일과 새 파일이 섞이면 새 곡이 안 나오는 식으로 고장 난다 -->
-<script src="js17/core.js"></script>
-<script src="js17/sound.js"></script>
-<script src="js17/stair.js"></script>
-<script src="js17/quick.js"></script>
-<script src="js17/focus.js"></script>
-<script src="js17/puzzle.js"></script>
-<script src="js17/brain.js"></script>
-<script src="js17/study.js"></script>
-<script src="js17/saybank.js"></script>
-<script src="js17/words.js"></script>
-<script src="js17/chain.js"></script>
-<script src="js17/write.js"></script>
-<script src="js17/pen.js"></script>
-<script src="js17/storybook.js"></script>
-<script src="js17/quotes.js"></script>
-<script src="js17/quote.js"></script>
-<script src="js17/letters.js"></script>
-<script src="js17/letter.js"></script>
-<script src="js17/dictbank.js"></script>
-<script src="js17/dictset.js"></script>
-<script src="js17/dictcoach.js"></script>
-<script src="js17/dictation.js"></script>
-<script src="js17/books.js"></script>
-<script src="js17/copy.js"></script>
-<script src="js17/arcade.js"></script>
-<script src="js17/rhythm.js"></script>
-<script src="js17/kart.js"></script>
-<script src="js17/sky.js"></script>
-<script src="js17/dash.js"></script>
-<script src="js17/duel.js"></script>
-<script src="js17/duel2.js"></script>
-<script src="js17/water.js"></script>
-<script src="js17/pong.js"></script>
-<script src="js17/find.js"></script>
-<script src="js17/sudoku.js"></script>
-<script src="js17/fight.js"></script>
-<script src="js17/life.js"></script>
-<script src="js17/shop.js"></script>
-<script src="js17/pet.js"></script>
-<script src="js17/room.js"></script>
-<script src="js17/luck.js"></script>
-<script src="js17/tele.js"></script>
-<script src="js17/report.js"></script>
-<script src="js17/cup.js"></script>
-<script src="js17/shell.js"></script>
+<!-- 코드를 고쳐 올릴 때는 js18 폴더(또는 style12.css) 이름의 숫자를 하나 올린다. 기기에 남은 옛 파일과 새 파일이 섞이면 새 곡이 안 나오는 식으로 고장 난다 -->
+<script src="js18/core.js"></script>
+<script src="js18/sound.js"></script>
+<script src="js18/stair.js"></script>
+<script src="js18/quick.js"></script>
+<script src="js18/focus.js"></script>
+<script src="js18/puzzle.js"></script>
+<script src="js18/brain.js"></script>
+<script src="js18/study.js"></script>
+<script src="js18/saybank.js"></script>
+<script src="js18/words.js"></script>
+<script src="js18/chain.js"></script>
+<script src="js18/write.js"></script>
+<script src="js18/pen.js"></script>
+<script src="js18/storybook.js"></script>
+<script src="js18/quotes.js"></script>
+<script src="js18/quote.js"></script>
+<script src="js18/letters.js"></script>
+<script src="js18/letter.js"></script>
+<script src="js18/dictbank.js"></script>
+<script src="js18/dictset.js"></script>
+<script src="js18/dictcoach.js"></script>
+<script src="js18/dictation.js"></script>
+<script src="js18/books.js"></script>
+<script src="js18/copy.js"></script>
+<script src="js18/arcade.js"></script>
+<script src="js18/rhythm.js"></script>
+<script src="js18/kart.js"></script>
+<script src="js18/sky.js"></script>
+<script src="js18/dash.js"></script>
+<script src="js18/duel.js"></script>
+<script src="js18/duel2.js"></script>
+<script src="js18/water.js"></script>
+<script src="js18/pong.js"></script>
+<script src="js18/find.js"></script>
+<script src="js18/sudoku.js"></script>
+<script src="js18/fight.js"></script>
+<script src="js18/life.js"></script>
+<script src="js18/shop.js"></script>
+<script src="js18/pet.js"></script>
+<script src="js18/room.js"></script>
+<script src="js18/luck.js"></script>
+<script src="js18/tele.js"></script>
+<script src="js18/report.js"></script>
+<script src="js18/rankconf.js"></script>
+<script src="js18/catalog.js"></script>
+<script src="js18/rankdb.js"></script>
+<script src="js18/rank.js"></script>
+<script src="js18/cup.js"></script>
+<script src="js18/shell.js"></script>
 </body></html>

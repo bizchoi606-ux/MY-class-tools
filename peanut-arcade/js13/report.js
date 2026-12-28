@@ -15,6 +15,7 @@ const GOAL = {
   rhythm: [5000, 9000, 14000], chain: [8, 18, 30], rain: [250, 800, 1600],
   ecatch: [12, 22, 32], epair: [24, 17, 13], espell: [6, 11, 16], elisten: [8, 14, 20], eorder: [4, 8, 12],
   hcatch: [12, 22, 32], hpair: [24, 17, 13], hwrite: [60, 80, 95], hbuild: [5, 10, 15],
+  idiom: [8, 14, 20], phrase: [24, 17, 13], saja: [4, 8, 13], sajaq: [6, 11, 16],
   meteor: [10, 25, 45], frac: [8, 15, 22], target: [3, 6, 10], area: [5, 10, 15],
   kmap: [120000, 75000, 45000], history: [3, 6, 9], capital: [8, 14, 20],
   sorter: [15, 28, 40], steps: [3, 6, 9], sciox: [6, 11, 16],

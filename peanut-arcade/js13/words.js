@@ -1,5 +1,5 @@
 "use strict";
-/* ───── 어휘력 ───── 낱말, 맞춤법, 속담은 아래 목록에 줄을 더하면 늘어난다 */
+/* ───── 어휘력 ───── 낱말과 맞춤법은 아래 목록에, 속담과 사자성어는 saybank.js에 줄을 더하면 늘어난다 */
 
 /* 낱말|뜻 */
 const WORDS = `협력|힘을 합하여 서로 도움
@@ -86,45 +86,13 @@ __ 운동장에서 만나자.|이따가|있다가
 약속은 __ 지켜야 한다.|반드시|반듯이
 무엇을 __ 열심히 하자.|하든지|하던지`.split("\n").map(s => s.split("|"));
 
-/* 속담(__ 자리)|맞는 말|다른 보기|다른 보기 */
-const PROVERB = `가는 말이 고와야 오는 __이 곱다|말|떡|손님
-낮말은 새가 듣고 밤말은 __가 듣는다|쥐|개|고양이
-원숭이도 __에서 떨어진다|나무|지붕|하늘
-소 잃고 __ 고친다|외양간|대문|지붕
-__ 밑이 어둡다|등잔|책상|나무
-티끌 모아 __|태산|바다|먼지
-하늘이 무너져도 솟아날 __이 있다|구멍|사람|문
-돌다리도 __ 보고 건너라|두들겨|뛰어|세어
-세 살 버릇 __까지 간다|여든|아흔|서른
-백지장도 __ 낫다|맞들면|접으면|세우면
-사공이 많으면 배가 __으로 간다|산|강남|집
-고래 싸움에 __ 등 터진다|새우|오징어|거북
-벼는 익을수록 고개를 __|숙인다|든다|돌린다
-개구리 __ 적 생각 못 한다|올챙이|알|아기
-바늘 도둑이 __ 도둑 된다|소|실|말
-빈 __가 요란하다|수레|냄비|주머니
-천 리 길도 한 __부터|걸음|사람|마음
-우물 안 __|개구리|두꺼비|물고기
-공든 __이 무너지랴|탑|담|집
-서당 개 삼 년에 __을 읊는다|풍월|속담|노랫말
-호랑이도 제 __ 하면 온다|말|밥|일
-가랑비에 __ 젖는 줄 모른다|옷|신|땅
-달면 삼키고 쓰면 __|뱉는다|참는다|버린다
-꿩 먹고 __ 먹는다|알|닭|떡
-누워서 __ 먹기|떡|죽|콩
-말 한마디에 천 냥 __도 갚는다|빚|돈|값
-구슬이 서 말이라도 __ 보배라|꿰어야|닦아야|모아야
-아니 땐 굴뚝에 __ 날까|연기|불|냄새
-윗물이 맑아야 __이 맑다|아랫물|강물|샘물
-발 없는 말이 __ 간다|천 리|하루|먼저`.split("\n").map(s => s.split("|"));
-
 const CHO = [..."ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ"], cho = s => [...s].map(q => CHO[(q.charCodeAt(0) - 44032) / 588 | 0]).join("");
 
-game({id: "initial", kind: 3, name: "초성 낱말", how: "뜻과 초성을 보고 글자를 차례대로 눌러 낱말을 만들어요. 틀리면 2초가 줄어요. 60초예요.", keys: "방향키와 스페이스", fmt: v => v + "개", size: () => [360, 470],
+game({id: "initial", kind: 3, name: "초성 낱말", how: "뜻과 초성을 보고 글자를 차례대로 눌러 낱말을 만들어요. 틀리면 2초가 줄어요. 60초예요.", keys: "방향키와 스페이스", levels: ["낱말", "사자성어"], fmt: v => v + "개", size: () => [360, 470],
   icon(c) { box(c, 0, 0, 96, 56, "#ffc55c"); ["ㄷ", "ㅋ"].forEach((s, i) => { box(c, 15 + i * 35, 13, 31, 31, PAPER, 2.5); txt(c, s, 31 + i * 35, 30, 21, i ? INK : CORAL); }); },
   start(A) {
-    const next = deck(WORDS), miss = []; let left = 60, n = 0, w, tl, i, st, t = 0, bad = -1, done = false; A.stat = {ok: 0, no: 0, miss}; const show = () => A.hud(n + "개", Math.ceil(Math.max(0, left)) + "초");
-    const mk = () => { w = next(); const own = [...w[0]], ex = new Set(); while (ex.size < 8 - own.length) { const s = pick([...pick(WORDS)[0]]); if (!own.includes(s)) ex.add(s); } tl = [...own, ...ex].sort(() => Math.random() - .5).map(s => ({s, used: false})); i = 0; st = "ask"; }; mk(); show();
+    const LW = A.lv ? SAJA.flat().map(q => [q.t, q.m]) : WORDS, next = deck(LW), miss = []; let left = 60, n = 0, w, tl, i, st, t = 0, bad = -1, done = false; A.stat = {ok: 0, no: 0, miss}; const show = () => A.hud(n + "개", Math.ceil(Math.max(0, left)) + "초");
+    const mk = () => { w = next(); const own = [...w[0]], ex = new Set(); while (ex.size < 8 - own.length) { const s = pick([...pick(LW)[0]]); if (!own.includes(s)) ex.add(s); } tl = [...own, ...ex].sort(() => Math.random() - .5).map(s => ({s, used: false})); i = 0; st = "ask"; }; mk(); show();
     const review = () => miss.includes(w[0]) || miss.push(w[0]);
     const g = cells(4, 2, 12, 238, 84, k => { const o = tl[k]; if (done || st !== "ask" || o.used) return; const [x, y] = g.at(k); if (o.s === w[0][i]) { o.used = true; i++; sfx.eat(i - 1); fx.burst(x + 42, y + 42, "#ffd23f", 6); if (i >= w[0].length) { st = "yes"; t = 0; n++; A.stat.ok++; sfx.great(); fx.pop("맞았어요!", A.W / 2, 236, "#ffd23f", 26); show(); } } else { left -= 2; bad = k; t = 0; sfx.bad(); fx.shake(6); fx.pop("-2초", x + 42, y + 30, "#ff8a80", 24); } });
     const skip = () => { if (done || st !== "ask") return; st = "skip"; t = 0; A.stat.no++; review(); sfx.bad(); };
@@ -143,6 +111,6 @@ game({id: "spell", kind: 3, name: "맞춤법 골라내기", how: "빈칸에 들�
   icon(c) { box(c, 0, 0, 96, 56, "#9be7ea"); box(c, 14, 6, 68, 20, PAPER, 2); txt(c, "며칠", 48, 17, 14); box(c, 14, 30, 68, 20, "#ffb7b0", 2); txt(c, "몇일", 48, 41, 14); c.strokeStyle = CORAL; c.lineWidth = 3; c.beginPath(); c.moveTo(28, 41); c.lineTo(68, 41); c.stroke(); },
   start(A) { const next = deck(SPELL); return quiz(A, {time: 45, bg: "#9be7ea", title: "바른 말을 골라요", review: "다시 볼 말", make() { const [s, r, w] = next(); return {...mix(r, [w]), q: s.replace("__", "(      )"), after: s.replace("__", r), miss: r}; }}); }});
 
-game({id: "proverb", kind: 3, name: "속담 빈칸 채우기", how: "속담의 빈칸에 들어갈 말을 골라요. 60초예요.", keys: "1 2 3", fmt: v => v + "개",
+game({id: "proverb", kind: 3, name: "속담 박사", how: "속담의 빈칸과 뜻, 쓰임을 맞혀요. 풀이를 읽고 누르면 다음으로 가요.", keys: "1 2 3", levels: cap3, fmt: v => v + "개",
   icon(c) { box(c, 0, 0, 96, 56, "#a7dd8f"); spr(c, "nut", 20, 34, 24); box(c, 38, 10, 50, 36, PAPER, 2.5); txt(c, "티끌 모아", 63, 21, 9); box(c, 46, 29, 34, 11, "#ffd23f", 1.5); txt(c, "?", 63, 35, 9); },
-  start(A) { const next = deck(PROVERB); return quiz(A, {time: 60, bg: "#a7dd8f", title: "빈칸에 들어갈 말은?", review: "다시 볼 속담", make() { const [s, r, a, b] = next(), f = s.replace("__", r); return {...mix(r, [a, b]), q: s.replace("__", "(      )"), after: f, miss: f}; }}); }});
+  start: A => sayQuiz(A, "sk", SOK, "#a7dd8f", "속담")});

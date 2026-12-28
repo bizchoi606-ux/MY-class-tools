@@ -1,13 +1,21 @@
 /* ============ 진행 ============ */
 function newFighters(a, b) { G.f = [makeFighter(a, 0, 0), makeFighter(b, 1, a === b ? 1 : 0)]; }
-function demo(keep) { if (!keep) G.quest = null; { const [a, b] = shuffle([...IDS]); newFighters(a, b); } for (const p of pops.splice(0)) p.e.remove(); G.phase = "demo"; G.quiz = null; setArena(null); G.ult = null; fx = []; stage.dimTo = 0; stage.sea = 0; post.ink = 0; G.f[0].x = -2.1; G.f[1].x = 2.1; }
+function demo(keep) { if (!keep) G.quest = null; { const [a, b] = keep === "first" ? ["jm", "kg"] : shuffle([...IDS]); newFighters(a, b); } for (const s of [0, 1]) $("tag" + s).textContent = (G.f[s].id === "kg" ? "백범 " : "") + HERO[G.f[s].id].name; for (const p of pops.splice(0)) p.e.remove(); G.phase = "demo"; G.quiz = null; setArena(null); G.ult = null; fx = []; stage.dimTo = 0; stage.sea = 0; post.ink = 0; G.f[0].x = -2.1; G.f[1].x = 2.1; titleT = 0; }
+/* 시작 화면: 두 사람이 크게 마주 서서 겨루는 자세를 잡고, 가끔 다른 두 사람으로 바뀌어요 */
+let titleT = 0;
+function tickTitle() {
+  const w = 6.4 / FX - 1.12; titleT++; G.f[0].x = -w; G.f[1].x = w; look(0, 6.4, 2, 0.1);
+  const T = titleT % 420, aim = T > 40 && T < 330; for (const f of G.f) { f.hold = aim ? "point" : null; f.eye = "hard"; }
+  if (T === 60) for (const f of G.f) { const bow = LOOK[f.id].wpn === "bow", d = f.face, x = f.x + d * 1.35; act({ life: 268, tick(o) { if (o.t % 5 === 0) burst(x, 0.86, 3, 0.07, [WHITE, GOLD], FE, { life: 22, size: 0.06, g: 0.003 }); }, draw(o, t) { const k = 0.8 + Math.sin(o.t * 0.3) * 0.2; if (bow) spr(R.arrow, x - d * 0.6, 0.86, -0.16, wOf(R.arrow, 0.24), 0.24, WHITE, 1, 0, 0, d < 0); spr(R.glow, x, 0.86, -0.17, 1.1 * k, 1.1 * k, GOLD, 0.8, 1); spr(R.star, x, 0.86, -0.18, 0.7 * k, 0.7 * k, WHITE, 1, 0.9, o.t * 0.02); } }); }
+  if (titleT === 840) { demo(); post.flash = 0.5; post.fc = WHITE; look(0, 6.4, 2, 1); }
+}
 /* 싸우는 곳 정하기: 퀘스트에서는 상대마다 달라요 */
 function setArena(id) { const q = id && ARENA[id]; stage.set = q || null; stage.hot = 0; stage.base = q ? q.tint : [1, 1, 1]; stage.tint = [...stage.base]; }
-function startMatch() { const Q = G.quest, w = Q ? [Q.id, Q.foes[Q.st]] : [IDS[G.pick[0]], IDS[G.pick[1]]]; if (Q) { G.mode = "solo"; G.lv = Q.lv; } newFighters(...w); G.train = G.mode === "solo" && G.lv === 0; G.round = 1; G.asked = []; hudStart(); startRound(); show("play"); }
+function startMatch() { const Q = G.quest, w = Q ? [Q.id, Q.foes[Q.st]] : [ALL[G.pick[0]], ALL[G.pick[1]]]; if (Q) { G.mode = "solo"; G.lv = Q.lv; } newFighters(...w); G.train = G.mode === "solo" && G.lv === 0; G.round = 1; G.asked = []; hudStart(); startRound(); show("play"); }
 function startRound() {
   for (const f of G.f) { const k = makeFighter(f.id, f.side, f.alt); Object.assign(f, k, { wins: f.wins, used: f.used, sp: G.round > 1 ? f.sp : G.train ? 100 : 0, pix: f.pix }); f.x = f.side ? 5.2 : -5.2; f.hold = null; }
   if (G.quest) Object.assign(G.f[1], { alt: 0, ph: 0, wake: 0, mem: [], know: "" });
-  G.time = 80; G.phase = "intro"; G.pt = 0; G.ult = null; G.stop = 0; G.slow = 0; fx = []; pn = 0; stage.dim = stage.dimTo = stage.sea = 0; setArena(G.quest && G.f[1].id); post.ink = post.grey = 0; shards = null; cam.x = 0; cam.d = 13; letGo(); $("fact").classList.remove("show");
+  G.time = 80; G.phase = "intro"; G.pt = 0; G.ult = null; G.stop = 0; G.slow = 0; fx = []; pn = 0; stage.dim = stage.dimTo = stage.sea = 0; setArena(G.quest ? G.f[1].id : [G.f[1].id, G.f[0].id].find(i => VIL.includes(i))); post.ink = post.grey = 0; shards = null; cam.x = 0; cam.d = 13; letGo(); $("fact").classList.remove("show");
 }
 function phases() {
   const [a, b] = G.f; G.pt++;
@@ -29,7 +37,7 @@ function update() {
   if (G.slow > 0) { G.slow--; if (G.slow % 3) return; }
   if (G.screen === "play" && G.phase !== "quiz") { phases(); for (const f of G.f) if (f.side === 0 || G.mode === "duo") { const h = held[f.side] || {}; for (const k of ["l", "r", "u", "d"]) f.in[k] = h[k] > 0 ? 1 : 0; } if (G.mode === "solo" && G.phase === "fight" && !G.ult) think(b, G.lv); if (G.quest) bossTick(b, a); }
   if (G.ult) tickUlt(); else { tickFighter(a); if (!G.ult) tickFighter(b); }
-  tickFx(); tickParts(); tickPops(); tickCall(); if (G.screen !== "play" && G.screen !== "pause") { look(Math.sin(G.t * 0.004) * 1.2, 8.8, 2, 0.04); } tickCam(a, b); if (G.t % 5 === 0 && G.screen !== "play") paintPics();
+  tickFx(); tickParts(); tickPops(); tickCall(); if (G.screen === "title") tickTitle(); else if (G.screen !== "play" && G.screen !== "pause") { look(Math.sin(G.t * 0.004) * 1.2, 8.8, 2, 0.04); } tickCam(a, b); if (G.t % 5 === 0 && G.screen !== "play") paintPics();
 }
 function render() {
   const [a, b] = G.f, U = G.ult && G.ult.t >= 52 ? G.ult : null; uploadHero(a); uploadHero(b); sceneBegin(); drawStage(); drawFx("floor"); if (U && U.d.drawBack) U.d.drawBack(U, U.t); drawShadow(a); drawShadow(b); drawFx("back"); drawParts(true); drawFx("mid");
@@ -44,6 +52,6 @@ function loop(now) {
   if (dt > 24) slowN++; else slowN = Math.max(0, slowN - 0.5); if (slowN > 50 && qual > 0) { setQual(qual - 1); slowN = 0; }
 }
 function boot() {
-  if (!gl) { $("nogl").hidden = false; return; } glInit(); buildArt(); AN.pack(); AL.pack(); tN = mkTex(AN.c, false); tL = mkTex(AL.c, true); AL.c = AL.g = null; buildHud(); buildPads(); demo(); setMute(muted); setQual(qual); addEventListener("resize", () => { resize(QS[qual]); render(); }); cv.addEventListener("webglcontextlost", e => { e.preventDefault(); failed = true; $("nogl").hidden = false; }); show("title"); update(); render(); if (!window.NOLOOP) requestAnimationFrame(t => { last = t; loop(t); });
+  if (!gl) { $("nogl").hidden = false; return; } glInit(); buildArt(); AN.pack(); AL.pack(); tN = mkTex(AN.c, false); tL = mkTex(AL.c, true); AL.c = AL.g = null; buildHud(); buildPads(); demo("first"); setMute(muted); setQual(qual); addEventListener("resize", () => { resize(QS[qual]); render(); }); cv.addEventListener("webglcontextlost", e => { e.preventDefault(); failed = true; $("nogl").hidden = false; }); show("title"); update(); render(); if (!window.NOLOOP) requestAnimationFrame(t => { last = t; loop(t); });
 }
 boot();

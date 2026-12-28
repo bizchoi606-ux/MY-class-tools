@@ -37,7 +37,7 @@ function drawQuest(how) {
   $("lad-b").style.setProperty("--c", H.c); $("lad-b").innerHTML = `<canvas width="${CW}" height="${CH}" data-pic="${id}" data-alt="0" class="mir"></canvas><div><em>${H.era} · ${H.years}</em><h3>${H.name}${isRival(Q.id, id) ? "<mark>숙적</mark>" : ""}</h3><p class="t">${H.title}</p><q>${H.say}</q><p>${H.bio}</p></div>`;
   $("lad-go").textContent = how === "lose" ? "다시 도전" : st === QUEST - 1 ? "끝판왕에게 도전" : "대결하러 가기"; show("quest"); paintFaces(); paintPics(); const c = document.querySelector("#lad .now"); if (c) $("lad").scrollLeft = c.offsetLeft - $("lad").clientWidth / 2 + 40;
 }
-function questStart() { const id = IDS[G.pick[0]]; G.quest = { id, lv: Math.max(1, G.lv), foes: drawFoes(id), st: 0, lose: 0 }; saveQuest(); demo(true); drawQuest(); }
+function questStart() { const id = ALL[G.pick[0]]; G.quest = { id, lv: Math.max(1, G.lv), foes: drawFoes(id), st: 0, lose: 0 }; saveQuest(); demo(true); drawQuest(); }
 function questDone() {
   const Q = G.quest, win = G.f[0].wins > G.f[1].wins; if (!win) { Q.lose++; saveQuest(); demo(true); sfx.no(); drawQuest("lose"); return; }
   Q.st++; Q.lose = 0; if (Q.st < QUEST) { saveQuest(); demo(true); drawQuest("win"); return; }

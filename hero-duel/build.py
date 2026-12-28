@@ -20,6 +20,6 @@ def font(name, text, n=400):
         out.append(f"@font-face{{font-family:'{name}';src:url(data:font/woff2;base64,{base64.b64encode(f.read_bytes()).decode()}) format('woff2');unicode-range:{rng}}}")
     for old in set(f.parent.glob(key + "-*")) - keep: old.unlink()
     return "\n".join(out)
-fonts = font("Do Hyeon", chars) + "\n" + font("East Sea Dokdo", chars)
+fonts = font("Do Hyeon", chars) + "\n" + font("East Sea Dokdo", chars) + "\n" + font("Black Han Sans", "영웅회전")
 out = html.replace("/*CSS*/", css.replace("/*FONTS*/", fonts)).replace("/*JS*/", js)
 d.joinpath("index.html").write_text(out, "utf-8"); print("index.html", len(out.encode()), "bytes")

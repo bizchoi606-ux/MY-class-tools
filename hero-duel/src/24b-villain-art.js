@@ -4,6 +4,7 @@ Object.assign(LOOK, {
   sy: { gear: "myeon", beard: "long", hc: "#2c2028", body: "robe", emblem: 1, wpn: "ring", coat: ["#e0b040", "#9c6a1c", "#54360e"], trim: ["#e0503a", "#9c2420", "#561014"], cape: ["#5a3a7a", "#38204e", "#1e1030"] },
   ck: { gear: "furhat", beard: "full", body: "armor", scale: 1, wpn: "bow", coat: ["#6aa0d0", "#34648e", "#1c3854"], trim: BRONZE, cape: ["#c8a888", "#8a684c", "#4e3828"] },
   dt: { gear: "yik", beard: "big", body: "robe", emblem: 1, wpn: "bow", coat: ["#ffd84a", "#d89a20", "#875410"], trim: ["#d8443a", "#8e2020", "#4e1010"], cape: ["#a83a34", "#6a1e22", "#3a0e14"] },
+  gy: { gear: "goldhood", beard: "full", patch: 1, body: "robe", emblem: 0, wpn: "mace", coat: ["#6a5a48", "#3e3228", "#201814"], trim: GOLDR, cape: ["#f0b040", "#b06a18", "#643408"] },
   sb: { gear: "khitan", beard: "full", body: "armor", scale: 1, wpn: "spear", coat: ["#5ab8a4", "#2a7468", "#143e3a"], trim: BRONZE, cape: ["#e8dcc8", "#a8947c", "#605040"] },
   hj: { gear: "qing", beard: "must", body: "armor", wpn: "ring", coat: ["#4a68c8", "#283e8c", "#16224e"], trim: GOLDR, cape: ["#ffce4a", "#cc8a20", "#7c4c10"], h: ["#d8dce8", "#808aa0", "#444c62"] },
   hd: { gear: "kabuto", beard: "goatee", body: "armor", wpn: "sword", coat: ["#4a4450", "#2a2630", "#16131c"], trim: GOLDR, cape: ["#e8a83c", "#b06c1c", "#64380e"], h: ["#6a6478", "#3a3648", "#1e1a28"] },
@@ -18,7 +19,7 @@ Object.assign(LOOK, {
   ag: { gear: "core", beard: "none", body: "robot", wpn: "orb", coat: SHELL, trim: ["#5ef0ff", "#2090c8", "#104a78"], cape: ["#3a4a8a", "#1e2858", "#101632"], big: 1.2 },
 });
 { const mk = L => { const q = a => a && ramp(...a), r = Object.fromEntries(Object.entries(FACE).map(([a, b]) => [a, px32(b)])), H = L.h || IRON, T = L.tas || CRIM; return Object.assign(r, { coat: q(L.coat), trim: q(L.trim), cape: q(L.cape), helm: ramp(...H), h: px32(H[0]), H: px32(H[1]), D: px32(H[2]), R: px32(T[0]), r: px32(T[2]), B: px32(L.hc || "#2a1d22"), b: px32(L.hc ? spinDark(L.hc) : "#57424a"), hair: L.hc ? ramp(L.hc, spinDarkHex(L.hc, 0.84), spinDarkHex(L.hc, 0.62)) : ramp("#5a4a58", "#33262e", "#1c141a") }); };
-  for (const id of VIL) pals[id] = [mk(LOOK[id]), mk(LOOK[id])];
+  for (const id of VIL) { const L = LOOK[id], q = a => a && a.map(spin3); pals[id] = [mk(L), mk({ ...L, coat: q(L.coat), trim: q(L.trim), cape: q(L.cape) })]; }
   pals.ag[1] = mk({ ...LOOK.ag, coat: RSHELL, trim: ["#ffd76a", "#ff6a3a", "#a02020"], cape: ["#8a2a3a", "#581424", "#2c0814"] }); } // 두 번째 모습
 Object.assign(GEAR, {
   furhat(b, x, y, P) { const F = ramp("#d8b890", "#96704c", "#5a4028"); b.ell(x + 13, y + 6, 6.5, 7, P.trim); b.cap(x + 13, y + 1, x + 13, y - 4, 1.4, 0.6, GLD); for (let i = 0; i < 7; i++) b.ell(x + 4 + i * 3, y + 10.5, 2.8, 3.4, F); for (let j = 0; j < 4; j++) b.ell(x + 4, y + 14 + j * 2.4, 2.6 - j * 0.3, 2.4, F); b.ell(x + 21, y + 14, 1.8, 2.6, F); b.set(x + 13, y + 6, px32("#e0322e")); },

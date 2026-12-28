@@ -1,7 +1,7 @@
 /* ============ 소리: 파일 없이 그 자리에서 만들어요 ============ */
 let ac = null, master, music, noise, muted = store.get("mute", false);
 function audioOn() { if (ac) { if (ac.state === "suspended") ac.resume().catch(() => { }); return; } const C = window.AudioContext || window.webkitAudioContext; if (!C) return; try { ac = new C(); } catch { return; } master = ac.createGain(); master.gain.value = muted ? 0 : 0.5; const cp = ac.createDynamicsCompressor(); master.connect(cp); cp.connect(ac.destination); music = ac.createGain(); music.gain.value = 0.3; music.connect(master); noise = ac.createBuffer(1, ac.sampleRate, ac.sampleRate); const d = noise.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; ac.resume && ac.resume().catch(() => { }); }
-function setMute(m) { muted = m; store.set("mute", m); if (master) master.gain.value = m ? 0 : 0.5; $("mute").textContent = m ? "소리 켜기" : "소리 끄기"; }
+function setMute(m) { muted = m; store.set("mute", m); if (master) master.gain.value = m ? 0 : 0.5; $("mute-t").textContent = m ? "소리 켜기" : "소리 끄기"; }
 function tone(f0, f1, dur, v = 0.3, type = "sine", at = 0, out) { if (!ac) return; const t = ac.currentTime + at, o = ac.createOscillator(), g = ac.createGain(); o.type = type; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t + dur); g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(v, t + 0.006); g.gain.exponentialRampToValueAtTime(0.0008, t + dur); o.connect(g); g.connect(out || master); o.start(t); o.stop(t + dur + 0.03); }
 function hiss(f0, f1, dur, v = 0.3, type = "bandpass", q = 1, at = 0, out) { if (!ac) return; const t = ac.currentTime + at, s = ac.createBufferSource(), b = ac.createBiquadFilter(), g = ac.createGain(); s.buffer = noise; s.loop = true; b.type = type; b.Q.value = q; b.frequency.setValueAtTime(f0, t); b.frequency.exponentialRampToValueAtTime(Math.max(30, f1), t + dur); g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(v, t + 0.008); g.gain.exponentialRampToValueAtTime(0.0008, t + dur); s.connect(b); b.connect(g); g.connect(out || master); s.start(t, Math.random() * 0.5); s.stop(t + dur + 0.03); }
 const PENTA = [220, 246.9, 293.7, 329.6, 392, 440, 493.9, 587.3, 659.3, 784, 880, 987.8, 1174.7, 1318.5]; // 라 시 레 미 솔
@@ -66,4 +66,4 @@ function tickMusic() {
 setInterval(tickMusic, 70);
 const setMusic = k => { if (mk !== k) { mk = k; mi = 0; } };
 /* 1라운드는 왼쪽 위인, 2라운드는 오른쪽 위인의 시대 음악, 마지막은 결승 음악 */
-const battleTune = () => G.quest ? G.f[1].id === "ag" ? "agi" : G.round > 2 ? "final" : "villain" : G.round > 2 ? "final" : eraOf(G.f[G.round === 2 ? 1 : 0].id);
+const battleTune = () => G.quest ? G.f[1].id === "ag" ? "agi" : G.round > 2 ? "final" : "villain" : G.round > 2 ? "final" : (id => VIL.includes(id) ? id === "ag" ? "agi" : "villain" : eraOf(id))(G.f[G.round === 2 ? 1 : 0].id);

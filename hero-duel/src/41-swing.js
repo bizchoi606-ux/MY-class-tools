@@ -19,9 +19,10 @@ const SWING = {
   redbook: f => { spray(f, 10, [PAPER, hex("#ff9a8a")], hex("#a02020")); fling(f, R.page, 3, 0.28); },
   hammer: (f, m) => { const x = f.x + f.face * 1.4; burst(x, f.y + 0.7, 22, 0.2, FC, FIRE, { life: 24, size: 0.06, g: 0.008 }); ringFx(x, m.big ? 1.7 : 1, hex("#ffd890"), 18); sfx.anvil(m.big); if (m.big) fling(f, R.gear, 2, 0.45, 0.1); },
 };
+SWING.mace = SWING.big;
 const WSND = { brush: "brush", fan: "gust2", flag: "gust2", scepter: "chime", cane: "wood", hammer: "slash", rifle: "wood", redbook: "brush", watch: "tick", lantern: "gust2", mega: "chime", orb: "zap" };
 /* 맞은 자리에 튀는 것 */
-const HITFX = { brush: (x, y) => burst(x, y, 18, 0.16, hex("#2b2638"), hex("#5a5470"), { size: 0.15, add: 0, g: 0.005, life: 30 }), fan: (x, y, f) => fling(f, R.peony, 4, 0.26, 0.17), hammer: (x, y) => burst(x, y, 20, 0.24, FC, FIRE, { size: 0.06, g: 0.008 }), scepter: (x, y) => burst(x, y, 16, 0.18, hex("#c0ffe0"), hex("#1f7a5a"), {}), flag: (x, y) => burst(x, y, 16, 0.18, [hex("#ff5a5a"), hex("#4a8aff"), WHITE], WHITE, {}), big: x => dust(x, 6, 1) };
+const HITFX = { brush: (x, y) => burst(x, y, 18, 0.16, hex("#2b2638"), hex("#5a5470"), { size: 0.15, add: 0, g: 0.005, life: 30 }), fan: (x, y, f) => fling(f, R.peony, 4, 0.26, 0.17), hammer: (x, y) => burst(x, y, 20, 0.24, FC, FIRE, { size: 0.06, g: 0.008 }), scepter: (x, y) => burst(x, y, 16, 0.18, hex("#c0ffe0"), hex("#1f7a5a"), {}), flag: (x, y) => burst(x, y, 16, 0.18, [hex("#ff5a5a"), hex("#4a8aff"), WHITE], WHITE, {}), big: x => dust(x, 6, 1), mace: x => dust(x, 6, 1) };
 /* 발차기: 발끝이 바람을 가르는 모양 */
 function kickSwing(f, m) {
   slash(f, { ...m.arc, ox: 0.6, c: hex("#ffe2b0") }); m.big ? sfx.gust2() : sfx.dash(); const x = f.x + f.face * 1.2; if (m.air) return;

@@ -4,6 +4,9 @@ const CW = 112, CH = 88, CX = 52, BASE = 80, PX = 0.036; // 그림칸 크기, �
 /* gear 머리쓰개, beard 수염, hc 머리·수염 색, body 옷 갈래, wpn 무기, coat·trim·cape·h(투구) = [밝음, 중간, 어두움] */
 const NAVY = ["#4168b4", "#27448a", "#162a5c"], CRIM = ["#ff5648", "#c92832", "#7e1428"], REDR = ["#f0453e", "#c21f2c", "#7a1024"], GOLDR = ["#ffd769", "#e09a28", "#965a16"], IRON = ["#aebbd0", "#66758f", "#353f58"], BLACK = ["#5a5668", "#322f40", "#1a1824"], WHITER = ["#ffffff", "#e4e4ec", "#aeb2c6"], PURP = ["#a06ae0", "#6a3aa8", "#3a1c66"], GREENR = ["#58c08a", "#26805a", "#124a3a"], BROWNR = ["#c08a5a", "#855230", "#4a2c1c"], TEAL = ["#4cc4c4", "#1f8488", "#0e4a54"], ORNG = ["#ffa04a", "#d8641e", "#863010"], YELL = ["#ffe27a", "#e4ae2c", "#96681a"], SKYR = ["#7fc4ff", "#3f82d8", "#204a90"], PINKR = ["#ffa8c8", "#e0608e", "#8c2c58"];
 const LOOK = {
+  jm: { gear: "geon", beard: "goatee", body: "robe", emblem: 0, wpn: "bow", coat: ["#4a86d8", "#234e96", "#122c5c"], trim: GOLDR, cape: null },
+  ph: { gear: "leaf", beard: "none", body: "robe", emblem: 0, wpn: "scepter", coat: ["#ffffff", "#e8dfc8", "#a8987a"], trim: GOLDR, cape: ["#ffd86a", "#e09a2c", "#8a5414"] },
+  jh: { gear: "wingcrown", beard: "must", body: "armor", scale: 1, wpn: "sword", coat: ["#a060d8", "#643094", "#38184e"], trim: GOLDR, cape: ["#ff7a9a", "#c03058", "#6a1632"] },
   ej: { gear: "helm2", plume: "crest", beard: "full", body: "armor", scale: 1, wpn: "sword", coat: GREENR, trim: GOLDR, cape: YELL, h: ["#f0e8d0", "#b0a284", "#625642"] },
   gg: { gear: "boktu", beard: "white", hc: "#f0f2fa", body: "armor", wpn: "ring", coat: ["#6ab8e8", "#2f78b0", "#1a4468"], trim: PURP, cape: ["#8ae0f0", "#3f9cc0", "#1e566e"], tas: PURP },
   jy: { gear: "tang", beard: "goatee", body: "dopo", wpn: "hammer", coat: ["#d8a068", "#a06c3c", "#5e3a20"], trim: TEAL, cape: null },
@@ -95,6 +98,7 @@ function eyes(b, x, y, mode, P, L) {
   for (const [ex, ey] of EYES) { const X = x + ex, Y = y + ey;
     if (mode === "shut") b.rect(X, Y + 2, 3, 1, P.E); else if (mode === "hurt") { b.set(X, Y, P.E); b.set(X + 1, Y + 1, P.E); b.set(X + 2, Y + 1, P.E); b.set(X, Y + 2, P.E); }
     else { b.rect(X, Y, 1, 3, P.W); b.rect(X + 1, Y, 2, 3, P.E); b.set(X + 2, Y, P.W); if (mode === "hard") b.rect(X, Y, 3, 1, P.E); if (L.lady) { b.rect(X, Y - 1, 3, 1, P.E); b.set(X - 1, Y, P.E); } }
+    if (L.patch && ex > 10) { b.rect(X - 1, Y - 1, 5, 5, P.K); b.cap(X + 4, Y - 1, X + 5, Y - 4, 0.5, 0.5, P.K); b.cap(X - 1, Y - 1, X - 8, Y - 4, 0.5, 0.5, P.K); continue; }
     if (L.shades) { b.rect(X - 1, Y - 1, 5, 4, P.K); b.set(X, Y, P.l); b.set(X + 1, Y - 1, P.k); if (ex < 10) b.rect(X + 4, Y - 1, 4, 1, P.K); continue; }
     if (L.glasses) { const c = P.K; b.rect(X - 1, Y - 2, 5, 1, c); b.rect(X - 1, Y + 4, 5, 1, c); b.rect(X - 2, Y - 1, 1, 5, c); b.rect(X + 4, Y - 1, 1, 5, c); if (ex < 10) b.rect(X + 5, Y, 1, 1, c); } }
 }

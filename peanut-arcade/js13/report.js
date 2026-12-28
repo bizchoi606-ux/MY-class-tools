@@ -13,6 +13,11 @@ const GOAL = {
   surf: [100, 300, 600], ice: [500, 1200, 2500], snake: [100, 200, 350],
   find: [5, 9, 14], sudoku: [700, 2400, 5000],
   rhythm: [5000, 9000, 14000], chain: [8, 18, 30], rain: [250, 800, 1600],
+  ecatch: [12, 22, 32], epair: [24, 17, 13], espell: [6, 11, 16], elisten: [8, 14, 20], eorder: [4, 8, 12],
+  hcatch: [12, 22, 32], hpair: [24, 17, 13], hwrite: [60, 80, 95], hbuild: [5, 10, 15],
+  meteor: [10, 25, 45], frac: [8, 15, 22], target: [3, 6, 10], area: [5, 10, 15],
+  kmap: [120000, 75000, 45000], history: [3, 6, 9], capital: [8, 14, 20],
+  sorter: [15, 28, 40], steps: [3, 6, 9], sciox: [6, 11, 16],
   shop: [12000, 25000, 42000], kart: [65, 56, 49], sky: [500, 2000, 5000], dash: [1500, 3000, 4500]
 };
 const isNum = v => typeof v === "number" && isFinite(v);
@@ -25,8 +30,10 @@ const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 { /* 별 그림을 CSS에서 쓰게 한다 */ document.documentElement.style.setProperty("--star", `url(${SPR.star.toDataURL()})`); }
 
 /* 기록에서 보고서에 쓸 사실만 뽑는다 */
+/* 단계가 있는 게임은 단계별 기록을 늘어놓는다 */
+const bests = o => o.d.levels ? o.d.levels.map((s, i) => [s, DB.best[o.d.id + ":" + i]]).filter(x => isNum(x[1])).map(([s, v]) => `${s} ${o.d.fmt(v)}`).join(", ") || o.d.fmt(o.best) : o.d.fmt(o.best);
 function analyze() {
-  const solo = GAMES.filter(d => !d.duo && !d.free), log = DB.log.filter(p => GAMES.some(d => d.id === p.g)), R = {log, plays: log.length, min: Math.round(log.reduce((a, p) => a + (p.s || 0), 0) / 60)};
+  const solo = GAMES.filter(d => !d.duo && !d.free && (!d.moved || DB.log.some(p => p.g === d.id) || isNum(DB.best[d.id]))), log = DB.log.filter(p => GAMES.some(d => d.id === p.g)), R = {log, plays: log.length, min: Math.round(log.reduce((a, p) => a + (p.s || 0), 0) / 60)};
   const day = t => new Date(t).toDateString(), md = t => { const d = new Date(t); return `${d.getMonth() + 1}월 ${d.getDate()}일`; };
   R.days = new Set(log.map(p => day(p.t))).size; R.period = log.length ? day(log[0].t) === day(log.at(-1).t) ? md(log[0].t) : `${md(log[0].t)}부터 ${md(log.at(-1).t)}까지` : ""; R.news = log.filter(p => p.n).length;
   const avg = l => l.reduce((a, b) => a + b, 0) / l.length;
@@ -65,7 +72,7 @@ function spark(o) {
 let REP = null;
 function renderReport() {
   const R = REP = analyze(), H = $("#rp"), any = R.plays || R.games.some(o => o.best !== null);
-  if (!any) { H.innerHTML = `<h2 class="head">아직 기록이 없어요</h2><p>게임을 한 판 하고 오면 최고 기록과 분석 보고서가 생겨요.</p><div class="row"><a class="btn main" href="#stack">보물상자 쌓기 하러 가기</a></div>`; return; }
+  if (!any) { H.innerHTML = `<h2 class="head">아직 기록이 없어요</h2><p>게임을 한 판 하고 오면 최고 기록과 분석 보고서가 생겨요.</p><div class="row"><a class="btn main" href="#${STUDY ? "ecatch" : "stack"}">${STUDY ? "영어 낱말 낚시" : "보물상자 쌓기"} 하러 가기</a></div>`; return; }
   const miss = R.games.filter(o => o.miss.length); let n = 0; const sec = (t, h) => `<section><h2>${++n}. ${t}</h2>${h}</section>`;
   H.innerHTML = `<p class="when">${R.period ? `${R.period}의 기록` : "보고서가 생기기 전의 최고 기록"}</p><p class="head">${R.head}</p>
   <dl class="figs">${[[R.plays + "판", "논 횟수"], [`${R.stars}개`, `모은 별 (모두 ${R.max}개)`], [R.news + "번", "최고 기록을 세운 횟수"], [R.min ? R.min + "분" : "1분 미만", `논 시간 (${R.days}일 동안)`]].map(([a, b]) => `<div><dd>${a}</dd><dt>${b}</dt></div>`).join("")}</dl>`
@@ -73,12 +80,12 @@ function renderReport() {
   + sec("분석", `<div class="find">${findings(R).map(([t, l]) => `<div><h3>○ ${t}</h3><ul class="dash">${l.map(s => `<li>${s}</li>`).join("")}</ul></div>`).join("")}</div>`)
   + (miss.length ? sec("다시 볼 문제", miss.map(o => `<h3>○ ${o.d.name}</h3><p class="tags">${o.miss.map(([s, c]) => `<span>${esc(s)}${c > 1 ? ` <em>${c}번</em>` : ""}</span>`).join("")}</p>`).join("")) : "")
   + (R.todo.length ? sec("다음 도전", `<div class="todo">${R.todo.map(({o, why}) => `<a href="#${o.d.id}"><canvas width="288" height="168" data-i="${o.d.id}" aria-hidden="true"></canvas><span><b>${o.d.name}</b>${why}</span></a>`).join("")}</div>`) : "")
-  + sec("게임별 최고 기록", `<p class="note">흐름은 최근 12판이며, 위로 갈수록 좋은 기록임.</p>${R.kinds.map(x => `<h3>${x.name}</h3><ul class="recs">${x.l.map(o => `<li><a href="#${o.d.id}">${o.d.name}</a><b>${o.best === null ? "기록 없음" : o.d.fmt(o.best)}</b><span class="s">${starRow(o.stars)}<small>${o.stars < 3 ? `다음 별 ${o.d.fmt(nextGoal(o.d, o.best))}` : "별을 모두 모음"}</small></span><span class="f">${spark(o)}<small>${o.n}판</small></span></li>`).join("")}</ul>`).join("")}`)
-  + `<p class="note">놀이 기록을 정리한 것이며, 능력을 재는 검사가 아님. 별을 받는 점수는 땅콩 오락실에서 정한 목표임.</p><div class="row"><button class="btn main" id="repCopy" type="button">보고서 복사하기</button><button class="btn reset" type="button">내 기록 모두 지우기</button></div><textarea id="repTxt" class="mine" readonly hidden aria-label="보고서 글"></textarea>`;
+  + sec("게임별 최고 기록", `<p class="note">흐름은 최근 12판이며, 위로 갈수록 좋은 기록임.</p>${R.kinds.map(x => `<h3>${x.name}</h3><ul class="recs">${x.l.map(o => `<li><a href="#${o.d.id}">${o.d.name}</a><b>${o.best === null ? "기록 없음" : esc(bests(o))}</b><span class="s">${starRow(o.stars)}<small>${o.stars < 3 ? `다음 별 ${o.d.fmt(nextGoal(o.d, o.best))}` : "별을 모두 모음"}</small></span><span class="f">${spark(o)}<small>${o.n}판</small></span></li>`).join("")}</ul>`).join("")}`)
+  + `<p class="note">놀이 기록을 정리한 것이며, 능력을 재는 검사가 아님. 별을 받는 점수는 ${SITE}에서 정한 목표임.</p><div class="row"><button class="btn main" id="repCopy" type="button">보고서 복사하기</button><button class="btn reset" type="button">내 기록 모두 지우기</button></div><textarea id="repTxt" class="mine" readonly hidden aria-label="보고서 글"></textarea>`;
   $("#repCopy").onclick = e => { const b = e.currentTarget, s = reportText(R), old = () => { const m = $("#repTxt"); m.hidden = false; m.value = s; m.focus(); m.select(); let ok = false; try { ok = document.execCommand("copy"); } catch (x) {} b.textContent = ok ? "복사했어요" : "아래 글을 길게 눌러 복사해요"; }; try { navigator.clipboard.writeText(s).then(() => { b.textContent = "복사했어요"; setTimeout(() => b.textContent = "보고서 복사하기", 1800); }, old); } catch (x) { old(); } };
 }
 function reportText(R) {
-  let n = 0; const o = [`땅콩 오락실 기록 분석 보고서`, `기간: ${R.period || "보고서가 생기기 전"}`, `요약: ${R.head}`, "", `${++n}. 한눈에 보기`, `  - 논 횟수 ${R.plays}판, 논 시간 ${R.min || "1 미만"}분, 최고 기록을 세운 횟수 ${R.news}번`, `  - 모은 별 ${R.stars}개 (모두 ${R.max}개)`, "", `${++n}. 영역별 결과`, ...R.kinds.map(x => `  - ${x.name}: 별 ${x.stars} / ${x.max}`), "", `${++n}. 분석`, ...findings(R).flatMap(([t, l]) => [` ○ ${t}`, ...l.map(s => `  - ${s}`)])], m = R.games.filter(q => q.miss.length);
+  let n = 0; const o = [`${SITE} 기록 분석 보고서`, `기간: ${R.period || "보고서가 생기기 전"}`, `요약: ${R.head}`, "", `${++n}. 한눈에 보기`, `  - 논 횟수 ${R.plays}판, 논 시간 ${R.min || "1 미만"}분, 최고 기록을 세운 횟수 ${R.news}번`, `  - 모은 별 ${R.stars}개 (모두 ${R.max}개)`, "", `${++n}. 영역별 결과`, ...R.kinds.map(x => `  - ${x.name}: 별 ${x.stars} / ${x.max}`), "", `${++n}. 분석`, ...findings(R).flatMap(([t, l]) => [` ○ ${t}`, ...l.map(s => `  - ${s}`)])], m = R.games.filter(q => q.miss.length);
   if (m.length) o.push("", `${++n}. 다시 볼 문제`, ...m.map(q => `  - ${q.d.name}: ${q.miss.map(z => z[0]).join(", ")}`)); if (R.todo.length) o.push("", `${++n}. 다음 도전`, ...R.todo.map(q => `  - ${q.o.d.name}: ${q.why}`));
-  o.push("", `${++n}. 게임별 최고 기록`, ...R.games.filter(q => q.best !== null).map(q => `  - ${q.d.name}: ${q.d.fmt(q.best)} (별 ${q.stars}개, ${q.n}판)`), "", "※ 놀이 기록을 정리한 것이며, 능력을 재는 검사가 아님."); return o.join("\n");
+  o.push("", `${++n}. 게임별 최고 기록`, ...R.games.filter(q => q.best !== null).map(q => `  - ${q.d.name}: ${bests(q)} (별 ${q.stars}개, ${q.n}판)`), "", "※ 놀이 기록을 정리한 것이며, 능력을 재는 검사가 아님."); return o.join("\n");
 }

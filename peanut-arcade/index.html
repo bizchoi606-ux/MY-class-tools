@@ -1,19 +1,19 @@
 <!DOCTYPE html>
 <html lang="ko"><head><meta charset="utf-8">
 <title>땅콩 오락실</title>
-<meta name="claude:search" content="심심할 때 한 판씩 하는 도트 그래픽 미니게임 51개 모음입니다. 계단 오르기와 벽돌깨기, 뱀 게임, 2048 같은 오락부터 숫자 잇기, 컵 속 땅콩 찾기, 북적이는 그림에서 친구 찾기, 스도쿠, 암산, 짝 맞추기, 초성 퀴즈, 끝말잇기, 타자, 학년별 받아쓰기(약점 분석, 펜으로 쓰기, 직접 문제 내기), 옛 소설 따라쓰기, 맞춤법, 속담, 짧은 글쓰기 놀이, 그림을 그려 만드는 그림책, 펜으로 쓰는 좋은 글귀 필사, 사과와 고백 같은 마음을 전하는 편지 쓰기, 디저트 가게와 바다 친구 키우기, 내 방 꾸미기, 운세와 심리테스트, 둘이서 하는 대결 12가지와 텔레파시까지 있습니다. 게임마다 최고 기록과 별이 남고, 내 기록을 정리한 보고서와, 명단을 넣으면 개인전·모둠전 대진을 짜 주는 토너먼트 대진표도 있습니다. 바닷속으로 내려가는 밝은 색의 레트로 오락실 화면입니다.">
+<meta name="claude:search" content="심심할 때 한 판씩 하는 도트 그래픽 미니게임 38개 모음입니다. 계단 오르기와 벽돌깨기, 뱀 게임, 2048 같은 오락부터 숫자 잇기, 컵 속 땅콩 찾기, 북적이는 그림에서 친구 찾기, 스도쿠, 짝 맞추기, 카트 달리기, 슈팅, 달리기, 리듬 게임, 디저트 가게와 방 꾸미기, 바다 친구 키우기가 있습니다. 한 기기에서 둘이 겨루는 대결과 캐릭터를 고르는 토너먼트도 됩니다. 점수를 별로 보여 주는 내 기록 보고서가 있고, 하늘색 바다와 문어, 게 그림이 나옵니다. 국어와 영어 같은 공부 게임은 땅콩 공부방에 따로 있습니다.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="description" content="심심할 때 한 판씩 하는 도트 그래픽 미니게임 51개. 순발력, 집중력, 두뇌 회전, 어휘력, 글쓰기, 꾸미기와 키우기 놀이, 내 기록 보고서.">
+<meta name="description" content="심심할 때 한 판씩 하는 도트 그래픽 미니게임 38개. 순발력, 집중력, 두뇌 회전, 고전 아케이드, 둘이서 대결, 꾸미기와 키우기 놀이, 내 기록 보고서.">
 <meta name="theme-color" content="#2a1b2e">
 <meta property="og:type" content="website">
 <meta property="og:title" content="땅콩 오락실">
-<meta property="og:description" content="심심할 때 한 판. 미니게임 51개가 있어요.">
+<meta property="og:description" content="심심할 때 한 판. 미니게임 38개가 있어요.">
 <meta property="og:url" content="https://bizchoi606-ux.github.io/MY-class-tools/peanut-arcade/">
 <meta property="og:image" content="https://bizchoi606-ux.github.io/MY-class-tools/peanut-arcade/share.png">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
 <link rel="manifest" href="manifest.json">
-<link rel="stylesheet" href="style9.css">
+<link rel="stylesheet" href="style10.css">
 </head><body>
 
 <div id="menu">
@@ -22,7 +22,7 @@
     <div class="hero-in">
       <div class="snds"></div>
       <h1>땅콩 오락실</h1>
-      <p>심심할 때 한 판. 게임 51개가 있어요.</p>
+      <p>심심할 때 한 판. 게임 38개가 있어요.</p>
       <div class="row">
         <button id="btnAny" class="btn main" type="button">아무거나 한 판</button>
         <a class="btn" href="#report">내 기록</a>
@@ -32,6 +32,7 @@
   </header>
   <nav id="jump" aria-label="게임 종류"></nav>
   <main id="shelves"></main>
+  <template id="moved"><h2>공부 게임은 땅콩 공부방으로 이사했어요</h2><p class="mv">국어, 영어, 한자, 수학, 사회, 과학 게임이 모여 있어요.</p><p><a class="btn main" href="https://claude.ai/artifact/M8gU4kvJtoz9artnFSjChi">땅콩 공부방 가기</a></p></template>
   <footer>
     <p>최고 기록은 지금 쓰는 기기에만 저장돼요. 글쓰기에서 쓴 글은 창을 닫으면 사라져요.</p>
     <button class="link reset" type="button">내 기록 모두 지우기</button>
@@ -64,48 +65,49 @@
 </div>
 
 <!-- 게임을 더 넣을 때: js 폴더의 파일 안에서 game({...})을 하나 더 쓰면 목록에 저절로 나타납니다. -->
-<!-- 코드를 고쳐 올릴 때는 js12 폴더(또는 style9.css) 이름의 숫자를 하나 올린다. 기기에 남은 옛 파일과 새 파일이 섞이면 새 곡이 안 나오는 식으로 고장 난다 -->
-<script src="js12/core.js"></script>
-<script src="js12/sound.js"></script>
-<script src="js12/stair.js"></script>
-<script src="js12/quick.js"></script>
-<script src="js12/focus.js"></script>
-<script src="js12/puzzle.js"></script>
-<script src="js12/brain.js"></script>
-<script src="js12/words.js"></script>
-<script src="js12/chain.js"></script>
-<script src="js12/write.js"></script>
-<script src="js12/pen.js"></script>
-<script src="js12/storybook.js"></script>
-<script src="js12/quotes.js"></script>
-<script src="js12/quote.js"></script>
-<script src="js12/letters.js"></script>
-<script src="js12/letter.js"></script>
-<script src="js12/dictbank.js"></script>
-<script src="js12/dictset.js"></script>
-<script src="js12/dictcoach.js"></script>
-<script src="js12/dictation.js"></script>
-<script src="js12/books.js"></script>
-<script src="js12/copy.js"></script>
-<script src="js12/arcade.js"></script>
-<script src="js12/rhythm.js"></script>
-<script src="js12/kart.js"></script>
-<script src="js12/sky.js"></script>
-<script src="js12/dash.js"></script>
-<script src="js12/duel.js"></script>
-<script src="js12/duel2.js"></script>
-<script src="js12/water.js"></script>
-<script src="js12/pong.js"></script>
-<script src="js12/find.js"></script>
-<script src="js12/sudoku.js"></script>
-<script src="js12/fight.js"></script>
-<script src="js12/life.js"></script>
-<script src="js12/shop.js"></script>
-<script src="js12/pet.js"></script>
-<script src="js12/room.js"></script>
-<script src="js12/luck.js"></script>
-<script src="js12/tele.js"></script>
-<script src="js12/report.js"></script>
-<script src="js12/cup.js"></script>
-<script src="js12/shell.js"></script>
+<!-- 코드를 고쳐 올릴 때는 js13 폴더(또는 style10.css) 이름의 숫자를 하나 올린다. 기기에 남은 옛 파일과 새 파일이 섞이면 새 곡이 안 나오는 식으로 고장 난다 -->
+<script src="js13/core.js"></script>
+<script src="js13/sound.js"></script>
+<script src="js13/stair.js"></script>
+<script src="js13/quick.js"></script>
+<script src="js13/focus.js"></script>
+<script src="js13/puzzle.js"></script>
+<script src="js13/brain.js"></script>
+<script src="js13/study.js"></script>
+<script src="js13/words.js"></script>
+<script src="js13/chain.js"></script>
+<script src="js13/write.js"></script>
+<script src="js13/pen.js"></script>
+<script src="js13/storybook.js"></script>
+<script src="js13/quotes.js"></script>
+<script src="js13/quote.js"></script>
+<script src="js13/letters.js"></script>
+<script src="js13/letter.js"></script>
+<script src="js13/dictbank.js"></script>
+<script src="js13/dictset.js"></script>
+<script src="js13/dictcoach.js"></script>
+<script src="js13/dictation.js"></script>
+<script src="js13/books.js"></script>
+<script src="js13/copy.js"></script>
+<script src="js13/arcade.js"></script>
+<script src="js13/rhythm.js"></script>
+<script src="js13/kart.js"></script>
+<script src="js13/sky.js"></script>
+<script src="js13/dash.js"></script>
+<script src="js13/duel.js"></script>
+<script src="js13/duel2.js"></script>
+<script src="js13/water.js"></script>
+<script src="js13/pong.js"></script>
+<script src="js13/find.js"></script>
+<script src="js13/sudoku.js"></script>
+<script src="js13/fight.js"></script>
+<script src="js13/life.js"></script>
+<script src="js13/shop.js"></script>
+<script src="js13/pet.js"></script>
+<script src="js13/room.js"></script>
+<script src="js13/luck.js"></script>
+<script src="js13/tele.js"></script>
+<script src="js13/report.js"></script>
+<script src="js13/cup.js"></script>
+<script src="js13/shell.js"></script>
 </body></html>

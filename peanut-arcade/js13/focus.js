@@ -61,16 +61,16 @@ function quiz(A, {time, bg, title, make, review}) {
   let left = time, n = 0, st = "ask", t = 0, q = make(0), chose = -1, done = false; const miss = []; A.stat = {ok: 0, no: 0, miss};
   const show = () => A.hud(n + "개", Math.ceil(Math.max(0, left)) + "초"); show(); const two = () => q.o.length === 4;
   const R = i => two() ? [12 + (i % 2) * 171, 268 + (i >> 1) * 100, 165, 90] : [12, 262 + i * (q.o.length === 2 ? 102 : 70), 336, q.o.length === 2 ? 90 : 62];
-  const hit = i => { if (done || st !== "ask" || i >= q.o.length) return; chose = i; t = 0; const [x, y, w, h] = R(i); if (i === q.a) { st = "yes"; n++; A.stat.ok++; sfx.good(); fx.burst(x + w / 2, y + h / 2, "#ffd23f", 12); } else { st = "no"; A.stat.no++; sfx.bad(); fx.shake(7); if (q.miss && !miss.includes(q.miss)) miss.push(q.miss); } show(); };
+  const hit = i => { if (done || st !== "ask" || i >= q.o.length) return; chose = i; t = 0; const [x, y, w, h] = R(i); if (q.D) q.D[i === q.a ? "ok" : "no"](q.me); if (i === q.a) { st = "yes"; n++; A.stat.ok++; sfx.good(); fx.burst(x + w / 2, y + h / 2, "#ffd23f", 12); } else { st = "no"; A.stat.no++; sfx.bad(); fx.shake(7); if (q.miss && !miss.includes(q.miss)) miss.push(q.miss); } show(); };
   return {
     /* 답을 보여 주는 동안에는 시간이 흐르지 않는다 */
-    update(dt) { if (done) return; t += dt; if (st === "ask") { left -= dt; show(); if (left <= 0) { done = true; A.end(n, miss.length ? `${review}: ${miss.slice(-4).join(" / ")}` : ""); } } else if (t > (st === "yes" ? .4 : 1.7)) { st = "ask"; q = make(n); chose = -1; } },
+    update(dt) { if (done) return; t += dt; if (st === "ask") { left -= dt; show(); if (left <= 0) { done = true; A.end(n, miss.length ? `${review}: ${miss.slice(-4).join(" / ")}` : ""); } } else if (t > (q.hold || (st === "yes" ? .4 : 1.7))) { st = "ask"; q = make(n); chose = -1; } },
     draw(c) {
       box(c, 0, 0, A.W, A.H, bg); box(c, 12, 14, 336, 18, PAPER, 3); box(c, 15, 17, 330 * clamp(left / time, 0, 1), 12, left < 8 ? CORAL : "#25c9ba"); txt(c, q.title || title, A.W / 2, 58, 20); box(c, 12, 80, 336, 166, PAPER, 4);
-      if (q.draw) q.draw(c); else wrap(c, st === "ask" ? q.q : q.after || q.q, A.W / 2, 163, 306, q.big || 26);
-      q.o.forEach((s, i) => { const [x, y, w, h] = R(i), ok = st !== "ask" && i === q.a, no = st === "no" && i === chose; box(c, x, y, w, h, ok ? "#ffd23f" : no ? "#ff8a80" : PAPER, 4); wrap(c, s, x + w / 2, y + h / 2 + 1, w - 20, two() ? 28 : 26); });
+      if (q.draw) q.draw(c, st); else wrap(c, st === "ask" ? q.q : q.after || q.q, A.W / 2, 163, 306, q.big || 26);
+      q.o.forEach((s, i) => { const [x, y, w, h] = R(i), ok = st !== "ask" && i === q.a, no = st === "no" && i === chose; box(c, x, y, w, h, ok ? "#ffd23f" : no ? "#ff8a80" : PAPER, 4); wrap(c, s, x + w / 2, y + h / 2 + 1, w - 20, q.osize || (two() ? s.length > 7 ? 21 : 28 : s.length > 16 ? 20 : 26)); });
     },
-    down(x, y) { q.o.forEach((_, i) => { const [a, b, w, h] = R(i); if (x > a && x < a + w && y > b && y < b + h) hit(i); }); }, key(k) { const m = /^(?:Digit|Numpad)([1-4])$/.exec(k); if (m) hit(m[1] - 1); }, bank: () => n
+    down(x, y) { if (st !== "ask" && q.hold && t > .5) { t = 99; return; } if (q.tap && st === "ask" && y > 80 && y < 246) { q.tap(); return; } q.o.forEach((_, i) => { const [a, b, w, h] = R(i); if (x > a && x < a + w && y > b && y < b + h) hit(i); }); }, key(k) { const m = /^(?:Digit|Numpad)([1-4])$/.exec(k); if (m) hit(m[1] - 1); else if (k === "Space") { if (st !== "ask" && q.hold) t = 99; else if (q.tap) q.tap(); } }, bank: () => n
   };
 }
 /* 순서를 섞어 하나씩 꺼내 주는 통. 다 쓰면 다시 섞는다 */

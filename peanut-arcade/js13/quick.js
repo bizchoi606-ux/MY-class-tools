@@ -46,8 +46,6 @@ game({id: "catch", kind: 0, name: "보물 받기", how: "40초 동안 배를 움
       down(px) { tx = clamp(px, 34, A.W - 34); }, move(px) { tx = clamp(px, 34, A.W - 34); }, key(k) { dir[k] = 1; }, keyup(k) { dir[k] = 0; }
     };
   }});
-/* 땅콩 선장이 탄 배 */
-function boat(c, x, y, s) { const u = s / 28; spr(c, "cap", x, y - 9 * u, 20 * u); c.fillStyle = INK; c.beginPath(); c.moveTo(x - 20 * u, y - 2 * u); c.lineTo(x + 20 * u, y - 2 * u); c.lineTo(x + 14 * u, y + 10 * u); c.lineTo(x - 14 * u, y + 10 * u); c.fill(); c.fillStyle = "#ff5a4e"; c.beginPath(); c.moveTo(x - 17 * u, y); c.lineTo(x + 17 * u, y); c.lineTo(x + 12.5 * u, y + 8 * u); c.lineTo(x - 12.5 * u, y + 8 * u); c.fill(); c.fillStyle = PAPER; c.fillRect(x - 16.5 * u, y, 33 * u, 2.4 * u); }
 
 game({id: "bite", kind: 0, name: "지금이야 낚시", how: "찌가 쑥 들어가면 바로 눌러요. 다섯 번 평균이 기록이에요. 먼저 누르면 1초로 쳐요.", keys: "스페이스", low: true, fmt: v => (v / 1000).toFixed(3) + "초",
   icon(c) { box(c, 0, 0, 96, 56, "#ffe27a"); sea(c, 96, 56, 30, 0, 9); c.strokeStyle = INK; c.lineWidth = 2; c.beginPath(); c.moveTo(20, 6); c.lineTo(56, 26); c.stroke(); box(c, 52, 22, 8, 7, "#ff5a4e", 2); box(c, 52, 28, 8, 7, "#fff", 2); txt(c, "!", 76, 18, 24, CORAL); spr(c, "fish", 30, 46, 20); },

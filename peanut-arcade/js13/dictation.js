@@ -15,14 +15,14 @@ function pair(a, b) {
 /* 읽어 주기 */
 const VOICE = {
   on: "speechSynthesis" in window && typeof SpeechSynthesisUtterance === "function", id: 0,
-  list() { try { return speechSynthesis.getVoices().filter(v => /^ko/i.test(v.lang)); } catch (e) { return []; } },
+  list(l = "ko") { try { return speechSynthesis.getVoices().filter(v => v.lang.toLowerCase().startsWith(l)); } catch (e) { return []; } },
   hush() { this.id++; if (this.on) try { speechSynthesis.cancel(); } catch (e) {} },
   /* fail: 소리가 나지 않을 때 부른다 */
-  say(s, rate, done, fail) {
+  say(s, rate, done, fail, l = "ko") {
     this.hush(); const id = this.id, me = f => () => { if (id === this.id) f(); }; if (!this.on) { fail(); return; }
     let live = false; const bad = me(() => { this.hush(); fail(); });
     setTimeout(me(() => { try {
-      const v = this.list(), u = this.u = new SpeechSynthesisUtterance(s); u.lang = "ko-KR"; if (v.length) u.voice = v.find(q => q.localService) || v[0]; else if (speechSynthesis.getVoices().length) { bad(); return; }
+      const v = this.list(l), u = this.u = new SpeechSynthesisUtterance(s); u.lang = l === "en" ? "en-US" : "ko-KR"; if (v.length) u.voice = v.find(q => q.localService && (l !== "en" || /US/i.test(q.lang))) || v.find(q => q.localService) || v[0]; else if (speechSynthesis.getVoices().length) { bad(); return; }
       u.rate = rate; u.onstart = () => live = true; u.onend = me(() => live ? done() : bad()); u.onerror = bad; speechSynthesis.speak(u); setTimeout(me(() => { if (!live) bad(); }), 4000);
     } catch (e) { bad(); } }), 60);
   }

@@ -1,7 +1,7 @@
 "use strict";
 /* ───── 두뇌 회전 (파도 2048, 등대 신호, 다른 조개 찾기는 puzzle.js) ───── */
 
-game({id: "calc", kind: 2, name: "번개 셈", how: "40초 동안 계산 문제를 풀어요. 맞힐수록 조금씩 어려워져요.", keys: "1 2 3 4", fmt: v => v + "개",
+game({id: "calc", kind: STUDY ? 10 : 2, name: "번개 셈", how: "40초 동안 계산 문제를 풀어요. 맞힐수록 조금씩 어려워져요.", keys: "1 2 3 4", fmt: v => v + "개",
   icon(c) { box(c, 0, 0, 96, 56, "#ffd23f"); txt(c, "7×8", 48, 19, 26, "#fff", INK); ["54", "56"].forEach((s, i) => { box(c, 14 + i * 36, 35, 32, 17, PAPER, 2); txt(c, s, 30 + i * 36, 44, 12); }); },
   start(A) {
     let last = "";

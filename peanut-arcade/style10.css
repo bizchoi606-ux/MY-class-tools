@@ -384,8 +384,8 @@ button.nm:hover{background:#fff}
 .qt{font:400 22px/1.45 Batang2,serif}
 .paper.qw{max-width:1240px}
 .paper.qw{position:relative}
-.note{position:absolute;z-index:2;right:14px;top:10px;max-width:calc(100% - 28px);pointer-events:none;border:3px solid var(--ink);background:#ffd23f;padding:5px 12px;font-weight:700}
-.note:empty{display:none}
+.qnote{position:absolute;z-index:2;right:14px;top:10px;max-width:calc(100% - 28px);pointer-events:none;border:3px solid var(--ink);background:#ffd23f;padding:5px 12px;font-weight:700}
+.qnote:empty{display:none}
 /* 그림책 */
 .way{list-style:none;counter-reset:r;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}
 .way li{counter-increment:r;border:3px solid var(--ink);background:#e9defc;padding:9px 11px;display:grid;gap:3px;align-content:start;font-size:15px;line-height:1.45}
@@ -447,3 +447,17 @@ button.nm:hover{background:#fff}
 @media(max-width:600px){.kds div{grid-template-columns:minmax(0,1fr) auto;gap:2px 8px}.kds i{grid-column:1/-1;grid-row:2;height:14px}.wds button{font-size:18px;min-height:42px;padding:3px 10px}}
 @media(max-height:500px) and (max-width:599px){.paper.dict.pn>*{flex-shrink:0}.dict.pn .mark{max-height:none}}
 @media(max-height:500px) and (min-width:600px){.low .paper.dict.pn{display:grid;grid-template-columns:minmax(0,1fr) 290px;grid-template-rows:auto minmax(0,1fr) auto;gap:5px 10px;overflow:hidden}.dict.pn>.foot:first-child{grid-column:1/-1}.dict.pn .say{display:none}.dict.pn #show{grid-column:1;grid-row:2/4}.dict.pn .sheetbox{grid-column:1;grid-row:2/4}.dict.pn .tools,.dict.pn .mark{grid-column:2;grid-row:2;overflow:auto;align-content:start;max-height:none}.dict.pn>.foot:last-child{grid-column:2;grid-row:3}.dict.pn .foot .btn.sm{min-height:36px}.dict.pn .tools{padding-left:4px}.dict.pn .wds{gap:5px}.dict.pn .wds button{min-height:34px;padding:1px 8px;font-size:16px}.dict.pn .wds .gp{font-size:14px}.dict.pn .mark .pt{font-size:15px}}
+/* 공부방 */
+[data-site=study]{--sky:#ffe59a}
+[data-site=study] #report{background:linear-gradient(#ffe59a 0 150px,#6fb544 150px 162px,#3d7f4f 162px)}
+.lvs{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:4px 0 12px}
+.lvs .btn[aria-pressed=true]{background:#ffd23f}
+.mv{font-size:17px;margin:0 0 14px}
+.shelf details{margin-top:18px}
+.shelf summary{cursor:pointer;font-weight:600;font-size:17px;min-height:44px;display:flex;align-items:center;text-decoration:underline;text-underline-offset:4px}
+.shelf details .tiles{margin-top:10px}
+footer a{color:inherit}
+/* 세로로 든 태블릿: 이름과 단추 글자를 줄여 점수가 겹치지 않게 */
+#gName{white-space:nowrap}
+@media(min-width:701px) and (max-width:1020px){.bar{gap:8px 10px}.bar .lb,.bar .snd span{display:none}.bar .hb{overflow:hidden;text-overflow:ellipsis;flex:0 1 auto}.bar .hud,.bar #gName,.bar .btn{flex:none}}
+@media(min-width:701px) and (max-width:800px){.bar{font-size:16px;gap:8px}.bar .hb{display:none}}

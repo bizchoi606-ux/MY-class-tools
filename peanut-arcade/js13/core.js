@@ -96,9 +96,10 @@ function sea(ctx, W, H, y0, t, step = 26) {
 function cloud(ctx, x, y, s) { ctx.fillStyle = "#fff"; [[0, 6, 34, 6], [6, 0, 14, 6], [16, 2, 12, 4]].forEach(r => ctx.fillRect(x + r[0] * s, y + r[1] * s, r[2] * s, r[3] * s)); }
 
 /* 기록 (이 기기에만) */
-const KEY = "peanut-arcade:v1";
-let DB = {best: {}, bgm: true, sfx: true, log: []};
-try { const d = JSON.parse(localStorage.getItem(KEY)); if (d && typeof d === "object") DB = {best: d.best && typeof d.best === "object" ? d.best : {}, bgm: d.bgm !== false, sfx: d.sfx !== false, log: Array.isArray(d.log) ? d.log.filter(p => p && typeof p.g === "string" && typeof p.t === "number") : []}; } catch (e) {}
+/* 같은 코드로 두 곳을 연다. html 태그에 data-site="study"가 있으면 공부방, 없으면 오락실 */
+const STUDY = document.documentElement.dataset.site === "study", SITE = STUDY ? "땅콩 공부방" : "땅콩 오락실", KEY = STUDY ? "peanut-study:v1" : "peanut-arcade:v1";
+let DB = {best: {}, bgm: true, sfx: true, log: [], lv: {}};
+try { const d = JSON.parse(localStorage.getItem(KEY)); if (d && typeof d === "object") DB = {best: d.best && typeof d.best === "object" ? d.best : {}, bgm: d.bgm !== false, sfx: d.sfx !== false, lv: d.lv && typeof d.lv === "object" ? d.lv : {}, log: Array.isArray(d.log) ? d.log.filter(p => p && typeof p.g === "string" && typeof p.t === "number") : []}; } catch (e) {}
 function save() { try { localStorage.setItem(KEY, JSON.stringify(DB)); } catch (e) {} }
 
 /* 효과: 튀는 조각, 떠오르는 글자, 흔들림 */
@@ -121,13 +122,16 @@ const fx = {
    start(A) → {update(dt), draw(ctx), down(x,y,id,ev), move(x,y,id), up(id), key(code), keyup(code)}
    A.stat = {ok, no, miss} 를 두면 정답률과 틀린 말이 보고서에 나온다. 별을 받는 점수는 report.js의 GOAL
    A: W, H, vs("friend"|"bot"), port(세로), hud(왼쪽,오른쪽), end(점수,덧붙일 말,쓴 글), win(이긴쪽,글,[그림,이름]) · music 배경음악 이름(sound.js의 TUNES), null이면 조용히
+   levels: ["3학년", …] 이면 시작하기 전에 단계를 고르고 A.lv에 번호가 온다
    free: true 면 점수도 별도 없는 놀이 (life.js). tag()는 목록에 기록 대신 보이는 글
    write: true 면 글쓰기 게임 (write.js 설명 참고). slim: true 면 위쪽 그림 띠를 얇게. A.ui 에 글 쓰는 칸을 만들고 focus()를 돌려준다 */
-const KINDS = [["순발력", "#17a79f"], ["집중력", "#1796a6"], ["두뇌 회전", "#1b86ad"], ["어휘력", "#1f75ac"], ["글쓰기", "#2463a6"], ["고전 아케이드", "#265398"], ["둘이서", "#26438a"], ["꾸미기·키우기", "#17a79f"]];
-const SONG = ["quick", "focus", "brain", "words", "write", "arcade", "duel", "cozy"]; // KINDS 순서대로 배경음악
-const SHOW = [7, 0, 1, 2, 3, 4, 5, 6]; // 메뉴에 보이는 순서. 배경색은 위에서부터 KINDS의 색을 차례로 쓴다
+const KINDS = [["순발력", "#17a79f"], ["집중력", "#1796a6"], ["두뇌 회전", "#1b86ad"], [STUDY ? "국어 낱말" : "어휘력", "#1f75ac"], [STUDY ? "국어 글쓰기" : "글쓰기", "#2463a6"], ["고전 아케이드", "#265398"], ["둘이서", "#26438a"], ["꾸미기·키우기", "#17a79f"], ["영어"], ["한자"], ["수학"], ["사회"], ["과학"]];
+const SONG = ["quick", "focus", "brain", "words", "write", "arcade", "duel", "cozy", "words", "focus", "brain", "menu", "quick"]; // KINDS 순서대로 배경음악
+const SHOW = STUDY ? [3, 4, 8, 9, 10, 11, 12] : [7, 0, 1, 2, 5, 6]; // 메뉴에 보이는 순서. 배경색은 위에서부터 KINDS의 색을 차례로 쓴다
+const TINT = {3: "#b8433a", 4: "#b0602a", 8: "#2f6fc0", 9: "#7a4fb0", 10: "#1b8577", 11: "#94661f", 12: "#2b7a4b"}; // 공부방의 과목 색
 const GAMES = [];
-function game(g) { GAMES.push(Object.assign({music: SONG[g.kind], size: () => [360, 480], fmt: v => v + "점"}, g)); }
+/* 공부방에는 공부 게임만, 오락실에는 놀이만 보인다. 오락실의 국어 게임과 번개 셈은 공부방으로 이사했지만, 예전에 쓴 글과 그림을 볼 수 있게 moved로 남겨 둔다 */
+function game(g) { if (STUDY && !SHOW.includes(g.kind)) return; if (!STUDY && (g.kind === 3 || g.kind === 4 || g.id === "calc")) g.moved = true; GAMES.push(Object.assign({music: SONG[g.kind], size: () => [360, 480], fmt: v => v + "점"}, g)); }
 
 /* 화면 위 버튼 (손가락으로 할 때만 보인다). list: {k 이름, x, y, r, t 글자 또는 방향 "←→↓"} */
 let TOUCH = matchMedia("(pointer: coarse)").matches; addEventListener("pointerdown", e => { if (e.pointerType === "touch") TOUCH = true; }, true);
@@ -136,3 +140,6 @@ function pads(list) {
   return {list, on: k => [...f.values()].includes(k), down(x, y, id) { const k = near(x, y); if (k) f.set(id, k); return k; }, move(x, y, id) { if (f.has(id)) { const k = near(x, y); if (k) f.set(id, k); } }, up(id) { f.delete(id); }, clear() { f.clear(); },
     draw(c) { if (!TOUCH) return; for (const q of list) { const on = this.on(q.k); c.globalAlpha = on ? .95 : .72; disc(c, q.x, q.y + (on ? 2 : 0), q.r, on ? "#ffd23f" : PAPER, 3); const i = "←↑→↓".indexOf(q.t); if (i >= 0) { c.save(); c.translate(q.x, q.y + (on ? 2 : 0)); c.rotate((i - 2) * Math.PI / 2); c.fillStyle = INK; c.beginPath(); c.moveTo(q.r * .5, 0); c.lineTo(-q.r * .3, -q.r * .5); c.lineTo(-q.r * .3, q.r * .5); c.fill(); c.restore(); } else txt(c, q.t, q.x, q.y + (on ? 3 : 1), q.r * (q.t.length > 2 ? .54 : .66)); c.globalAlpha = 1; } }};
 }
+
+/* 땅콩 선장이 탄 배 */
+function boat(c, x, y, s) { const u = s / 28; spr(c, "cap", x, y - 9 * u, 20 * u); c.fillStyle = INK; c.beginPath(); c.moveTo(x - 20 * u, y - 2 * u); c.lineTo(x + 20 * u, y - 2 * u); c.lineTo(x + 14 * u, y + 10 * u); c.lineTo(x - 14 * u, y + 10 * u); c.fill(); c.fillStyle = "#ff5a4e"; c.beginPath(); c.moveTo(x - 17 * u, y); c.lineTo(x + 17 * u, y); c.lineTo(x + 12.5 * u, y + 8 * u); c.lineTo(x - 12.5 * u, y + 8 * u); c.fill(); c.fillStyle = PAPER; c.fillRect(x - 16.5 * u, y, 33 * u, 2.4 * u); }

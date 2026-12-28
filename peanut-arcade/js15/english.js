@@ -54,3 +54,53 @@ game({id: "eorder", kind: 8, name: "문장 기차", how: "우리말을 보고 �
       down(x, y) { if (inBox([W / 2 - 70, A.H - 60, 140, 52], x, y)) skip(); else hit(R.findIndex(r => inBox([r[0] - 3, r[1] - 3, r[2] + 6, r[3] + 6], x, y))); }, key(k) { const m = /^(?:Digit|Numpad)([1-9])$/.exec(k); if (m) hit(m[1] - 1); }, bank: () => n
     };
   }});
+
+/* 대화: 묻는 말|알맞은 대답|다른 보기|다른 보기|묻는 말의 뜻|대답의 뜻. 문장은 모두 새로 지었다 */
+const ETALK = [`Hello! How are you?|I'm fine, thank you.|It's a dog.|I like milk.|안녕! 잘 지내니?|잘 지내, 고마워.
+What's your name?|My name is Mina.|It's red.|I'm ten.|네 이름은 뭐니?|내 이름은 미나야.
+How old are you?|I'm nine years old.|I'm fine.|It's a ball.|너는 몇 살이니?|나는 아홉 살이야.
+Do you like apples?|Yes, I do.|It's a cat.|I'm Jun.|너는 사과를 좋아하니?|응, 좋아해.
+What color is it?|It's blue.|It's a pencil.|I'm happy.|무슨 색이니?|파란색이야.
+Can you swim?|Yes, I can.|It's Monday.|I have a pen.|너는 수영할 수 있니?|응, 할 수 있어.
+What's this?|It's a book.|I'm hungry.|Yes, I can.|이것은 뭐니?|책이야.
+Do you have a ruler?|No, I don't.|It's yellow.|I'm eight.|너는 자가 있니?|아니, 없어.
+Thank you.|You're welcome.|Good night.|I'm ten.|고마워.|천만에.
+I'm sorry.|That's okay.|It's a bear.|My name is Yuna.|미안해.|괜찮아.
+Who is she?|She is my mom.|It's a desk.|I like red.|그녀는 누구니?|우리 엄마야.
+How many dogs?|Two dogs.|It's green.|I can sing.|개가 몇 마리니?|두 마리야.`, `What time is it?|It's seven thirty.|It's sunny.|It's on the desk.|몇 시니?|일곱 시 삼십 분이야.
+What day is it today?|It's Friday.|It's five o'clock.|It's cold.|오늘은 무슨 요일이니?|금요일이야.
+How's the weather?|It's rainy.|It's Tuesday.|He is my uncle.|날씨가 어떠니?|비가 와.
+Where is my bag?|It's under the chair.|It's two o'clock.|I'm reading.|내 가방은 어디 있니?|의자 아래에 있어.
+What are you doing?|I'm cooking.|I'm from Korea.|It's my cap.|너는 무엇을 하고 있니?|요리하고 있어.
+Let's play soccer.|Sounds good.|It's windy.|She is tall.|축구하자.|좋은 생각이야.
+How much is it?|It's three thousand won.|It's three o'clock.|I have three cats.|얼마예요?|삼천 원이에요.
+Is this your watch?|No, it isn't.|No, I can't.|It's Sunday.|이것은 네 시계니?|아니, 내 것이 아니야.
+Do you want some juice?|Yes, please.|Yes, it is.|It's snowy.|주스 좀 마실래?|응, 부탁해.
+What do you want?|I want a sandwich.|I'm from Canada.|It's under the bed.|무엇을 원하니?|샌드위치를 원해.
+Who is he?|He is my brother.|He is in the park.|It's nine o'clock.|그는 누구니?|우리 형이야.
+Don't run here!|Okay, I'm sorry.|It's a park.|I like running shoes.|여기서 뛰지 마!|알겠어요, 미안해요.`, `Where are you from?|I'm from Brazil.|I'm going to school.|I'm at home.|너는 어디에서 왔니?|브라질에서 왔어.
+What's your favorite subject?|My favorite subject is science.|I'm in the fifth grade.|I have math homework.|가장 좋아하는 과목은 뭐니?|과학을 가장 좋아해.
+What did you do yesterday?|I visited my grandparents.|I will visit a museum.|I am visiting Seoul.|어제 무엇을 했니?|조부모님을 찾아뵈었어.
+Whose cap is this?|It's Jimin's.|It's on the wall.|It's five dollars.|이것은 누구의 모자니?|지민이 거야.
+May I drink some water?|Sure, go ahead.|I drank milk.|It's cold today.|물 좀 마셔도 돼요?|그럼, 그렇게 하렴.
+What time do you get up?|I get up at seven.|I got up late yesterday.|It's seven dollars.|너는 몇 시에 일어나니?|일곱 시에 일어나.
+What does she look like?|She has long curly hair.|She likes pizza.|She is at school.|그녀는 어떻게 생겼니?|긴 곱슬머리야.
+How was your vacation?|It was great.|It is ten o'clock.|I'm going to swim.|방학은 어땠니?|아주 좋았어.
+What would you like to have?|I'd like noodles.|I'd like to go home now.|I had lunch.|무엇을 드시겠어요?|국수로 할게요.
+Where is the library?|It's next to the bank.|It's a big book.|I read every day.|도서관은 어디에 있나요?|은행 옆에 있어요.
+What will you do this weekend?|I will go camping.|I went camping.|I like weekends best.|이번 주말에 무엇을 할 거니?|캠핑을 갈 거야.
+Can I take a picture here?|I'm sorry, you can't.|It's a nice camera.|Yes, I took it.|여기서 사진 찍어도 되나요?|죄송하지만 안 돼요.`, `When is your birthday?|It's on May 5th.|It's at five o'clock.|I'm twelve years old.|네 생일은 언제니?|5월 5일이야.
+What's wrong?|I have a stomachache.|I have a new bike.|It's right here.|어디 아프니?|배가 아파.
+How can I get to the museum?|Go straight and turn left.|I went there by myself.|It opens at nine.|박물관에 어떻게 가나요?|곧장 가서 왼쪽으로 도세요.
+What do you want to be?|I want to be a scientist.|I want some water.|I was a baby.|너는 무엇이 되고 싶니?|과학자가 되고 싶어.
+How often do you exercise?|Three times a week.|For three dollars.|At the gym.|얼마나 자주 운동하니?|일주일에 세 번.
+Who is taller, Jun or Minho?|Minho is taller than Jun.|They are in the same class.|Jun likes Minho.|준이와 민호 중 누가 더 크니?|민호가 준보다 더 커.
+What did you eat for breakfast?|I ate some bread and eggs.|I will eat lunch soon.|I usually cook dinner.|아침으로 무엇을 먹었니?|빵과 달걀을 먹었어.
+Why are you so happy?|Because I won the game.|I was at the game.|By bus.|왜 그렇게 기쁘니?|경기에서 이겼거든.
+How do you go to school?|I go to school by bus.|I go to bed at ten.|It's a big school.|학교에 어떻게 가니?|버스를 타고 가.
+We should save the earth.|I agree. Let's use less plastic.|I live in Busan.|The moon is bright.|우리는 지구를 지켜야 해.|맞아. 플라스틱을 덜 쓰자.
+Would you like to come to my party?|Sure, I'd love to.|Yes, I came yesterday.|It was fun.|내 파티에 올래?|그럼, 가고 싶어.
+What are you going to do tomorrow?|I'm going to visit my aunt.|I was in my room.|I went to the zoo.|내일 무엇을 할 거니?|이모를 찾아뵐 거야.`].map(s => s.split("\n").map(r => { const [q, a, x, y, m, n] = r.split("|"); return {q, a, x, y, m, n}; }));
+game({id: "etalk", kind: 8, name: "대답해 줘, 문어야", how: "문어가 영어로 말을 걸어요. 어울리는 대답을 골라요. 위쪽 칸을 누르면 다시 들려줘요. 90초예요.", keys: "1 2 3, 다시 듣기는 스페이스", levels: EGRADE, fmt: v => v + "개", size: quizSize,
+  icon(c) { box(c, 0, 0, 96, 56, "#c9a7f5"); spr(c, "octo", 22, 34, 32); box(c, 42, 8, 46, 24, PAPER, 2.5); txt(c, "Hi!", 65, 20.5, 15); c.fillStyle = PAPER; c.beginPath(); c.moveTo(46, 31); c.lineTo(56, 31); c.lineTo(40, 38); c.fill(); },
+  start(A) { const D = BOX.deck("et" + A.lv, ETALK[A.lv], q => q.q); let now; return quiz(A, {time: 90, bg: "#c9a7f5", title: "알맞은 대답은?", review: "다시 볼 대답", make() { const q = D.next(); now = q; setTimeout(() => { if (now === q && A.on()) SAYEN(q.q); }, 350); return {...mix(q.a, [q.x, q.y]), miss: `${q.q} ${q.a}`, D, me: q, hold: 3.6, osize: Math.max(q.a.length, q.x.length, q.y.length) > 28 ? 17 : 20, tap: () => SAYEN(q.q), draw(c, st) { spr(c, "octo", 52, 206, 48); wrap(c, q.q, 180, 124, 300, 25); if (st === "ask") txt(c, "눌러서 다시 듣기", 200, 218, 15, "#7a4fb0"); else { fitTxt(c, q.m, 200, 180, 236, 18, "#7a4fb0"); fitTxt(c, "→ " + q.n, 206, 214, 226, 19, "#c2452d"); } }}; }}); }});

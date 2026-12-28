@@ -4,21 +4,31 @@
   const menu = $("#menu"), play = $("#play"), stage = $("#stage"), cv = $("#cv"), ctx = cv.getContext("2d"), over = $("#over"), ui = $("#ui");
   let def = null, g = null, A = null, K = 1, state = "menu", last = 0, raf = 0, endT = 0, result = null, sec = 0, held = new Set();
   /* 단계가 있는 게임은 단계마다 최고 기록이 따로 있고, 게임 이름에는 그중 가장 좋은 것을 남긴다 */
-  const best = d => DB.best[d.id], slot = () => def.levels ? def.id + ":" + level(def) : def.id, lvBest = () => DB.best[slot()], has = isNum, rep = $("#report"), cup = $("#cup");
+  const best = d => DB.best[d.id], slot = (d = def) => d.levels ? lvKey(d, level(d)) : d.id, lvBest = () => DB.best[slot()], has = isNum, rep = $("#report"), cup = $("#cup");
 
   /* 메뉴 */
+  let tab = -1;
   function shelves() {
-    const tiles = l => `<div class="tiles">${l.map(d => `<a class="tile" href="#${d.id}"><canvas width="288" height="168" data-i="${d.id}" aria-hidden="true"></canvas><div class="t"><h3>${d.name}</h3><p>${d.how}</p><p class="best">${d.tag ? d.tag() : d.duo ? "친구 또는 로봇과" : has(best(d)) ? `최고 ${d.fmt(best(d))} ${starRow(starsOf(d, best(d)))}` : "아직 기록 없음"}</p></div></a>`).join("")}</div>`, old = GAMES.filter(d => d.moved);
-    $("#shelves").innerHTML = SHOW.map((k, i) => `<section class="shelf" id="k${k}" data-k="${k}" style="background:${STUDY ? TINT[k] : KINDS[i][1]}"><div><h2>${KINDS[k][0]}</h2>${tiles(GAMES.filter(d => d.kind === k && !d.moved))}</div></section>`).join("") + (old.length && $("#moved") ? `<section class="shelf" data-k="-2" style="background:#263779"><div>${$("#moved").innerHTML}<details><summary>예전에 여기에서 하던 국어 게임과 기록 보기</summary>${tiles(old)}</details></div></section>` : ""); icons();
-    $("#jump").innerHTML = [-1, ...SHOW].map(k => `<button type="button" data-k="${k}">${k < 0 ? "전체" : KINDS[k][0]}</button>`).join(""); only(pick);
+    const G = STUDY && DB.g, H = STUDY ? "h4" : "h3", rec = d => G ? DB.best[slot(d)] : best(d), tiles = l => `<div class="tiles">${l.map(d => `<a class="tile" href="#${d.id}"><canvas width="288" height="168" data-i="${d.id}" aria-hidden="true"></canvas><div class="t"><${H}>${d.name}</${H}>${G && d.levels ? `<p class="lvl">${d.levels[level(d)]}</p>` : ""}<p>${d.how}</p><p class="best">${d.tag ? d.tag() : d.duo ? "친구 또는 로봇과" : has(rec(d)) ? `최고 ${d.fmt(rec(d))} ${starRow(starsOf(d, rec(d)))}` : "아직 기록 없음"}</p></div></a>`).join("")}</div>`, old = GAMES.filter(d => d.moved);
+    if (STUDY) { shelfStudy(tiles); return; }
+    $("#shelves").innerHTML = SHOW.map((k, i) => `<section class="shelf" id="k${k}" data-k="${k}" style="background:${KINDS[i][1]}"><div><h2>${KINDS[k][0]}</h2>${tiles(GAMES.filter(d => d.kind === k && !d.moved))}</div></section>`).join("") + (old.length && $("#moved") ? `<section class="shelf" data-k="-2" style="background:#263779"><div>${$("#moved").innerHTML}<details><summary>예전에 여기에서 하던 국어 게임과 기록 보기</summary>${tiles(old)}</details></div></section>` : ""); icons();
+    $("#jump").innerHTML = [-1, ...SHOW].map(k => `<button type="button" data-k="${k}">${k < 0 ? "전체" : KINDS[k][0]}</button>`).join(""); only(tab);
   }
+  /* 공부방: 과목 → 영역. 학년을 골랐으면 그 학년이 하는 게임만 보인다 */
+  function shelfStudy(tiles) {
+    const g = DB.g, L = GAMES.filter(d => gradeLv(d) >= 0), on = SHOW.filter(k => L.some(d => d.kind === k)); if (tab >= 0 && !on.includes(tab)) tab = -1;
+    $("#grade").innerHTML = `<p id="gradeT">${g ? `${g}학년 문제로 놀아요. 다른 학년도 골라 볼 수 있어요.` : "몇 학년인가요? 고르면 모든 게임이 그 학년 문제로 바뀌어요."}</p><div role="group" aria-labelledby="gradeT">${[1, 2, 3, 4, 5, 6].map(n => `<button type="button" data-n="${n}" aria-pressed="${n === g}">${n}학년</button>`).join("")}<button type="button" data-n="0" aria-pressed="${!g}">모두</button></div>`;
+    $("#shelves").innerHTML = on.map(k => { const M = L.filter(d => d.kind === k), R = AREAS[k].map((a, i) => ({a, i, l: M.filter(d => SPOT[d.id][0] === i)})).filter(r => r.l.length); return `<section class="shelf" id="k${k}" data-k="${k}" style="background:${TINT[k]}"><div><h2>${KINDS[k][0]} <small>${g ? `${g}학년 ` : ""}게임 ${M.length}개</small></h2>${R.length > 1 ? `<p class="hop">${R.map(r => `<button type="button" data-to="a${k}-${r.i}">${r.a} ${r.l.length}</button>`).join("")}</p>` : ""}<div class="areas">${R.map(r => `<section class="area" id="a${k}-${r.i}" aria-labelledby="h${k}-${r.i}" style="--n:${Math.min(4, r.l.length)};--m:${Math.min(2, r.l.length)}"><h3 id="h${k}-${r.i}" tabindex="-1">${r.a}</h3>${tiles(r.l)}</section>`).join("")}</div></div></section>`; }).join(""); icons();
+    $("#jump").innerHTML = [-1, ...on].map(k => `<button type="button" data-k="${k}">${k < 0 ? "전체" : KINDS[k][0]}</button>`).join(""); only(tab);
+  }
+  if (STUDY) $("#grade").addEventListener("click", e => { const b = e.target.closest("[data-n]"); if (!b) return; const n = +b.dataset.n; DB.g = n; DB.lv = {}; if (n && typeof DSET !== "undefined") { DSET.o.g = n - 1; DSET.save(); } save(); shelves(); const f = $(`#grade [data-n="${n}"]`); if (f) f.focus({preventScroll: true}); });
+  if (STUDY) $("#shelves").addEventListener("click", e => { const b = e.target.closest("[data-to]"); if (!b) return; const s = document.getElementById(b.dataset.to); scrollTo({top: s.getBoundingClientRect().top + scrollY - $("#jump").offsetHeight - 14, behavior: RM ? "auto" : "smooth"}); s.querySelector("h3").focus({preventScroll: true}); });
   /* 위쪽 탭: 고른 종류만 보여 준다 (-1은 전체). 스크롤이 막힌 기기에서도 되도록 목록 자체를 바꾼다 */
-  let pick = -1;
   function only(k) {
-    pick = k; $("#shelves").classList.toggle("one", k >= 0); document.querySelectorAll(".shelf").forEach(s => s.hidden = k >= 0 && +s.dataset.k !== k);
+    tab = k; $("#shelves").classList.toggle("one", k >= 0); document.querySelectorAll(".shelf").forEach(s => s.hidden = k >= 0 && +s.dataset.k !== k);
     const J = $("#jump"); J.querySelectorAll("button").forEach(b => { const me = +b.dataset.k === k; b.setAttribute("aria-pressed", me); if (me) J.scrollLeft = b.offsetLeft - (J.clientWidth - b.offsetWidth) / 2; });
   }
-  const toTop = () => scrollTo(0, pick >= 0 && state === "menu" ? $(".hero").offsetHeight : 0);
+  const toTop = () => scrollTo(0, tab >= 0 && state === "menu" ? $(".hero").offsetHeight : 0);
   const icons = () => document.querySelectorAll("canvas[data-i]").forEach(c => { const x = c.getContext("2d"); x.setTransform(3, 0, 0, 3, 0, 0); GAMES.find(d => d.id === c.dataset.i).icon(x); });
   document.fonts.load("16px Gal", "2땅콩").then(icons, () => {}); // 그림 속 숫자는 글꼴이 온 다음 다시 그린다
   const hc = $("#heroCv"), hx = hc.getContext("2d");
@@ -52,7 +62,7 @@
   /* 남은 시간이 "7초"처럼 보이는 게임은 막판에 음악이 빨라지고 째깍거린다 */
   const hurry = r => { const m = state === "run" && /^(\d+)초$/.exec(r); if (!m) return; const n = +m[1]; BGM.rate = n <= 10 ? 1.2 : 1; if (n && n <= 5) sfx.tick(); };
   /* 고른 단계. 게임마다 기억한다 */
-  const level = d => d.levels ? clamp(Math.floor(+DB.lv[d.id]) || 0, 0, d.levels.length - 1) : 0;
+  const level = d => d.levels ? clamp(Math.floor(+(DB.lv[d.id] ?? gradeLv(d))) || 0, 0, d.levels.length - 1) : 0;
   function make(vs) {
     const [W, H] = def.write ? strip() : def.size(stage.clientWidth, stage.clientHeight); stage.classList.toggle("write", !!def.write); ui.innerHTML = ""; fx.clear(); held.clear(); result = null; hud();
     const me = A = {W, H, vs, lv: level(def), on: () => state === "run" && A === me, port: H > W, ui, hud, end(v, msg, text) { if (state === "run" && A === me) finish({v, msg, text}); }, win(p, msg, who) { if (state === "run" && A === me) finish({p, msg, who}); }}; fit(); g = def.start(A);
@@ -84,7 +94,7 @@
   function resume() { if (state !== "pause") return; over.hidden = true; if (g.resume) g.resume(); if (g.focus) g.focus(); BGM.play(def.music); state = "run"; last = performance.now(); }
   /* 중간에 나가도 그때까지의 점수는 기록으로 남긴다 */
   function bank(leave) { if ((state === "run" || state === "pause") && g && g.bank) { const v = g.bank(), nb = record(v); if (leave === true && v > 0) note({v, n: nb ? 1 : 0, e: 1}); } else if (leave === true && def && def.free && (state === "run" || state === "pause") && sec > 5) note({e: 1}); }
-  function random() { const l = GAMES.filter(d => d !== def && !d.duo && !d.write && !d.free && !d.moved); location.hash = pick(l).id; }
+  function random() { const l = GAMES.filter(d => d !== def && !d.duo && !d.write && !d.free && !d.moved && gradeLv(d) >= 0); location.hash = pick(l).id; }
 
   function route() {
     bank(true); VOICE.hush(); const d = GAMES.find(d => "#" + d.id === location.hash); cancelAnimationFrame(raf); over.hidden = true; rep.hidden = cup.hidden = true; $("#cupWin").hidden = true; if (!d || !CUP.on(d.id)) CUP.leave();

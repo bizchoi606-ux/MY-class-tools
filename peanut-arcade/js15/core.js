@@ -98,8 +98,8 @@ function cloud(ctx, x, y, s) { ctx.fillStyle = "#fff"; [[0, 6, 34, 6], [6, 0, 14
 /* 기록 (이 기기에만) */
 /* 같은 코드로 두 곳을 연다. html 태그에 data-site="study"가 있으면 공부방, 없으면 오락실 */
 const STUDY = document.documentElement.dataset.site === "study", SITE = STUDY ? "땅콩 공부방" : "땅콩 오락실", KEY = STUDY ? "peanut-study:v1" : "peanut-arcade:v1";
-let DB = {best: {}, bgm: true, sfx: true, log: [], lv: {}};
-try { const d = JSON.parse(localStorage.getItem(KEY)); if (d && typeof d === "object") DB = {best: d.best && typeof d.best === "object" ? d.best : {}, bgm: d.bgm !== false, sfx: d.sfx !== false, lv: d.lv && typeof d.lv === "object" ? d.lv : {}, log: Array.isArray(d.log) ? d.log.filter(p => p && typeof p.g === "string" && typeof p.t === "number") : []}; } catch (e) {}
+let DB = {best: {}, bgm: true, sfx: true, log: [], lv: {}, g: 0};
+try { const d = JSON.parse(localStorage.getItem(KEY)); if (d && typeof d === "object") DB = {best: d.best && typeof d.best === "object" ? d.best : {}, bgm: d.bgm !== false, sfx: d.sfx !== false, g: Number.isInteger(d.g) && d.g > 0 && d.g < 7 ? d.g : 0, lv: d.lv && typeof d.lv === "object" ? d.lv : {}, log: Array.isArray(d.log) ? d.log.filter(p => p && typeof p.g === "string" && typeof p.t === "number") : []}; } catch (e) {}
 function save() { try { localStorage.setItem(KEY, JSON.stringify(DB)); } catch (e) {} }
 
 /* 효과: 튀는 조각, 떠오르는 글자, 흔들림 */
@@ -125,13 +125,32 @@ const fx = {
    levels: ["3학년", …] 이면 시작하기 전에 단계를 고르고 A.lv에 번호가 온다
    free: true 면 점수도 별도 없는 놀이 (life.js). tag()는 목록에 기록 대신 보이는 글
    write: true 면 글쓰기 게임 (write.js 설명 참고). slim: true 면 위쪽 그림 띠를 얇게. A.ui 에 글 쓰는 칸을 만들고 focus()를 돌려준다 */
-const KINDS = [["순발력", "#17a79f"], ["집중력", "#1796a6"], ["두뇌 회전", "#1b86ad"], [STUDY ? "국어 낱말" : "어휘력", "#1f75ac"], [STUDY ? "국어 글쓰기" : "글쓰기", "#2463a6"], ["고전 아케이드", "#265398"], ["둘이서", "#26438a"], ["꾸미기·키우기", "#17a79f"], ["영어"], ["한자"], ["수학"], ["사회"], ["과학"]];
+const KINDS = [["순발력", "#17a79f"], ["집중력", "#1796a6"], ["두뇌 회전", "#1b86ad"], [STUDY ? "국어" : "어휘력", "#1f75ac"], ["글쓰기", "#2463a6"], ["고전 아케이드", "#265398"], ["둘이서", "#26438a"], ["꾸미기·키우기", "#17a79f"], ["영어"], ["한자"], ["수학"], ["사회"], ["과학"]];
 const SONG = ["quick", "focus", "brain", "words", "write", "arcade", "duel", "cozy", "words", "focus", "brain", "menu", "quick"]; // KINDS 순서대로 배경음악
-const SHOW = STUDY ? [3, 4, 8, 9, 10, 11, 12] : [7, 0, 1, 2, 5, 6]; // 메뉴에 보이는 순서. 배경색은 위에서부터 KINDS의 색을 차례로 쓴다
-const TINT = {3: "#b8433a", 4: "#b0602a", 8: "#2f6fc0", 9: "#7a4fb0", 10: "#1b8577", 11: "#94661f", 12: "#2b7a4b"}; // 공부방의 과목 색
+const SHOW = STUDY ? [3, 10, 11, 12, 8, 9] : [7, 0, 1, 2, 5, 6]; // 메뉴에 보이는 순서. 배경색은 위에서부터 KINDS의 색을 차례로 쓴다
+const TINT = {3: "#b8433a", 8: "#2f6fc0", 9: "#7a4fb0", 10: "#1b8577", 11: "#94661f", 12: "#2b7a4b"}; // 공부방의 과목 색
+/* ───── 공부방의 영역과 학년 ─────
+   AREAS 과목(KINDS 순서) 안의 영역. SPOT 게임마다 [몇 번째 영역, 1~6학년이 할 단계].
+   단계 글자는 levels의 번호(0부터)이고, -는 그 학년에 안 보이는 게임이다. 예: "--0123"은 3학년부터 한 단계씩 */
+const AREAS = {
+  3: ["어휘", "문법", "듣기·읽기", "쓰기", "문학"], 10: ["수와 연산", "변화와 관계", "도형과 측정", "자료와 가능성"], 11: ["지리", "역사", "일반사회"],
+  12: ["운동과 에너지", "물질", "생명", "지구와 우주", "여러 영역"], 8: ["낱말", "듣기", "대화와 문장"], 9: ["뜻과 소리", "쓰기", "낱말 만들기", "사자성어"]
+};
+const SPOT = {
+  initial: [0, "001122"], chain: [0, "001122"], rain: [0, "001122"], proverb: [0, "001122"], idiom: [0, "001122"], phrase: [0, "001122"], spell: [1, "001122"], spacing: [1, "001122"], read: [2, "012345"], dict: [2, "000000"], trio: [3, "001122"], sink: [3, "000000"], story: [3, "000000"], letter: [3, "000000"], quote: [4, "000000"], copy: [4, "--0000"],
+  calc: [0, "012345"], meteor: [0, "013456"], target: [0, "012233"], frac: [0, "--0123"], pattern: [1, "012345"], magicbox: [1, "012345"], shape: [2, "012345"], clock: [2, "012---"], angle: [2, "---0--"], area: [2, "----03"], graph: [3, "012345"], luckybag: [3, "----01"],
+  mapread: [0, "--0123"], kmap: [0, "---01-"], capital: [0, "-----0"], relic: [1, "--0123"], history: [1, "----02"], civic: [2, "--0123"], ssort: [2, "--0123"],
+  power: [0, "--0123"], slab: [1, "--0123"], bio: [2, "--0123"], skynet: [3, "--0123"], sorter: [4, "--0123"], steps: [4, "--0123"], sciox: [4, "--0123"],
+  ecatch: [0, "--0123"], epair: [0, "--0123"], espell: [0, "--0123"], elisten: [1, "--0123"], etalk: [2, "--0123"], eorder: [2, "--0123"],
+  hcatch: [0, "012234"], hpair: [0, "012234"], hwrite: [1, "012222"], hbuild: [2, "001123"], saja: [3, "001122"], sajaq: [3, "001122"]
+};
+/* 고른 학년이 할 단계 (0부터). 그 학년에 없는 게임이면 -1. 학년을 안 골랐으면 0 */
+const gradeLv = (d, g = DB.g) => { if (!STUDY || !g || !SPOT[d.id]) return 0; const c = SPOT[d.id][1][g - 1]; return c === "-" ? -1 : +c; };
+/* 단계별 기록을 적는 이름. 단계의 내용이 바뀐 게임은 rk를 붙여 옛 기록과 섞이지 않게 한다 */
+const lvKey = (d, i) => `${d.id}:${d.rk || ""}${i}`;
 const GAMES = [];
 /* 공부방에는 공부 게임만, 오락실에는 놀이만 보인다. 오락실의 국어 게임과 번개 셈은 공부방으로 이사했지만, 예전에 쓴 글과 그림을 볼 수 있게 moved로 남겨 둔다 */
-function game(g) { if (STUDY && !SHOW.includes(g.kind)) return; if (!STUDY && (g.kind === 3 || g.kind === 4 || g.id === "calc")) g.moved = true; GAMES.push(Object.assign({music: SONG[g.kind], size: () => [360, 480], fmt: v => v + "점"}, g)); }
+function game(g) { const k = g.kind; if (STUDY && k === 4) g.kind = 3; if (STUDY && !SHOW.includes(g.kind)) return; if (!STUDY && (g.kind === 3 || g.kind === 4 || g.id === "calc")) g.moved = true; GAMES.push(Object.assign({music: SONG[k], size: () => [360, 480], fmt: v => v + "점"}, g)); }
 
 /* 화면 위 버튼 (손가락으로 할 때만 보인다). list: {k 이름, x, y, r, t 글자 또는 방향 "←→↓"} */
 let TOUCH = matchMedia("(pointer: coarse)").matches; addEventListener("pointerdown", e => { if (e.pointerType === "touch") TOUCH = true; }, true);

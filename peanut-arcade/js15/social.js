@@ -1,6 +1,6 @@
 "use strict";
 /* ───── 사회 ───── 지도 자료는 korea.js */
-game({id: "kmap", kind: 11, name: "우리나라 지도 찾기", how: "시와 도 열여섯 곳을 지도에서 찾아 눌러요. 틀리면 3초가 더해져요. 빨리 다 찾을수록 좋은 기록이에요.", keys: "마우스로 눌러요", low: true, levels: ["이름으로 찾기", "길잡이 말로 찾기"], fmt: v => (v / 1000).toFixed(1) + "초", size: () => [360, 540],
+game({id: "kmap", kind: 11, name: "우리나라 지도 찾기", how: "시와 도 열여섯 곳을 지도에서 찾아 눌러요. 틀리면 3초가 더해져요. 빨리 다 찾을수록 좋은 기록이에요.", keys: "마우스로 눌러요", low: true, levels: ["4학년 이름으로 찾기", "5학년 길잡이 말로 찾기"], fmt: v => (v / 1000).toFixed(1) + "초", size: () => [360, 540],
   icon(c) { box(c, 0, 0, 96, 56, "#8fd9f2"); c.save(); c.translate(30, 1); c.scale(.112, .112); ORDER.forEach(i => { const k = KOREA[i]; c.fillStyle = MAPC[i]; c.strokeStyle = INK; c.lineWidth = 6; k[4].slice(0, 2).forEach(r => { land(c, r); c.fill(); c.stroke(); }); }); c.restore(); box(c, 61, 6, 28, 18, PAPER, 2); txt(c, "독도", 75, 15.5, 9); },
   start(A) {
     const OX = 14, OY = 62, miss = [], Q = KOREA.map((_, i) => i).sort(() => Math.random() - .5), found = new Set(); let at = 0, t = 0, T = 0, tries = 0, say = "", st = 0, done = false, bad = -1; A.stat = {ok: 0, no: 0, miss}; const show = () => A.hud(`${done ? 16 : at + 1} / 16`, t.toFixed(1) + "초"), INS = [272, 128, 78, 62]; show();
@@ -63,7 +63,7 @@ const PAST = [`-2333|고조선 건국|기원전 2333년으로 전해져요
 1988|서울 올림픽|1988년
 2002|한일 월드컵|2002년
 2018|평창 동계 올림픽|2018년`].map(s => s.split("\n").map(r => { const p = r.split("|"); return [+p[0], p[1], p[2]]; }));
-game({id: "history", kind: 11, name: "역사 순서 기차", how: "먼저 일어난 일부터 차례대로 눌러요. 맞히면 언제였는지 알려 줘요. 틀리면 3초가 줄어요. 100초예요.", keys: "1부터 5까지", levels: ["고조선~고려", "조선", "근현대"], fmt: v => v + "판", size: () => [360, 500],
+game({id: "history", kind: 11, name: "역사 순서 기차", how: "먼저 일어난 일부터 차례대로 눌러요. 맞히면 언제였는지 알려 줘요. 틀리면 3초가 줄어요. 100초예요.", keys: "1부터 5까지", levels: ["5학년 고조선~고려", "5학년 조선", "6학년 근현대"], fmt: v => v + "판", size: () => [360, 500],
   icon(c) { box(c, 0, 0, 96, 56, "#ffc55c"); box(c, 0, 42, 96, 4, "#7a2430"); [["1", "#a7dd8f"], ["2", "#ff8a6b"], ["3", "#c9a7f5"]].forEach(([s, k], i) => { box(c, 6 + i * 29, 16, 26, 22, k, 2); txt(c, s, 19 + i * 29, 27.5, 14); disc(c, 12 + i * 29, 41, 4, INK); disc(c, 26 + i * 29, 41, 4, INK); }); },
   start(A) { const L = PAST[A.lv]; let seen = []; return lineup(A, {time: 100, bg: "#ffc55c", make(n) { const k = n < 2 ? 3 : n < 5 ? 4 : 5; let s; for (let i = 0; i < 60; i++) { s = [...L].sort(() => Math.random() - .5).slice(0, k).sort((a, b) => a[0] - b[0]); const id = s.map(q => q[0]).join(); if (!seen.includes(id) && s.every((q, j) => !j || q[0] - s[j - 1][0] > (n < 3 ? 6 : 0))) { seen.push(id); break; } } return {title: "먼저 일어난 일부터 눌러요", items: s.map(q => [q[1], q[2]]), miss: s.map(q => q[1]).join(" → ")}; }}); }});
 
@@ -146,6 +146,6 @@ const CAPS = [`대한민국|서울
 오스트레일리아|오세아니아
 뉴질랜드|오세아니아
 피지|오세아니아`].map(s => s.split("\n").map(r => r.split("|")));
-game({id: "capital", kind: 11, name: "세계 여행 퀴즈", how: "나라의 수도나 대륙을 골라요. 틀린 나라는 다음에 다시 나와요. 60초예요.", keys: "1 2 3 4", levels: ["아시아의 수도", "세계의 수도", "어느 대륙일까"], fmt: v => v + "개",
+game({id: "capital", kind: 11, name: "세계 여행 퀴즈", how: "나라의 수도나 대륙을 골라요. 틀린 나라는 다음에 다시 나와요. 60초예요.", keys: "1 2 3 4", levels: ["6학년 어느 대륙일까", "6학년 아시아의 수도", "6학년 세계의 수도"], rk: "g", fmt: v => v + "개",
   icon(c) { box(c, 0, 0, 96, 56, "#5bc4f0"); disc(c, 42, 28, 21, "#2f7de1", 2.5); c.save(); c.beginPath(); c.arc(42, 28, 20, 0, 7); c.clip(); [[24, 12, 16, 12], [30, 24, 9, 16], [46, 14, 20, 14], [50, 30, 10, 12]].forEach(r => box(c, ...r, "#6fcf52")); c.restore(); spr(c, "plane", 76, 20, 24, {rot: .6}); },
-  start(A) { const L = CAPS[A.lv], D = BOX.deck("cap" + A.lv, L, q => q[0]), con = A.lv === 2; return quiz(A, {time: 60, bg: "#5bc4f0", title: con ? "어느 대륙에 있을까요?" : "수도는 어디일까요?", review: "다시 볼 나라", make() { const q = D.next(), o = new Set(); while (o.size < 3) { const r = pick(L)[1]; if (r !== q[1]) o.add(r); } return {...mix(q[1], [...o]), q: q[0], after: `${q[0]}: ${q[1]}`, miss: `${q[0]} ${q[1]}`, big: 34, D, me: q}; }}); }});
+  start(A) { const ci = [2, 0, 1][A.lv], L = CAPS[ci], D = BOX.deck("cap" + ci, L, q => q[0]), con = ci === 2; return quiz(A, {time: 60, bg: "#5bc4f0", title: con ? "어느 대륙에 있을까요?" : "수도는 어디일까요?", review: "다시 볼 나라", make() { const q = D.next(), o = new Set(); while (o.size < 3) { const r = pick(L)[1]; if (r !== q[1]) o.add(r); } return {...mix(q[1], [...o]), q: q[0], after: `${q[0]}: ${q[1]}`, miss: `${q[0]} ${q[1]}`, big: 34, D, me: q}; }}); }});

@@ -98,12 +98,44 @@ function builder(A, o_) {
 
 /* 묶음이 다른 것에서 보기를 n개 고른다. f 보기로 쓸 말 */
 const others = (L, q, n, f) => { const o = []; for (const r of [...L].sort(() => Math.random() - .5)) { if (o.length === n) break; if (r === q || r.g && r.g === q.g || o.includes(f(r)) || f(r) === f(q)) continue; o.push(f(r)); } return o; };
-const cap3 = ["빈칸 채우기", "뜻 찾기", "상황에 맞게"];
-/* 빈칸, 뜻, 상황 세 가지로 묻는 퀴즈 */
+/* 빈칸, 뜻, 상황 세 가지로 묻는 퀴즈. 1·2학년은 빈칸과 뜻, 3·4학년은 셋 다, 5·6학년은 뜻과 상황 */
 function sayQuiz(A, name, L, bg, word) {
-  const D = BOX.deck(name + A.lv, L, q => q.t), lv = A.lv;
-  return quiz(A, {time: lv ? 75 : 60, bg, title: ["빈칸에 들어갈 말은?", "무슨 뜻일까요?", `알맞은 ${word}은?`][lv], review: `다시 볼 ${word}`, make() {
-    const q = D.next(), ask = [q.hole.replace("__", "(      )"), q.t, q.c][lv], o = lv ? lv === 1 ? mix(q.m, others(L, q, 2, r => r.m)) : mix(q.t, others(L, q, 2, r => r.t)) : mix(q.a, [q.x, q.y]);
-    return {...o, miss: q.t, D, me: q, osize: [0, 17, 19][lv], hold: 2.4, draw(c, st) { if (st === "ask") wrap(c, ask, 180, 163, 306, [24, 26, 21][lv]); else { wrap(c, q.t, 180, q.t.length > 15 ? 122 : 126, 306, 22, "#c2452d"); box(c, 150, 158, 60, 4, "#ffd23f"); wrap(c, q.m, 180, 202, 306, 19); } }};
+  const D = BOX.deck(name + "g" + A.lv, L, q => q.t), kinds = deck([[0, 0, 1], [0, 1, 2], [1, 2, 2]][A.lv]);
+  return quiz(A, {time: 75, bg, title: "", review: `다시 볼 ${word}`, make() {
+    const q = D.next(), lv = kinds(), ask = [q.hole.replace("__", "(      )"), q.t, q.c][lv], o = lv ? lv === 1 ? mix(q.m, others(L, q, 2, r => r.m)) : mix(q.t, others(L, q, 2, r => r.t)) : mix(q.a, [q.x, q.y]);
+    return {...o, title: ["빈칸에 들어갈 말은?", "무슨 뜻일까요?", `알맞은 ${josa(word, "은", "는")}?`][lv], miss: q.t, D, me: q, osize: [0, 17, 19][lv], hold: 2.4, draw(c, st) { if (st === "ask") wrap(c, ask, 180, 163, 306, [24, 26, 21][lv]); else { wrap(c, q.t, 180, q.t.length > 15 ? 122 : 126, 306, 22, "#c2452d"); box(c, 150, 158, 60, 4, "#ffd23f"); wrap(c, q.m, 180, 202, 306, 19); } }};
   }});
+}
+
+/* 물음|맞는 답|다른 보기|다른 보기|풀이 로 적은 문제로 하는 퀴즈. L 문제들, 풀이를 읽고 누르면 다음으로 간다 */
+const quizLines = s => s.split("\n").map(r => { const p = r.split("|"); return {q: p[0], a: p[1], x: p.slice(2, -1), y: p.at(-1)}; });
+const askSize2 = s => s.length > 60 ? 17 : s.length > 34 ? 19 : 22;
+function textQuiz(A, {name, list, time, bg, title, review = "다시 볼 문제", art}) {
+  const D = BOX.deck(name + A.lv, list, q => q.q);
+  return quiz(A, {time, bg, title, review, make(n) { const q = D.next(); return {...mix(q.a, q.x), q: q.q, D, me: q, miss: `${q.q} ${q.a}`, hold: 5, osize: Math.max(q.a.length, ...q.x.map(s => s.length)) > 14 ? 18 : 21, draw(c, st) { if (art) { c.save(); if (A.W > A.H) c.translate(-12, 77 - A.H / 2 + 53); art(c, n, st); c.restore(); } if (st === "ask") wrap(c, q.q, 180, 163, 304, askSize2(q.q)); else { fitTxt(c, q.a, 180, 112, 300, 23, "#c2452d"); box(c, 150, 134, 60, 4, "#ffd23f"); wrap(c, q.y, 180, 192, 306, q.y.length > 50 ? 16 : 18); } }}; }});
+}
+/* 그림을 보고 답하는 퀴즈. make(n) → {t 제목, d(c) 그림(가운데 180,150), s 그림 아래 물음, r 맞는 답, x 다른 보기들, y 풀이, k 같은 문제인지 가리는 말, m 끝난 뒤 다시 볼 말}. 보기는 섞는다. f 보기를 섞지 않고 그대로 쓸 때의 목록 */
+function picQuiz(A, {time, bg, make}) {
+  let last = "";
+  return quiz(A, {time, bg, title: "", review: "다시 볼 문제", make(n) {
+    let q; for (let i = 0; i < 30; i++) { q = make(n); if ((q.k || q.s + q.r) !== last) break; } last = q.k || q.s + q.r; const o = q.f ? {o: q.f, a: q.f.indexOf(String(q.r))} : mix(String(q.r), q.x.map(String));
+    return {...o, title: q.t, miss: q.m || `${q.t} ${q.y || q.r}`, hold: 3, osize: q.z || (Math.max(...o.o.map(s => s.length)) > 7 ? 20 : 0), draw(c, st) { c.save(); c.translate(180 * .07, 86 * .07); c.scale(.93, .93); q.d(c, st); c.restore(); const s = st === "ask" ? q.s : q.y || q.s; if (s) { box(c, 16, 212, 328, 30, st === "ask" ? "#fff3d2" : "#ffe884"); fitTxt(c, s, 180, 228, 316, 18); } }};
+  }});
+}
+/* 맞는 수 v 둘레에서 다른 보기 n개. min보다 작은 수는 쓰지 않는다 */
+const near = (v, n = 3, step = [1, 2, 3, 10], min = 0) => { const s = new Set(); for (let i = 0; i < 300 && s.size < n; i++) { const x = v + pick(step) * pick([-1, 1]); if (x >= min && x !== v) s.add(x); } for (let i = 1; s.size < n; i++) if (v + i !== v) s.add(v + i); return [...s]; };
+const quizSize = (w, h) => wide(w, h) ? [660, 400] : [360, 480];
+
+/* 두 갈래로 나누기. 자료 한 줄: 물음|왼쪽 이름:것,것…|오른쪽 이름:것,것… */
+const sortSets = s => s.split("\n").map(r => { const [q, ...b] = r.split("|"); return {q, b: b.map(x => { const [n, l] = x.split(":"); return {n, l: l.split(",")}; })}; });
+function sorting(A, L, bg) {
+  const nx = deck(L), miss = [], TM = 70; let left = TM, n = 0, k = 0, S, it, y = 0, st = "ask", t = 0, T = 0, side = 0, combo = 0, done = false, pool = [], fresh = 0; A.stat = {ok: 0, no: 0, miss}; const show = () => A.hud(n + "개", Math.ceil(Math.max(0, left)) + "초");
+  const mk = () => { if (k % 6 === 0) { S = nx(); pool = S.b.flatMap((b, i) => b.l.map(s => ({s, i}))).sort(() => Math.random() - .5); fresh = 1.1; } if (!pool.length) pool = S.b.flatMap((b, i) => b.l.map(s => ({s, i}))).sort(() => Math.random() - .5); it = pool.pop(); k++; y = 0; st = "ask"; }; mk(); show();
+  const go = s => { if (done || st !== "ask" || fresh > 0) return; side = s; t = 0; if (s === it.i) { st = "yes"; n++; combo++; A.stat.ok++; combo > 4 ? sfx.great() : sfx.good(); fx.burst(s ? 270 : 90, 390, "#ffd23f", 12); if (combo % 5 === 0) fx.pop(`${combo}번 연속!`, 180, 220, "#ffd23f", 28); } else { st = "no"; combo = 0; A.stat.no++; const m = `${it.s}: ${S.b[it.i].n}`; miss.includes(m) || miss.push(m); sfx.bad(); fx.shake(6); } show(); };
+  return {
+    update(dt) { if (done) return; T += dt; t += dt; if (fresh > 0) { fresh -= dt; return; } if (st === "ask") { left -= dt; show(); y = Math.min(1, y + dt * (.22 + Math.min(.2, n * .008))); if (y >= 1) { st = "no"; t = 0; combo = 0; A.stat.no++; const m = `${it.s}: ${S.b[it.i].n}`; miss.includes(m) || miss.push(m); sfx.bad(); side = -1; } if (left <= 0) { done = true; A.end(n, miss.length ? `다시 볼 것: ${miss.slice(-5).map(esc).join(" / ")}` : ""); } } else if (t > (st === "yes" ? .32 : 1.5)) mk(); },
+    draw(c) { box(c, 0, 0, A.W, A.H, bg); timeBar(c, A, left, TM); box(c, 12, 36, 336, 52, fresh > 0 ? "#ffd23f" : PAPER, 4); fitTxt(c, S.q, 180, 63, 316, 21); box(c, 116, 96, 128, 270, "#4d4856", 4); for (let i = 0; i < 8; i++) { const a = 98 + (i * 36 + T * 40) % 266; box(c, 120, a, 120, 4, "#6b6577"); } [0, 1].forEach(i => { const x = i ? 186 : 12, hit = st !== "ask" && it.i === i; box(c, x, 378, 162, 104, hit ? "#ffd23f" : i ? CORAL : "#5b9bea", 4.5); box(c, x + 12, 378, 138, 12, INK); wrap(c, S.b[i].n, x + 81, 436, 146, S.b[i].n.length > 6 ? 20 : 25, hit ? INK : "#fff"); if (!TOUCH) txt(c, i ? "▶" : "◀", x + (i ? 144 : 18), 470, 13, "#fff"); });
+      if (fresh <= 0) { const p = st === "yes" ? Math.min(1, t / .3) : 0, x = 180 + (side ? 1 : -1) * p * 90, a = 130 + y * 200 + p * (250 - y * 200); c.globalAlpha = 1 - p * .5; box(c, x - 80, a - 26, 160, 52, st === "no" ? "#ff8a80" : PAPER, 4); fitTxt(c, it.s, x, a + 1, 146, 22); c.globalAlpha = 1; if (st === "no") txt(c, `${josa(it.s, "은", "는")} ‘${S.b[it.i].n}’`, 180, 116, 16, "#fff", INK); } else txt(c, "새 물음!", 180, 230, 24, "#ffd23f"); },
+    down(x) { go(x < A.W / 2 ? 0 : 1); }, key(k) { if (k === "ArrowLeft") go(0); if (k === "ArrowRight") go(1); }, bank: () => n
+  };
 }

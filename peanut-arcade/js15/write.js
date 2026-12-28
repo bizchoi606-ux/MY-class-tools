@@ -13,11 +13,12 @@ function paper(A, head, holder, foot) {
   A.ui.innerHTML = `<div class="paper">${head}<textarea id="ta" aria-label="글 쓰는 곳" placeholder="${holder}" spellcheck="false" autocomplete="off"></textarea><div class="foot"><span id="cnt" class="cnt" aria-live="off"></span>${foot}</div></div>`; return $("#ta");
 }
 
-const NOUNS = "우산 고양이 라면 자전거 번개 할머니 풍선 도서관 양말 거북 냉장고 비밀 지우개 바다 로봇 숙제 떡볶이 외계인 거울 달리기 선풍기 편지 감자 피아노 지하철 눈사람 안경 축구공 비누 도깨비 젤리 운동화 달력 무지개 모기 열쇠 김밥 그림자 북극곰 청소기 별똥별 방귀 베개 급식 이불 땅콩 문어 상어 보물 나침반".split(" ");
-game({id: "trio", kind: 4, write: true, name: "세 낱말 한 문장", how: "낱말 세 개를 모두 넣어 한 문장을 지어요. 3분 동안 몇 문장을 지을 수 있을까요?", keys: "글자를 쳐서 쓰고 엔터", fmt: v => v + "문장",
+/* 1·2학년, 3·4학년, 5·6학년 차례 */
+const NOUNS = ["강아지 고양이 토끼 우산 모자 양말 가방 연필 사과 우유 엄마 아빠 할머니 친구 선생님 놀이터 학교 바다 나무 꽃 비 눈 해님 달 공 그네 자전거 생일 인형 그림책 신발 밥 물 노래 춤 빵 버스 병원 시장 풍선", "우산 고양이 라면 자전거 번개 할머니 풍선 도서관 양말 거북 냉장고 비밀 지우개 바다 로봇 숙제 떡볶이 외계인 거울 달리기 선풍기 편지 감자 피아노 지하철 눈사람 안경 축구공 비누 도깨비 젤리 운동화 달력 무지개 모기 열쇠 김밥 그림자 북극곰 청소기 별똥별 방귀 베개 급식 이불 땅콩 문어 상어 보물 나침반", "용기 약속 비밀 후회 기회 실수 고민 질문 경험 습관 상상 추억 선택 노력 변화 소문 침묵 우정 이웃 지구 기후 재활용 발명 토론 규칙 책임 자유 양심 칭찬 갈등 여행 도서관 편지 거울 그림자 별똥별 외계인 로봇 냉장고 떡볶이"].map(s => s.split(" "));
+game({id: "trio", kind: 4, write: true, name: "세 낱말 한 문장", how: "낱말 세 개를 모두 넣어 한 문장을 지어요. 3분 동안 몇 문장을 지을 수 있을까요?", keys: "글자를 쳐서 쓰고 엔터", levels: ["1·2학년 쉬운 낱말", "3·4학년 재미있는 낱말", "5·6학년 생각하는 낱말"], fmt: v => v + "문장",
   icon(c) { box(c, 0, 0, 96, 56, "#6fcf9a"); [["우산", 8, 8, "#ffd23f"], ["상어", 48, 8, "#ff9ec1"], ["라면", 28, 31, PAPER]].forEach(([s, x, y, k]) => { box(c, x, y, 40, 19, k, 2); txt(c, s, x + 20, y + 10.5, 12); }); },
   start(A) {
-    const next = deck(NOUNS), out = []; let w, left = 180, T = 0, hop = 0, done = false;
+    const next = deck(NOUNS[A.lv]), out = []; let w, left = 180, T = 0, hop = 0, done = false;
     const ta = paper(A, '<div class="chips" id="chips"></div><p class="say" id="say" role="status">세 낱말을 모두 넣어 보세요.</p>', "예: 비 오는 날 …", '<button class="btn sm" id="skip" type="button">다른 낱말</button><button class="btn sm go" id="put" type="button">문장 완성</button>');
     const say = s => $("#say").textContent = s, mark = () => { $("#chips").innerHTML = w.map(s => `<span class="${ta.value.includes(s) ? "on" : ""}">${s}</span>`).join(""); }, show = () => A.hud(out.length + "문장", `${Math.max(0, Math.ceil(left)) / 60 | 0}:${String(Math.max(0, Math.ceil(left)) % 60).padStart(2, "0")}`);
     const mk = () => { w = [next()]; while (w.length < 3) { const s = next(); if (!w.includes(s)) w.push(s); } ta.value = ""; mark(); }; mk(); show(); $("#cnt").textContent = "0문장";

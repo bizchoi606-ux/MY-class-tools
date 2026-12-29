@@ -51,7 +51,9 @@ function loop(now) {
   requestAnimationFrame(loop); if (failed || document.hidden) { last = now; return; } const dt = Math.min(100, now - last); last = now; if (G.paused) return; acc += dt; let n = 0; while (acc >= 16.6 && n < 4) { update(); acc -= 16.667; n++; } if (n === 4) acc = 0; if (n) render();
   if (dt > 24) slowN++; else slowN = Math.max(0, slowN - 0.5); if (slowN > 50 && qual > 0) { setQual(qual - 1); slowN = 0; }
 }
+/* 세로가 아주 짧은 화면에서는 메뉴를 통째로 줄여서 다 보이게 해요 */
+function fitMenus() { const h = innerHeight, k = clamp(h / 385, 0.5, 1), S = document.documentElement.style; S.setProperty("--k1", k.toFixed(3)); S.setProperty("--k2", ((k + 1) / 2).toFixed(3)); }
 function boot() {
-  if (!gl) { $("nogl").hidden = false; return; } glInit(); buildArt(); AN.pack(); AL.pack(); tN = mkTex(AN.c, false); tL = mkTex(AL.c, true); AL.c = AL.g = null; buildHud(); buildPads(); demo("first"); setMute(muted); setQual(qual); addEventListener("resize", () => { resize(QS[qual]); render(); }); cv.addEventListener("webglcontextlost", e => { e.preventDefault(); failed = true; $("nogl").hidden = false; }); show("title"); update(); render(); if (!window.NOLOOP) requestAnimationFrame(t => { last = t; loop(t); });
+  if (!gl) { $("nogl").hidden = false; return; } glInit(); buildArt(); AN.pack(); AL.pack(); tN = mkTex(AN.c, false); tL = mkTex(AL.c, true); AL.c = AL.g = null; buildHud(); buildPads(); demo("first"); setMute(muted); setQual(qual); fitMenus(); addEventListener("resize", () => { fitMenus(); resize(QS[qual]); render(); }); cv.addEventListener("webglcontextlost", e => { e.preventDefault(); failed = true; $("nogl").hidden = false; }); show("title"); update(); render(); if (!window.NOLOOP) requestAnimationFrame(t => { last = t; loop(t); });
 }
 boot();

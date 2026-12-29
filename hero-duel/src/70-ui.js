@@ -17,7 +17,7 @@ function drawHud() {
 /* 아래쪽 안내: 기술마다 방향 + 공격. 상대가 왼쪽에 있으면 화살표도 뒤집혀요 */
 const SKCMD = [["f", "hp"], ["f", "hk"], ["d", "hp"]], CMDT = ["앞+강손", "앞+강발", "아래+강손", "필살기"];
 function keyHints() {
-  for (const s of [0, 1]) { const f = G.f[s], K = keySet(s), pad = !padOff[s], kb = a => `<kbd>${pad ? ANAME[a] : keyName(K[a])}</kbd>`; $("kh" + s).innerHTML = (pad ? "" : `<div class="nk">${["lp", "hp", "lk", "hk"].map(a => `<span>${kb(a)}${ANAME[a]}</span>`).join("")}</div>`) + `<div class="sk">${SKILL[f.id].map((d, n) => `<span class="${n === 3 ? "u" : ""}">${n < 3 ? `<kbd class="ar ${SKCMD[n][0]}"></kbd>${kb(SKCMD[n][1])}` : kb("ult")}${d.ult ? SHORT[f.id][3].replace("\n", "") : d.name}</span>`).join("")}</div>`; $("kh" + s).classList.toggle("touch", pad); for (let n = 0; n < 4; n++) delete seen["kc" + s + n]; }
+  for (const s of [0, 1]) { const f = G.f[s], K = keySet(s), pad = !padOff[s], kb = a => `<kbd>${pad ? ANAME[a] : keyName(K[a])}</kbd>`; $("kh" + s).innerHTML = (pad ? "" : `<div class="nk">${["lp", "hp", "lk", "hk"].map(a => `<span>${kb(a)}${ANAME[a]}</span>`).join("")}</div>`) + `<div class="sk">${SKILL[f.id].map((d, n) => `<span class="${n === 3 ? "u" : ""}">${n < 3 ? `<kbd class="ar ${SKCMD[n][0]}"></kbd>${kb(SKCMD[n][1])}` : kb("ult")}<b class="nl">${d.ult ? SHORT[f.id][3].replace("\n", "") : d.name}</b><b class="ns">${SHORT[f.id][n].replace("\n", "")}</b></span>`).join("")}</div>`; $("kh" + s).classList.toggle("touch", pad); for (let n = 0; n < 4; n++) delete seen["kc" + s + n]; }
 }
 /* ---- 조작 방법과 단축키 ---- */
 let kTab = "solo";

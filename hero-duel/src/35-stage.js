@@ -9,7 +9,7 @@ function tickStage() {
 function drawStage() {
   const T = stage.now, k = (1 - stage.dim * 0.88) * 0.8, c = [k * T[0], k * T[1], k * T[2]], sea = stage.sea > 0.5, t = stage.t, mul = (r, g, b) => [r * k * T[0], g * k * T[1], b * k * T[2]];
   const A = !sea && stage.set; if (A && A.net) { drawNet(k); return; }
-  const hz = cam.up + 0.04, px = cam.x * 0.012; const ink = post.ink > 0.5; ndc(ink ? R.soft : sea ? R.sky2 : R.sky, -1.15 - px, hz - 0.12, 1.15 - px, 1.25, ink ? [0.6, 0.6, 0.6] : c, 1);
+  const hz = cam.up + 0.04, px = cam.x * 0.012; const ink = post.ink > 0.5; if (!sea && !ink) ndc(R.dot, -1.15, -1.15, 1.15, hz, mul(0.13, 0.2, 0.42), 1); /* 산과 땅 사이에 까만 틈이 안 생기게 */ ndc(ink ? R.soft : sea ? R.sky2 : R.sky, -1.15 - px, hz - 0.12, 1.15 - px, 1.25, ink ? [0.6, 0.6, 0.6] : c, 1);
   if (sea) {
     spr(R.moon, 3.2 + cam.x * 0.8, 5.2, 34, 15, 15, mul(1, 0.72, 0.42), 1, 0.35); spr(R.hill3, -11 + cam.x * 0.4, 1.7, 32, 34, 5, c); spr(R.hill3, 19 + cam.x * 0.4, 1.2, 28, 30, 4.2, mul(0.8, 0.75, 0.9), 1, 0, 0, true);
     for (let i = 0; i < 5; i++) spr(R.cloud, ((i * 13 + t * 0.006) % 60) - 30, 8 + i % 3 * 2, 33, 16, 4, mul(1, 0.6, 0.55), 0.4);
@@ -39,7 +39,7 @@ function drawSea(k) {
 const camGoal = { on: 0, x: 0, d: 10, k: 0.09 };
 function tickCam(a, b) {
   let x = (a.x + b.x) / 2, d = clamp(Math.abs(a.x - b.x) * 0.98 + 4.4, 8.4, 13), k = 0.08; const hi = Math.max(a.y, b.y);
-  if (camGoal.on > 0) { camGoal.on--; x = camGoal.x; d = camGoal.d; k = camGoal.k; } else x = clamp(x, -5, 5);
+  if (camGoal.on > 0) { camGoal.on--; x = camGoal.x; d = camGoal.d; k = camGoal.k; } else x = clamp(x, -5, 5); if (G.screen !== "title") d *= clamp(innerWidth / innerHeight / 2, 1, 1.35); // 옆으로 긴 휴대폰에서는 조금 멀리서 봐요
   cam.x = lerp(cam.x, x, k); cam.d = lerp(cam.d, d, k); cam.y = cam.d * 0.215 + hi * 0.06; cam.up = 0.3;
 }
 const look = (x, d, n, k = 0.1) => Object.assign(camGoal, { x, d, on: n, k });

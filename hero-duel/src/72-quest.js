@@ -26,7 +26,7 @@ function learnMove(f, e, a) {
   const k = e.at && e.st === 1 ? e.at.k : e.sk && e.sk.n < 3 && e.sk.t === 1 ? "s" + (e.sk.n + 1) : null; if (!k) return; const m = f.mem || (f.mem = []); m.push(k); if (m.length > 6) m.shift();
   if (m.filter(q => q === k).length >= 4 && Math.random() < 0.5 + G.quest.lv * 0.1) { a.m = "guard"; a.t = 30; m.length = 0; if (f.know !== k) { f.know = k; popText(f.x, f.y + 2.8, "같은 공격은 외웠습니다", "warn"); sfx.zap(); } }
 }
-function questSay() { const Q = G.quest, H = HERO[Q.foes[Q.st]], e = $("fact"); e.className = "show s1"; e.innerHTML = `<b style="--c:${H.c}">${H.name}</b><p>“${H.say}”</p>`; coT = 96; }
+function questSay() { const Q = G.quest, H = HERO[Q.foes[Q.st]], e = $("fact"); e.className = "show say s1"; e.innerHTML = `<b style="--c:${H.c}">${H.name}</b><p>“${H.say}”</p>`; coT = 96; }
 /* ---- 대진표 ---- */
 function drawQuest(how) {
   const Q = G.quest, st = Math.min(Q.st, QUEST - 1), me = HERO[Q.id], id = Q.foes[st], H = HERO[id], P = st ? HERO[Q.foes[st - 1]] : null;

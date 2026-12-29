@@ -74,7 +74,6 @@ STORY.splice(0, 6, "별빛을 되찾은 다음 날, 학교에 가려는데…", 
 TALK.final = [["b", "열 과목을 다 되찾다니, 공부 좀 했구나!"], ["h", "이제 시계탑만 남았어요. 시간표를 완성할래요!"], ["b", "좋다. 그럼 마지막, 졸업 시험이다!"]];
 TALK.final2 = [["b", "제법인데! 이제부터가 진짜 졸업 시험이다!"], ["h", "열 과목에서 배운 걸 다 보여 드릴게요!"]];
 TALK.outro = [["b", "6년 동안 수고 많았다, 얘들아."], ["b", "함께 성장했습니다."], ["b", "사랑합니다."]];
-function lastWords(y) { T("6년 동안 수고 많았다, 얘들아.", SW / 2, y, { size: 14, align: "center", color: "#ffffff" }); T("함께 성장했습니다.", SW / 2, y + 21, { size: 15, align: "center", color: "#a8f0ff" }); T("사랑합니다.", SW / 2, y + 43, { size: 23, align: "center", color: "#ffd34d", ink: "#a8304a" }); T(FNAME, SW / 2 + 74, y + 55, { size: 9, color: "#d8c8ff" }); }
 function drawTorn(q) {
   ctx.fillStyle = "#1c2f5a"; full(); rrect(34, 14, 188, 160, 5); ctx.fillStyle = "#5a3a24"; ctx.fill(); rrect(39, 19, 178, 150, 3); ctx.fillStyle = "#1f5a48"; ctx.fill(); T("시 간 표", SW / 2, 24, { size: 14, align: "center", color: "#ffffff" });
   for (let i = 0; i < 25; i++) { const c = i % 5, r = i / 5 | 0, b = BOSSES[(i * 3 + r) % 10], x = 48 + c * 33, y = 46 + r * 23, d = clamp((q - 50 - i * 3) / 60, 0, 1), e = d * d; ctx.strokeStyle = "rgba(255,255,255,0.25)"; ctx.lineWidth = 0.8; ctx.strokeRect(x, y, 29, 19); if (d >= 1) continue; const X = x + 14.5 + e * (c - 2) * 60 + Math.sin(d * 9 + i) * 9 * d, Y = y + 9.5 - e * 190; at(X, Y, d * (i % 2 ? 4 : -4), () => { rrect(-14, -9, 28, 18, 2); ctx.fillStyle = lite(b.col, 0.5); ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = 1; ctx.stroke(); word(b.sub, 0, 0.5, 11, "#1a1238", "rgba(255,255,255,0.5)"); }); }

@@ -23,7 +23,7 @@ const GOAL = {
   shell: [6, 11, 17], line: [3, 6, 10], shop3: [4, 7, 11], pack: [4, 7, 11], brick: [4, 8, 13], order: [4, 8, 12], hunt: [2, 4, 7], point: [7, 13, 19], flipdiv: [4, 8, 12], ratio: [4, 7, 11], mean: [4, 7, 11],
   worm: [65, 80, 92], tower: [5, 9, 14], juice: [5, 9, 14], turn: [5, 10, 16], gate: [15, 28, 40], range: [15, 28, 40], mirror: [2, 4, 7], net: [6, 11, 16], cube: [4, 7, 11], wheel: [65, 80, 92],
   crop: [6, 11, 16], cropk: [6, 11, 16], duo: [5, 9, 14], abcdoku: [10, 22, 36], phonics: [9, 17, 26],
-  sorter: [15, 28, 40], steps: [3, 6, 9], sciox: [6, 11, 16],
+  sorter: [15, 28, 40], steps: [3, 6, 9], sciox: [6, 11, 16], toss: [60, 78, 90],
   town: [7, 13, 19], dig: [6, 11, 16], timeword: [3, 6, 9], change: [12, 20, 28], culture: [24, 17, 13], beacon: [5, 9, 13], season: [12, 20, 28], climb: [6, 11, 17], museum: [12, 20, 28], choice: [5, 9, 14], truck: [4, 7, 11], talk: [6, 10, 14], solve: [3, 5, 8], land: [7, 13, 19],
   terrain: [8, 15, 22], dokdo: [6, 11, 16], weather: [7, 13, 19], hundred: [60, 80, 92], rescue: [6, 11, 16], prehist: [12, 20, 28], flag: [7, 13, 19], joseon: [12, 20, 28], hanyang: [7, 13, 19], indep: [5, 9, 14],
   train: [2, 4, 7], factory: [11, 18, 26], elect: [6, 10, 15], media: [5, 9, 13], world: [7, 13, 19], zone: [6, 11, 16], landform: [11, 18, 26], market: [65, 82, 95], trade: [7, 13, 19], earth: [35, 50, 65],

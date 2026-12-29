@@ -1,4 +1,4 @@
-// 순위판이 쓰는 게임 이름표(js18/catalog.js)를 다시 만든다. 게임을 더하거나 단계를 바꾼 다음 실행한다.
+// 순위판이 쓰는 게임 이름표(js19/catalog.js)를 다시 만든다. 게임을 더하거나 단계를 바꾼 다음 실행한다.
 // peanut-arcade 폴더를 8123 포트로 연 다음: node tools/mkcatalog.js
 const {chromium} = require("playwright"), fs = require("fs"), path = require("path");
 (async () => {
@@ -14,6 +14,6 @@ const {chromium} = require("playwright"), fs = require("fs"), path = require("pa
     }
   }
   await b.close();
-  fs.writeFileSync(path.join(__dirname, "../js18/catalog.js"), `"use strict";\n/* tools/mkcatalog.js가 만든 파일. 이름, 0 오락실·1 공부방, 갈래, 단위, 나눌 수, 소수 자리, 낮을수록 좋은지, 단계, 기록 번호의 앞 글자 */\nconst CATALOG = {\n${Object.entries(C).map(([k, v]) => `${k}: ${JSON.stringify(v)}`).join(",\n")}\n};\n`);
+  fs.writeFileSync(path.join(__dirname, "../js19/catalog.js"), `"use strict";\n/* tools/mkcatalog.js가 만든 파일. 이름, 0 오락실·1 공부방, 갈래, 단위, 나눌 수, 소수 자리, 낮을수록 좋은지, 단계, 기록 번호의 앞 글자 */\nconst CATALOG = {\n${Object.entries(C).map(([k, v]) => `${k}: ${JSON.stringify(v)}`).join(",\n")}\n};\n`);
   console.log(Object.keys(C).length);
 })();
